@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,15 +19,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -69,13 +68,13 @@ import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.SwatchCheckInk
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
-import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AccentPreset
+import app.anibasic.android.ui.theme.pressScale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,39 +94,15 @@ fun SettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 44.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 44.dp),
         ) {
             item(key = "settings_top") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onBack,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "PREFERENCES",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.8.sp,
-                        )
-                        Text(
-                            text = "Settings",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
+                AniScreenHeader(
+                    title = "Settings",
+                    eyebrow = "Preferences",
+                    onBack = onBack,
+                )
             }
 
             state.statusMessage?.let { message ->
@@ -552,13 +527,24 @@ private fun settingsFieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        letterSpacing = 1.8.sp,
-        modifier = Modifier.padding(start = 6.dp, top = 22.dp, bottom = 10.dp),
-    )
+    Row(
+        modifier = Modifier.padding(start = 6.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 16.dp, height = 2.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 1.8.sp,
+        )
+    }
 }
 
 @Composable
@@ -633,18 +619,25 @@ internal fun SettingLinkRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, 0.985f)
             .clip(RoundedCornerShape(AniRadius.control))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -671,10 +664,10 @@ internal fun SettingLinkRow(
         }
         Spacer(Modifier.width(8.dp))
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+            modifier = Modifier.size(18.dp),
         )
     }
 }

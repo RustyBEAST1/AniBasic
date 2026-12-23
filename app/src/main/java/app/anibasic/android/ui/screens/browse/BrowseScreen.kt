@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.browse
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -25,10 +24,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,6 +41,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,20 +49,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.components.SkeletonBone
-import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.ErrorStateView
 import app.anibasic.android.ui.components.GridSkeleton
+import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.gridCellsFor
-import app.anibasic.android.ui.theme.AppDimensions
+import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
+import app.anibasic.android.ui.theme.pressScale
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 
@@ -98,46 +95,18 @@ fun BrowseScreen(
 
     AniBackground {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 6.dp)
-                    .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                    .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                AniIconButton(
-                    icon = Icons.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBack,
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "BROWSE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.8.sp,
+            AniScreenHeader(
+                title = state.category.label,
+                eyebrow = "Browse",
+                onBack = onBack,
+                trailing = {
+                    AniMetaChip(
+                        label = "${state.visibleItems.size}${if (state.hasNextPage) "+" else ""} titles",
                     )
-                    Text(
-                        text = state.category.label,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = "${state.visibleItems.size}${if (state.hasNextPage) "+" else ""} titles",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                },
+            )
 
             when {
                 state.isLoading && state.items.isEmpty() -> {
@@ -182,12 +151,7 @@ fun BrowseScreen(
 
                         item(key = "providers", span = { GridItemSpan(maxLineSpan) }) {
                             Column {
-                                Text(
-                                    text = "CATALOG",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    letterSpacing = 1.6.sp,
-                                )
+                                BrowseFilterLabel(text = "Catalog")
                                 Spacer(Modifier.height(8.dp))
                                 LazyRow(
                                     modifier = Modifier.fillMaxWidth(),
@@ -207,12 +171,7 @@ fun BrowseScreen(
                         if (state.genres.isNotEmpty()) {
                             item(key = "genres", span = { GridItemSpan(maxLineSpan) }) {
                                 Column {
-                                    Text(
-                                        text = "GENRE",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        letterSpacing = 1.6.sp,
-                                    )
+                                    BrowseFilterLabel(text = "Genre")
                                     Spacer(Modifier.height(8.dp))
                                     LazyRow(
                                         modifier = Modifier.fillMaxWidth(),
@@ -353,18 +312,45 @@ fun BrowseScreen(
 }
 
 @Composable
+private fun BrowseFilterLabel(text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 16.dp, height = 2.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 1.6.sp,
+        )
+    }
+}
+
+@Composable
 private fun SortMenu(
     current: BrowseSort,
     onSelect: (BrowseSort) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
     Box {
         Row(
             modifier = Modifier
+                .pressScale(interactionSource, 0.96f)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                .clickable { expanded = true }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                ) { expanded = true }
                 .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
