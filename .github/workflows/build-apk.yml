@@ -1,0 +1,95 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - anibasic-2.0-overhaul
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Unit tests and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Read app version
+        id: version
+        run: |
+          version=$(grep -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"(.*)".*/\1/')
+          echo "value=${version:-0.0.0}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests and build debug APK
+        env:
+          ANIBASIC_ANILIST_CLIENT_ID: ${{ secrets.ANIBASIC_ANILIST_CLIENT_ID }}
+          ANIBASIC_ANILIST_CLIENT_SECRET: ${{ secrets.ANIBASIC_ANILIST_CLIENT_SECRET }}
+          ANIBASIC_ANILIST_REDIRECT_URI: ${{ secrets.ANIBASIC_ANILIST_REDIRECT_URI }}
+          ANIBASIC_MAL_CLIENT_ID: ${{ secrets.ANIBASIC_MAL_CLIENT_ID }}
+          ANIBASIC_MAL_REDIRECT_URI: ${{ secrets.ANIBASIC_MAL_REDIRECT_URI }}
+          ANIBASIC_KITSU_CLIENT_ID: ${{ secrets.ANIBASIC_KITSU_CLIENT_ID }}
+          ANIBASIC_KITSU_CLIENT_SECRET: ${{ secrets.ANIBASIC_KITSU_CLIENT_SECRET }}
+        run: >
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug
+          -x exportVersionedDebugApk --stacktrace
+
+      - name: Prepare APK artifact
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          mkdir -p ci-artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk "ci-artifacts/AniBasic-${version}-debug.apk"
+          sha256sum "ci-artifacts/AniBasic-${version}-debug.apk" | tee ci-artifacts/SHA256SUMS.txt
+          {
+            echo "### Debug APK built"
+            echo ""
+            echo "- Version: \`${version}\`"
+            echo "- File: \`AniBasic-${version}-debug.apk\`"
+            echo ""
+            echo '```'
+            cat ci-artifacts/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AniBasic-${{ steps.version.outputs.value }}-debug-apk
+          path: |
+            ci-artifacts/AniBasic-*.apk
+            ci-artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+          retention-days: 14
