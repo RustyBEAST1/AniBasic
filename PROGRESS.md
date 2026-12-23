@@ -1,0 +1,209 @@
+# AniBasic 2.0 — Progress Tracker
+
+> Update this file after every meaningful work session. Keep it factual. Do not mark a task complete until its implementation and verification are finished.
+
+## Current baseline
+
+- Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
+- Baseline branch: `main`
+- Baseline commit: `b0fc86c`
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; now `2.0.1` (versionCode 8) after Phase 2 fixes
+- Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
+- Development branch: `anibasic-2.0-overhaul`
+- Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
+
+## Status legend
+
+- [ ] Not started
+- [~] In progress
+- [x] Completed and verified
+- [!] Blocked or needs owner decision
+
+## Phase 0 — Audit
+
+- [x] Git and baseline inspection
+- [x] Read project instructions and documentation
+- [x] Architecture inventory
+- [x] Full screen/navigation inventory
+- [x] UI component inventory
+- [x] Backend data-flow map
+- [x] Confirmed defect/performance findings
+- [x] Baseline test results (`:app:testDebugUnitTest` exited 0 before the final clean rerun; initial run overlapped edits)
+- [~] Audit report produced (`AUDIT_REPORT.md`); owner review pending
+
+## Phase 1 — Design system
+
+- [x] Existing visual language documented
+- [~] Design tokens centralized: added semantic artwork-overlay, preview-swatch, neutral-status and `AniRadius.tiny` tokens and replaced flagged raw values and tiny radii; broader per-screen token sweep not exhaustive
+- [x] Shared component inventory completed
+- [~] Shared components standardized: existing `AniComponents`/skeletons reused; skeleton line radii routed through `AniRadius.tiny`; no broad component rewrite
+- [~] Loading/empty/error/offline states standardized: existing states preserved; Phase 3 skeletons aligned to the redesigned hero/editorial layouts; code-reviewed per screen, not device-verified
+- [~] Accessibility and reduced motion reviewed: reduced motion respected by new `pressScale` feedback, button/link roles and selected-tab semantics added, labels/font scaling preserved; no TalkBack/device verification performed
+
+## Phase 2 — UI overhaul
+
+- [x] Discover: complete Phase 3 redesign — tighter immersive hero with metadata chips and provider/refresh chrome, editorial recommendation spotlight, redesigned continue-watching surface cards, unified poster rails, ranked seasonal cards, recent library cards, consistent section/empty/error states; existing feed order, enrichment, quick-add and episode increment preserved
+- [x] Search: complete Phase 3 redesign — editorial screen header, catalog selector label, refined filter summary, editorial section labels, redesigned result cards with poster rating badge and press feedback, restyled filter sheet; all query/provider/filter/suggestion/history/pagination behavior preserved
+- [x] Library: complete Phase 3 redesign — editorial header with view toggle, `AniStatTile` summary row, consistent filter pills/tools, `AniActionRow` Collections shortcut, refined list rows and grid cells; single-observer filtered/counts flow, filters, sorting and +1 logging preserved
+- [x] Anime details: complete Phase 3 redesign — tighter responsive hero with accent rating chip, inset episode/progress console inside the control deck, restyled trailer/story/related/credits/facts/notes sections; overlay/scrim tokens, job dedup/cancellation and all actions preserved
+- [x] Calendar: complete Phase 3 redesign — editorial screen header with refresh action, poster-led next-episode card with countdown pill, section headings for unscheduled/hidden titles, meta-chip day counts, press-scale calendar navigation and refined event rows; suspend cancellation safety, month/week/upcoming modes, filters, hide/unhide and local-zone timing preserved
+- [x] Profile/statistics: complete Phase 3 redesign — editorial screen header, `AniStatTile` summary and stats grids, shared `AniActionRow` preference links, refined connected-account/sync/conflict/history/identity surfaces; neutral cancelled-status token, sync/conflict resolution and visibility flags preserved
+- [x] Profile customize: complete Phase 3 redesign — shared editorial header with back affordance, refined preview and stats/visibility sections; all profile fields, picks, accent/theme choices and save/dismiss behavior preserved
+- [x] Collections: complete Phase 3 redesign — editorial header with create action, press-scale collection cards with accent covers and meta chips, refined footer actions and editor/delete dialogs; tiny-radius token cleanup, cancellation safety and all collection CRUD preserved
+- [x] Collection detail: complete Phase 3 redesign — editorial back header, section heading for manual order, meta-chip hero facts, poster rating badges and press feedback on collection item rows; cached hydration batching/cancellation, picker/editor/delete flows and manual ordering preserved
+- [x] Recommendations: complete Phase 3 redesign — editorial back header with refresh, rating-badged poster cards with inset reason callouts and press feedback, preserved section headings, feedback pills, library/collection actions and collection picker; picker collector fix preserved
+- [x] Notifications: complete Phase 3 redesign — editorial header with explanatory subtitle, refined system-permission card with status label, accent-bar section labels across master/category/timing/quiet-hours/title-filter/recent-alert cards; permission launcher, resume refresh, toggles, steppers, title pills and alert log preserved
+- [x] Settings: complete Phase 3 redesign — editorial header, accent-bar shared `SectionLabel`, refined `SettingLinkRow` with press feedback/medallion/arrow, all appearance shortcut/inline theme+accent, accounts, catalog/sync, conflict policy, data and Kitsu/AniList dialogs preserved
+- [x] Appearance: complete Phase 3 redesign — editorial header with subtitle, accent-bar section labels, press feedback on style cards, all appearance configs/pill groups/accent dots/sliders/home-section rows/reset dialog preserved
+- [x] Activity: complete Phase 3 redesign — editorial header, hero episodes/watch-time card plus `AniStatTile` 2x3 grid, `SectionHeading` sections for mix/genres/months/timeline, meta-chip day counts and episode labels, press-scale timeline rows; stats/streak/mix/genre/monthly/timeline/empty states preserved
+- [x] Browse: complete Phase 3 redesign — editorial header with title count chip, accent-bar filter labels, press-scale sort pill with role semantics; categories/providers/genres/sort/pagination/load-more/retry/footer states preserved
+- [x] Navigation and global surfaces: floating bottom bar keeps style/label/compact variants and route behavior; tab items gained reduced-motion-aware press feedback while retaining tab semantics and animated selection pill
+- [x] Dialogs, sheets, menus and transient feedback: consistent alert-dialog styling preserved across all screens; search filter sheet, details add sheet and credit info sheet refined (accent-bar section labels, meta chips, work rating badges and press feedback); browse/library sort menus and all dialogs preserved
+- [x] Shared skeletons: Discover/Details hero heights mirror the redesigned hero formulas; Library, Activity and Profile skeletons mirror their editorial headers/stat tiles/rows; section heading skeleton includes the accent bar; shared shimmer clock and reduced-motion fallback unchanged
+- [!] Every visible control interaction-tested: requires device/emulator; not performed
+
+## Phase 3 — Backend
+
+- [x] Repository/data-flow improvements: parallel home feed, bounded poster enrichment, batched cached-anime hydration, single library observer, schedule prefetch with `Semaphore(4)`, sync N+1 removal
+- [x] Room query and write improvements: `AnimeDao.getByIds`, `EpisodeProgressDao.insertAll`; transactional batched cache/artwork writes and mutex-guarded library mutations; mutex around sync/conflict resolution
+- [x] Migration safety tests: Room stays v5 with existing 1→2→3→4→5 migrations untouched; `app/schemas/app.anibasic.android.data.local.AniBasicDatabase/5.json` is now tracked (`.gitignore` no longer ignores `/app/schemas/`); Robolectric `DatabaseMigrationTest` builds a legacy v1 SQLite database and verifies 1→5 migration, Room v5 schema validation and row preservation. Data-retention/backup behavior documented, not changed.
+- [~] API/network improvements: suspend calls now use `runSuspendCatching` across artwork, sync, notifications, calendar, recommendations, profile and backdrop code; no broad network rewrite
+- [x] Provider identity regression tests: `AnimeMatcherTest` and Robolectric `AnimeIdentityCacheTest` cover external-ID priority/conflict veto, exact normalized title matching, alias-only corroboration, cross-provider duplicate prevention and no destructive merge of conflicting rows
+- [x] Synchronization reliability: `A-01` fixed via shared `LibraryMutationCoordinator` lock plus Room CAS transactions, ack baselines applied only if the row still matches the pushed snapshot, pending edits/tombstones preserved across failed requests and retries; deterministic fake-remote tests in `SyncRepositoryConcurrencyTest`
+- [x] Offline-first behavior: preserved; fail paths still fall back to cache/empty results
+- [x] Coroutine/Flow correctness: `runSuspendCatching` rethrows `CancellationException`; stale guard checks in Search/Browse; job cancel/restart in Discover/Details
+- [x] Consistent error handling: preserved `AppResult`/`appCall` mapping; worker retries only non-cancellation failures
+
+## Phase 4 — Performance
+
+- [~] Baseline measurements: no device/emulator frame or memory profiling performed
+- [!] Compose profiling: requires a running device/emulator; not performed
+- [~] Artwork/image pipeline: bounded parallel poster resolution, duplicate atmosphere-URL suppression, no real-time blur changes
+- [x] Feed and request concurrency: home feed parallel; Discover enrichment `Semaphore(4)`; schedule prefetch `Semaphore(4)`; stale results discarded
+- [x] Database performance: N+1 removed in sync and recommendation hydration; batched episode inserts and single-transaction cache writes
+- [~] Memory/battery review: code-level review only; no measurements
+- [!] Before/after measurements recorded: not available without device benchmarking
+- [~] Rendering profiles tested, if implemented: existing profiles retained; not device-tested
+
+## Phase 5 — QA
+
+- [x] Unit tests: `:app:testDebugUnitTest` — 28 suites, 213 tests, 0 failures, 0 errors, 0 skipped (re-run on 2.0.2 after all Phase 3 UI commits); includes Phase 2 `A-01`/`A-02`/`A-03` and migration regressions
+- [x] Database/migration tests: Robolectric `DatabaseMigrationTest` verifies full 1→5 migration, schema validation and preserved legacy rows; no instrumented migration test (no device/emulator)
+- [!] UI journey tests: not performed (no device/emulator run)
+- [x] Provider integration regressions: existing tests execute; `BetterPosterProviderTest` fake updated for `getByIds`/`findByTitleNeedle`; Phase 2 matcher/cache tests added
+- [!] Accessibility checks: code review only; not device/TalkBack tested
+- [!] Offline/slow-network checks: stale/partial-failure covered in unit tests; no device network testing
+- [x] Lint: `:app:lintDebug` exited 0 (re-run on 2.0.2 after Phase 3) — 35 warnings, all dependency/plugin version notices (18 `GradleDependency`, 16 `NewerVersionAvailable`, 1 `AndroidGradlePluginVersion`), 0 code errors
+- [x] Debug build: `:app:assembleDebug` exited 0 (re-run on 2.0.2 after Phase 3); exported `releases/v2.0.2/AniBasic-2.0.2-debug.apk`
+- [x] Known failures documented: no known test/build failures; device QA, instrumented tests and performance measurements remain open
+
+## Phase 6 — Release
+
+- [x] Final code review: Phase 3 diff reviewed across all 15 screens + shared components; changes limited to Kotlin UI sources/version + docs; no ViewModel, domain, data, schema, dependency or stored-data changes in Phase 3
+- [x] Version updated: versionName `2.0.2`, versionCode `9` (Phase 3 release; `2.0.0` and `2.0.1` artifacts preserved)
+- [x] Changelog and README updated: README version summary and release/build section now cover 2.0.2, Phase 3 UI overhaul, Phase 2 reliability fixes, 213 tests and current APK
+- [x] Final build completed: `:app:assembleDebug` succeeded on 2.0.2
+- [x] APK existence and metadata verified: `releases/v2.0.2/AniBasic-2.0.2-debug.apk`, 23,154,628 bytes, SHA-256 `A2DF8736CE1E70EDDDBC6742E6AF9CDA2115EC8DB99EC7C77E144A5814EC9BFF`; all prior APKs unchanged (v2.0.1 still `818B4181BFC4AE8C45C78C362D9ABCD95BF372E2C50F2324D6B4C0E2B02C2BFA`, v2.0.0 still `AA8643602F08DB1869B18A924117A1FE3FF01E1127EF8981494F7F74309E6A12`)
+- [!] Install/launch smoke test, if available: not performed (no device/emulator attached)
+- [x] Final report prepared
+
+## Decisions
+
+- Kept the existing "Floating Cinematic / Ink & Ember" system and brand palette; only centralized semantic tokens (`OverlayOnArt*`, `OverlayScrim`, `StatusNeutral`, preview swatches, `AniRadius.tiny`) instead of redesigning.
+- Did not change Room schema, DB version, provider mappings or stored data; new DAO queries were added without schema changes. Phase 2 also keeps Room at v5 and adds no destructive automatic DB merge.
+- Chose targeted ViewModel/repository fixes and concurrency bounds over broad rewrites or dependency upgrades (lint version warnings intentionally left).
+- Phase 2 `A-01` decision: serialize library mutations and sync actions with a shared coordinator and apply sync acks/deletions as Room compare-and-set transactions; a newer local edit or tombstone is never silently replaced and keeps its dirty state for a later push.
+- Phase 2 `A-03` decision: one shared deterministic identity policy (provider IDs first, exact normalized primary title, alias-only only with equal known year plus corroborating metadata) for both cache lookup and sync matching; conflicting provider IDs veto a merge.
+- Phase 2 data-retention/backup documentation decision: `LibraryRepositoryImpl.removeAnime` intentionally (current behavior, unchanged) deletes local `episode_progress` for the removed anime; `AndroidManifest.xml` sets `allowBackup="false"` and `fullBackupContent="false"`, and `res/xml/data_extraction_rules.xml` excludes all domains from cloud backup/device transfer. No export/import feature exists; these behaviors need owner product confirmation before any change.
+- Version bumped to `2.0.0` / versionCode `7` for the first pass, then to `2.0.1` / versionCode `8` for Phase 2 because `releases/v2.0.0/AniBasic-2.0.0-debug.apk` already exists and AGENTS.md forbids overwriting APKs. Phase 3 UI overhaul bumps to `2.0.2` / versionCode `9` because `releases/v2.0.1/AniBasic-2.0.1-debug.apk` already exists; earlier versioned APKs remain untouched.
+- Phase 3 UI decision: intentionally preserved the Floating Cinematic / Ink & Ember palette, Poppins/Roboto typography, semantic surface/gradient/radius tokens and existing motion helpers; added only shared editorial building blocks (`EditorialComponents.kt`) and applied them screen-by-screen without touching ViewModels, repositories, Room or provider code. Commit messages use "Phase 3 UI overhaul" while `PROGRESS.md` tracks the work under "Phase 2 — UI overhaul" per the plan documents.
+
+## Blockers / owner decisions
+
+- No device/emulator smoke test, UI interaction test, TalkBack audit, instrumented migration test or frame/memory benchmarking was available in this environment; these remain unchecked. Phase 3 visuals, motion, font scaling, reduced-motion behavior and press feedback are code-reviewed only and need a device pass.
+- Plan documents are pre-existing untracked files and were preserved untouched; `AUDIT_REPORT.md` and `PROGRESS.md` remain untracked working docs.
+- Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
+
+## Session log
+
+### 2026-12-24 — Phase 3 UI overhaul: release 2.0.2, verification and docs
+
+- Scope: bumped `versionName` to `2.0.2` / `versionCode` to `9` (`4fcf1a6`); README version summary, test count and current-release line updated; final verification run on 2.0.2; Phase 3 addendum added to `AUDIT_REPORT.md`.
+- Tests executed and actual results: `:app:testDebugUnitTest` — exit 0, 28 suites, 213 tests, 0 failures, 0 errors, 0 skipped; `:app:lintDebug` — exit 0, 35 warnings (18 `GradleDependency`, 16 `NewerVersionAvailable`, 1 `AndroidGradlePluginVersion`), 0 code errors; `:app:assembleDebug` — exit 0, exported `releases/v2.0.2/AniBasic-2.0.2-debug.apk` (23,154,628 bytes, SHA-256 `A2DF8736CE1E70EDDDBC6742E6AF9CDA2115EC8DB99EC7C77E144A5814EC9BFF`). Prior `v2.0.1` and older APKs verified unchanged by SHA-256.
+- Phase 3 commits: `5b8f1a4`, `1b7ec12`, `7a2a70f`, `8dabc23`, `4644b2d`, `018d48d`, `4fcf1a6` (version bump), `59ad945` (README), `4e74845` (2.0.2 APK export); all 15 screens plus navigation, skeletons, sheets/dialogs and credit sheet covered; Phase 2 commits (`3e443b8`, `469d2b0`, `50c9cb1`, `17e13bc`, `f7c7cdc`) and `0822ada` preserved; branch never pushed.
+- Remaining work / blockers: device/emulator visual, interaction, offline, notification, OAuth and TalkBack/font-scale QA; instrumented `connectedDebugAndroidTest`; runtime performance measurements; owner review of data-retention and backup behavior (unchanged from Phase 2).
+
+
+### 2026-12-24 — Phase 3 UI overhaul: shared skeletons, navigation, sheet/dialog pass
+
+- Scope: `Skeletons.kt` — `DiscoverSkeleton`/`DetailsSkeleton` use the new hero height formulas via `LocalAppDimensions`; `LibrarySkeleton`, `ActivitySkeleton`, `ProfileSkeleton` mirror the redesigned layouts; `SectionHeadingSkeleton` includes the accent bar. `AniBasicNav.kt` — floating bar tabs gained `pressScale` (respects reduced motion). `CreditInfoSheet.kt` — accent-bar section labels, `AniMetaChip` occupations, `RatingBadge` on work posters and press feedback on work cards/character chips.
+- Preserved: reduced-motion behavior, shared shimmer clock, nav style/label/compact options and navigation transitions, credit profile loading/retry/open-work/open-character/public-link actions, all alert dialogs and browse/library sort menus.
+- Verification: `:app:compileDebugKotlin` passed; `:app:testDebugUnitTest` passed (exit 0). Full lint/assemble/release verification pending.
+- Remaining: update `AUDIT_REPORT.md`/`PROGRESS.md` final results, version bump (v2.0.1 APK exists), full test/lint/assemble, export Phase 3 debug APK.
+
+### 2026-12-24 — Phase 3 UI overhaul: Notifications, Settings, Appearance, Activity, Browse
+
+- Scope: `NotificationSettingsScreen` and `SettingsScreen`/`AppearanceScreen` moved to `AniScreenHeader` (no status-bar padding inside LazyColumn); `SectionLabel` gained an accent bar and `SettingLinkRow` press feedback/arrow; `ActivityScreen` moved to `AniScreenHeader` with hero card + `AniStatTile` grid and `SectionHeading` sections; `BrowseScreen` uses `AniScreenHeader` with count chip, accent-bar filter labels and press-scale sort control.
+- Preserved: notification permission flow, toggles, steppers, title filter, alert log; settings appearance shortcut, inline theme/accent, account connect/disconnect, Kitsu and AniList dialogs, catalog/sync/conflict/data actions; appearance theme/accent/custom shades, style presets, background/chrome/motion/layout/nav/discover sections, reset/restore; activity stats, mix, genres, monthly chart, timeline, empty state; browse categories/providers/genres/sort/infinite pagination/retry.
+- States reviewed in code: loading skeletons, empty/error states, dialogs; no device/emulator visual or TalkBack run available.
+- Verification: `:app:compileDebugKotlin` passed; `:app:testDebugUnitTest` passed (exit 0). Full lint/assemble deferred.
+- Remaining: shared skeletons, navigation/floating bar, dialogs/sheets/menus review; final docs/tests/APK.
+
+### 2026-12-24 — Phase 3 UI overhaul: Collections, Collection Detail, Recommendations
+
+- Scope: `CollectionsScreen` moved to `AniScreenHeader` (create trailing action) with press-scale cover cards and `AniMetaChip` facts; `CollectionDetailScreen` moved to `AniScreenHeader`, uses `SectionHeading` for manual order, meta chips in the hero card and `RatingBadge`/press feedback on item posters; `RecommendationsScreen` moved to `AniScreenHeader` (refresh trailing action) with rating-badged poster cards and inset reason callouts.
+- Preserved: collection create/edit/delete, add/remove/reorder collection items, collection picker, recommendation sections/feedback/add-to-Planned/add-to-collection/refresh and cache notes.
+- States reviewed in code: loading skeletons, empty/missing collection, empty recommendations, dialogs; no device/emulator visual or TalkBack run available.
+- Verification: `:app:compileDebugKotlin` passed; `:app:testDebugUnitTest` passed (exit 0). Full lint/assemble deferred.
+- Remaining: Notifications, Settings, Appearance, Activity, Browse; shared skeletons/navigation/dialogs review.
+
+### 2026-12-24 — Phase 3 UI overhaul: Calendar, Profile, Profile Customize
+
+- Scope: `CalendarScreen` rebuilt on `AniScreenHeader`/`SectionHeading`/`AniMetaChip` with a poster-led next-episode countdown card, press-scale nav buttons and meta-chip event countdowns; `ProfileScreen` rebuilt with editorial header, 2x2 `AniStatTile` summary and watch-stats grids, and `AniActionRow` preference links; `ProfileCustomizeScreen` moved to the shared editorial header (removing its bespoke top card and separate intro block).
+- Preserved: Calendar modes/filters/hide-unhide/local timezone/refresh; Profile stats/favourites/account sync/sync-all/conflict resolution/history/navigation links; Profile Customize fields, favourite anime/genre pickers, accent/theme selection, visibility toggles, stats preview and save.
+- States reviewed in code: loading skeletons, empty states, populated lists/cards, sync report/conflict/history; no device/emulator visual or TalkBack run available.
+- Verification: `:app:compileDebugKotlin` passed; `:app:testDebugUnitTest` passed (exit 0). Full lint/assemble deferred.
+- Remaining: Collections, Collection Detail, Recommendations, Notifications, Settings, Appearance, Activity, Browse; shared skeletons/navigation.
+
+### 2026-12-24 — Phase 3 UI overhaul: Details, Library, Search
+
+- Scope: `LibraryScreen` rebuilt on `AniScreenHeader`/`AniStatTile`/`AniActionRow` (editorial header, summary tiles, filter row, refined list rows/grid cells); `SearchScreen` rebuilt with editorial header, section labels, result cards with poster rating badges, refined filter sheet; `AnimeDetailsScreen` hero shortened to a responsive cap, rating chip accented, episode/progress console inset, header padding escape hatch added to `AniScreenHeader`.
+- Preserved: Library filters/sort/view-mode/collections/+1; Search debounce/provider/filters/suggestions/history/lazy pagination; Details library actions/status/notes/favourite/trailer/related/credits/credit sheet; no ViewModel or data behavior changed.
+- States reviewed in code: loading skeletons, error, empty, populated, filter sheet/dialog/sheet; no device/emulator visual or TalkBack run available.
+- Verification: `:app:compileDebugKotlin` passed; `:app:testDebugUnitTest` passed (exit 0). Full lint/assemble deferred.
+- Remaining: Calendar, Profile, Profile Customize, Collections, Collection Detail, Recommendations, Notifications, Settings, Appearance, Activity, Browse; shared skeletons/navigation.
+
+### 2026-12-24 — Phase 3 UI overhaul: shared editorial components + Discover
+
+- Scope: added `EditorialComponents.kt` (`AniScreenHeader`, `AniMetaChip`, `AniStatTile`, `AniActionRow`); refined shared `SectionHeading`, `AniPoster`, `EmptyStateView` and `ErrorStateView`; rebuilt `DiscoverScreen` while preserving its ViewModel, feed ordering, quick-add and episode-progress behavior.
+- Discover states reviewed in code: loading skeleton, error with retry, empty with refresh, populated hero/rails/footer; no device/emulator visual or TalkBack run was available.
+- Verification: `:app:compileDebugKotlin` passed; `:app:testDebugUnitTest` passed (exit 0). Full lint/assemble deferred until all screens are addressed.
+- Remaining: redesign Details, Library, Search, Calendar, Profile, Profile Customize, Collections, Collection Detail, Recommendations, Notifications, Settings, Appearance, Activity and Browse; update shared skeletons/navigation as needed.
+
+### 2026-12-24 — Phase 2 data-integrity fixes, migration tests and 2.0.1 build
+
+- Phase/tasks addressed: audit P0/P1 items `A-01`, `A-03`, `A-02` and Room schema/migration integrity; no UI layout, schema version, provider-mapping, dependency or data-product behavior changes.
+- Commits: `3e443b8` (`A-01` shared lock + CAS sync transactions and 8 race tests); `469d2b0` (`A-03` shared `AnimeMatcher` policy, `findByTitleNeedle`, safe cache dedupe and tests); `50c9cb1` (`A-02` notification/calendar interpolation and exact-copy tests); `17e13bc` (tracked Room v5 schema `5.json` + Robolectric 1→5 migration test).
+- Files changed: `.gitignore`; `app/schemas/.../5.json`; `Daos.kt`; `AnimeRepositoryImpl.kt`; `LibraryRepositoryImpl.kt`; new `LibraryMutationCoordinator.kt`; `SyncRepositoryImpl.kt`; `AnimeMatcher.kt`; `SyncModels.kt`; `NotificationEngine.kt`; `CalendarViewModel.kt`; tests `SyncRepositoryConcurrencyTest.kt`, `AnimeMatcherTest.kt`, `AnimeIdentityCacheTest.kt`, `WatchlistReminderCopyTest.kt`, `CalendarHiddenTitleTest.kt`, `DatabaseMigrationTest.kt`, `BetterPosterProviderTest.kt`; version in `app/build.gradle.kts`; new `releases/v2.0.1/AniBasic-2.0.1-debug.apk`; docs `AUDIT_REPORT.md`, `PROGRESS.md`.
+- Tests executed and actual results: `:app:testDebugUnitTest` — 28 suites, 213 tests, 0 failures, 0 errors, 0 skipped; `:app:lintDebug` — exit 0, 35 warnings (18 `GradleDependency`, 16 `NewerVersionAvailable`, 1 `AndroidGradlePluginVersion`), no code errors; `:app:assembleDebug` — exit 0 and exported `releases/v2.0.1/AniBasic-2.0.1-debug.apk` (23,138,244 bytes, SHA-256 `818B4181BFC4AE8C45C78C362D9ABCD95BF372E2C50F2324D6B4C0E2B02C2BFA`).
+- Remaining work: device/emulator install/UI/TalkBack/offline QA, instrumented migration/UI tests via `:app:connectedDebugAndroidTest`, performance measurements, and owner confirmation of episode-history deletion and disabled backup/export behavior. Lint version notices intentionally left.
+- Next concrete action: run the device QA checklist when a device/emulator is available; review data-retention and backup/export product decisions separately.
+
+### 2026-12-24 — Audit, reliability/design-system pass, QA and release build
+
+- Phase/tasks addressed: Phases 0–6 (backend/reliability, design tokens, focused tests, lint, release build); full device QA and per-screen visual overhaul remain partial.
+- Files changed: core (`AppResult`, `AniBasicApplication`); data (`Daos`, repositories, artwork `BetterPosterRepository`/`ImdbIdResolver`/`PosterResolver`); domain (`AnimeRepository`, `UseCases`); notifications (`NotificationEngine`, `AniBasicNotificationWorker`); ViewModels (`Discover`, `Library`, `AnimeDetails`, `Recommendations`, `Search`, `Browse`, `Calendar`, `CollectionDetail`, `ProfileCustomize`, `NotificationSettings`); UI/theme (`Color`, `Shape`, `Skeletons`, `CinematicBackdrop`, Discover/Details/Profile/Settings/Appearance/Collections/CollectionDetail/ProfileCustomize/Activity screens); `app/build.gradle.kts`; README; tests (`AppResultTest`, `GetHomeFeedUseCaseTest`, `SearchViewModelTest`, `BetterPosterProviderTest`).
+- Tests executed and actual results: `:app:testDebugUnitTest` — 178 passed / 0 failed; `:app:lintDebug` — passed with 35 dependency-version warnings; `:app:assembleDebug` — passed and exported verified APK.
+- Remaining work: device/emulator smoke and interaction pass, migration tests, TalkBack/accessibility audit, performance measurements, optional exhaustive screen-by-screen visual polish.
+- Next concrete action: run on a device/emulator when available; verify install/launch, key journeys and offline behavior, then continue the remaining visual checklist.
+
+### 2026-12-24 — Full codebase audit report
+
+- Phase/tasks addressed: completed the Phase 0 audit deliverables in `AUDIT_REPORT.md` (repository/baseline safety, architecture and dependency/data-flow map, 15-route screen/component inventory, 13 backend flow maps, confirmed findings and performance opportunities, data-loss/migration risks, test coverage gaps, prioritized P0/P1/P2 implementation plan).
+- Files changed: added `AUDIT_REPORT.md`; updated `PROGRESS.md`. No app source, tests, schema, dependencies, version or APK were changed.
+- Confirmed findings: `A-01` High (sync/conflict writes can race with local library mutations and lose edits/dirty flags); `A-03` Medium (alternative-title-only matching can create duplicate anime rows); `A-02` Low (literal `${...}` placeholders in notification/calendar copy).
+- Performance opportunities (code-derived, not runtime-measured): `P-01` per-anime cache lookup is up to 5 sequential DAO queries; `P-02` `SyncPlanner` O(R x L) matching with per-comparison regex normalization; `P-03` provider push/fetch request amplification and sequential sync actions; `P-04` recent-episode ordering lacks a matching index; `P-05` Discover double library observation and ranking recompute.
+- Data/migration notes: Room remains v5; generated schema `5.json` is local-only and ignored by `.gitignore`; no `androidTest`/migration tests; library removal deletes episode history; `allowBackup=false` and no local export/import was found; token-vault key-loss cleanup needs device testing.
+- Tests executed this session: none — documentation-only audit; prior verified results on commit `0822ada` remain 178 unit tests passed, lint exit 0 with 35 dependency-version warnings, debug APK verified at `releases/v2.0.0/AniBasic-2.0.0-debug.apk`.
+- Remaining work / blockers: device/emulator smoke and all-route interaction pass, TalkBack/accessibility check, real Room migration/instrumented tests, runtime frame/memory/network measurements, and owner review of the audit report before starting P0 `A-01` fix.
+- Next concrete action: review `AUDIT_REPORT.md`, then implement P0 `A-01` with deterministic fake-remote concurrency tests before broader sync/performance changes.
