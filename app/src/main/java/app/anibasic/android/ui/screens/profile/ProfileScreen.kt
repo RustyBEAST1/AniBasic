@@ -112,7 +112,6 @@ fun ProfileScreen(
             item(key = "profile_header") {
                 AniScreenHeader(
                     title = "Your corner of anime.",
-                    eyebrow = "Profile",
                 )
             }
 
@@ -156,7 +155,6 @@ fun ProfileScreen(
                         Column(modifier = Modifier.padding(top = 26.dp)) {
                             SectionHeading(
                                 title = "Favourites",
-                                eyebrow = "The ones you keep coming back to",
                             )
                             LazyRow(
                                 contentPadding = PaddingValues(horizontal = 20.dp),
@@ -183,7 +181,6 @@ fun ProfileScreen(
                     Column(modifier = Modifier.padding(top = 26.dp)) {
                         SectionHeading(
                             title = "Connected accounts",
-                            eyebrow = "Sync",
                             subtitle = if (connectedCount > 0) {
                                 "$connectedCount of ${Provider.entries.size} services linked"
                             } else {
@@ -285,7 +282,6 @@ fun ProfileScreen(
                         Column(modifier = Modifier.padding(top = 28.dp)) {
                             SectionHeading(
                                 title = "Needs your call",
-                                eyebrow = "Sync conflicts",
                                 subtitle = "Nothing is overwritten until you choose a side.",
                             )
                         }
@@ -308,7 +304,6 @@ fun ProfileScreen(
                         Column(modifier = Modifier.padding(top = 28.dp)) {
                             SectionHeading(
                                 title = "Sync history",
-                                eyebrow = "Recent runs",
                             )
                         }
                     }
@@ -332,7 +327,6 @@ fun ProfileScreen(
                     Column(modifier = Modifier.padding(top = 28.dp)) {
                         SectionHeading(
                             title = "Make it yours",
-                            eyebrow = "Preferences",
                         )
                         AniActionRow(
                             icon = Icons.Rounded.Person,
@@ -843,13 +837,6 @@ private fun ProfileIdentityCard(
                     sizePx = 900 to 300,
                 )
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(accent),
-            )
         }
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

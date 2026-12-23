@@ -25,9 +25,9 @@ enum class AccentPalette(val label: String, val darkHex: Long, val lightHex: Lon
 
 @Serializable
 enum class AppearanceStyle(val label: String, val subtitle: String) {
-    MINIMAL("Minimal", "Clean surfaces, zero clutter"),
-    LIQUID_GLASS("Liquid Glass", "Translucent depth & highlights"),
+    LIQUID_GLASS("Liquid Glass", "Translucent depth, light & refraction"),
     CINEMATIC("Cinematic", "Rich ambient artwork glow"),
+    MINIMAL("Minimal", "Clean surfaces, zero clutter"),
 }
 
 @Serializable
@@ -130,7 +130,7 @@ data class AppearanceSettings(
     val themeMode: ExtendedThemeMode = ExtendedThemeMode.DARK,
     val accentPalette: AccentPalette = AccentPalette.AMBER,
     val customAccentArgb: Long = 0xFFFFBE55,
-    val style: AppearanceStyle = AppearanceStyle.CINEMATIC,
+    val style: AppearanceStyle = AppearanceStyle.LIQUID_GLASS,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FLUID,
     val reducedMotionOverride: Boolean = false,
     val backgroundStyle: BackgroundStyle = BackgroundStyle.ATMOSPHERE_GLOW,
@@ -159,7 +159,7 @@ data class AppearanceSettings(
             backgroundStyle = BackgroundStyle.SOLID,
             glassBorderHighlight = false,
             glassDepthShadow = false,
-            cardCornerRadiusDp = 14,
+            cardCornerRadiusDp = 16,
             backgroundTintStrength = 0.08f,
         )
 
@@ -169,8 +169,8 @@ data class AppearanceSettings(
             backgroundStyle = BackgroundStyle.SUBTLE_TINT,
             glassBorderHighlight = true,
             glassDepthShadow = true,
-            cardCornerRadiusDp = 20,
-            backgroundTintStrength = 0.24f,
+            cardCornerRadiusDp = 22,
+            backgroundTintStrength = 0.28f,
         )
 
         AppearanceStyle.CINEMATIC -> copy(

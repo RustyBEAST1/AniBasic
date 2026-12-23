@@ -97,7 +97,6 @@ fun CollectionDetailScreen(
             item(key = "cd_top") {
                 AniScreenHeader(
                     title = collection?.name ?: "Collection",
-                    eyebrow = "Collection",
                     onBack = onBack,
                 )
             }
@@ -165,7 +164,6 @@ fun CollectionDetailScreen(
                         item(key = "cd_list_label") {
                             SectionHeading(
                                 title = "In this order",
-                                eyebrow = "Manual order",
                                 subtitle = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"} · use the arrows to reorder",
                                 modifier = Modifier.padding(top = 18.dp),
                             )

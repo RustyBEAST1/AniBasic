@@ -126,7 +126,18 @@
 
 ## Session log
 
-### 2026-12-24 — Phase 3 UI overhaul: release 2.0.2, verification and docs
+### 2026-12-24 - Liquid Glass UI overhaul (uncommitted)
+
+- Scope: full-app visual overhaul toward **Liquid Glass over Ink & Ember**, pinned direction requested by the owner. `AppearanceStyle.LIQUID_GLASS` is now the default and first-listed preset; `Cinematic` and `Minimal` remain opt-in. Existing installs keep their stored style because the enum is persisted by name.
+- Material system: `AniGradients` gained `glassFill` (diagonal light wash) and `glassRim` (specular border: bright top-left to faint accent bottom-right) for dark and light. `Modifier.aniSurface` now draws the glass fill wash, a `glassRim` brush border when `useGlass && glassBorderHighlight`, and accepts `shadow = false`; glass opacity derives from `GlassIntensity`, `AniSurfaces` exposes `glassBorderHighlight`.
+- Consistency: chips, pills, icon buttons, tonal/primary buttons, search fields, notes fields, the details episode console, the Discover hero pill and the floating nav capsule all use the shared glass material; `Theme.kt` pins the full `surfaceContainer*`/`surfaceDim`/`surfaceBright`/`inverse*`/`scrim` roles so sheets, dialogs and menus no longer fall back to baseline purple-greys; `MainActivity` sets status/navigation bar icon appearance from the app theme mode.
+- Craft-floor cleanup: removed the eyebrow/kicker rendering from `SectionHeading` and `AniScreenHeader` and all call sites; replaced the `"!"` error glyph with `Icons.Rounded.ErrorOutline`; replaced the Recommendations reason accent bar with a `Lightbulb` icon; removed profile banner accent strips; corner-radius slider now matches the 16..24dp app clamp; compact nav tab target and search clear button meet 48dp.
+- Polish carried over: `AniIconButton` 48dp target, `DiscoverSkeleton`/`RecommendationSpotlightSkeleton`, Discover light-hero scrim, auto-advance timer restart, refresh spinner, empty/error message shell, hero meta chips, continue/recent card fixes.
+- Docs: added root `DESIGN.md` (canonical DESIGN.md format: token frontmatter + Overview through Do's and Don'ts) describing the Liquid Glass world.
+- Verification: NOT compiled or run - no Android SDK/adb/emulator available in this environment (`ANDROID_HOME` unset). Static checks only: brace/paren balance on all modified Kotlin files, icon/symbol import scan, review of diffs. No APK exported, version unchanged (`2.0.2` / `9`).
+- Next concrete action: with JDK 17 + Android SDK run `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest`, then `:app:assembleDebug` (export to `releases/v2.0.2/` only if absent, otherwise bump version) and eyeball Liquid Glass/Cinematic/Minimal in dark, AMOLED and light modes.
+
+### 2026-12-24 - Phase 3 UI overhaul: release 2.0.2, verification and docs
 
 - Scope: bumped `versionName` to `2.0.2` / `versionCode` to `9` (`4fcf1a6`); README version summary, test count and current-release line updated; final verification run on 2.0.2; Phase 3 addendum added to `AUDIT_REPORT.md`.
 - Tests executed and actual results: `:app:testDebugUnitTest` — exit 0, 28 suites, 213 tests, 0 failures, 0 errors, 0 skipped; `:app:lintDebug` — exit 0, 35 warnings (18 `GradleDependency`, 16 `NewerVersionAvailable`, 1 `AndroidGradlePluginVersion`), 0 code errors; `:app:assembleDebug` — exit 0, exported `releases/v2.0.2/AniBasic-2.0.2-debug.apk` (23,154,628 bytes, SHA-256 `A2DF8736CE1E70EDDDBC6742E6AF9CDA2115EC8DB99EC7C77E144A5814EC9BFF`). Prior `v2.0.1` and older APKs verified unchanged by SHA-256.

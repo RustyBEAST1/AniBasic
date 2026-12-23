@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -119,7 +120,6 @@ fun SearchScreen(
                 Column {
                     AniScreenHeader(
                         title = "Find your next story.",
-                        eyebrow = "Search",
                         subtitle = "One search across AniList, MyAnimeList & Kitsu.",
                         statusBarsPadding = false,
                     )
@@ -442,12 +442,13 @@ private fun SearchField(
         modifier = modifier
             .fillMaxWidth()
             .height(54.dp)
-            .clip(shape)
-            .background(surfaces.card, shape)
-            .border(
-                width = if (highlight) 1.5.dp else 1.dp,
-                color = if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f) else surfaces.cardBorder,
-                shape = shape,
+            .aniSurface(shape = shape, floating = true, shadow = false)
+            .then(
+                if (highlight) {
+                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), shape)
+                } else {
+                    Modifier
+                },
             )
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -488,7 +489,7 @@ private fun SearchField(
         if (query.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(AniShapes.pill)
                     .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = onClear),
                 contentAlignment = Alignment.Center,
@@ -505,11 +506,11 @@ private fun SearchField(
         }
         Row(
             modifier = Modifier
-                .height(42.dp)
+                .heightIn(min = 48.dp)
                 .clip(AniShapes.pill)
                 .background(
                     if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    else surfaces.card,
                 )
                 .border(
                     width = 1.dp,

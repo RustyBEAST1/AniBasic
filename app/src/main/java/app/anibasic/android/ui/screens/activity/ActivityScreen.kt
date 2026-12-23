@@ -82,7 +82,6 @@ fun ActivityScreen(
             item(key = "activity_header") {
                 AniScreenHeader(
                     title = "Your watch story.",
-                    eyebrow = "Activity",
                     subtitle = "Every number here is derived from episode progress stored on this device.",
                 )
             }
@@ -116,7 +115,6 @@ fun ActivityScreen(
                             Column {
                                 SectionHeading(
                                     title = "Where your titles sit",
-                                    eyebrow = "Library mix",
                                     modifier = Modifier.padding(top = 26.dp),
                                 )
                                 StatusMixCard(stats = stats)
@@ -129,7 +127,6 @@ fun ActivityScreen(
                             Column {
                                 SectionHeading(
                                     title = "Genres you gravitate to",
-                                    eyebrow = "Taste map",
                                     modifier = Modifier.padding(top = 26.dp),
                                 )
                                 GenreCard(stats = stats)
@@ -142,7 +139,6 @@ fun ActivityScreen(
                             Column {
                                 SectionHeading(
                                     title = "Last six months",
-                                    eyebrow = "Momentum",
                                     modifier = Modifier.padding(top = 26.dp),
                                 )
                                 MonthlyCard(stats = stats)
@@ -153,7 +149,6 @@ fun ActivityScreen(
                     item(key = "timeline_header") {
                         SectionHeading(
                             title = "Recently watched",
-                            eyebrow = "The timeline",
                             subtitle = if (!state.hasTimeline) {
                                 "Episodes you log from now on will appear here, newest first."
                             } else {

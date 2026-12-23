@@ -76,7 +76,6 @@ fun ProfileCustomizeScreen(
             item(key = "pc_top") {
                 AniScreenHeader(
                     title = "Edit profile",
-                    eyebrow = "Profile",
                     onBack = onBack,
                     subtitle = "Your profile lives on this device. It never includes sign-in tokens or email addresses, and nothing is uploaded from this screen.",
                 )
@@ -423,13 +422,6 @@ private fun ProfilePreviewCard(
                     sizePx = 900 to 320,
                 )
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(accent),
-            )
         }
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

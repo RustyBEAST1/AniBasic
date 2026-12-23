@@ -7,6 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,13 +28,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,12 +49,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +76,6 @@ import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.AniBasicEmblem
 import app.anibasic.android.ui.components.AniBasicWordmark
-import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPoster
@@ -92,10 +104,14 @@ import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.OverlayOnArt
 import app.anibasic.android.ui.theme.OverlayOnArtMuted
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
+import app.anibasic.android.ui.theme.OverlayScrim
+import app.anibasic.android.ui.theme.RatingGold
+import app.anibasic.android.ui.theme.adaptiveStatusColor
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Discover — the artwork-first cover of AniBasic.
@@ -127,52 +143,33 @@ fun DiscoverScreen(
 
     AniBackground(glowColor = glow, artworkUrl = backdropArt) {
         when {
+            // The skeleton draws its own full-bleed hero and top bar, so it owns the status-bar inset.
             state.isLoading && !state.hasContent -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    DiscoverSkeleton()
-                }
+                DiscoverSkeleton(modifier = Modifier.fillMaxSize())
             }
 
             state.errorMessage != null && !state.hasContent -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
+                DiscoverMessageState(
+                    provider = state.provider,
+                    onRefresh = { viewModel.refresh() },
                 ) {
-                    DiscoverTopBar(
-                        provider = state.provider,
-                        onRefresh = { viewModel.refresh() },
-                    )
-                    Spacer(Modifier.height(44.dp))
                     ErrorStateView(
                         message = state.errorMessage.orEmpty(),
                         onRetry = { viewModel.refresh() },
-                        modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
             }
 
             !state.hasContent -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
+                DiscoverMessageState(
+                    provider = state.provider,
+                    onRefresh = { viewModel.refresh() },
                 ) {
-                    DiscoverTopBar(
-                        provider = state.provider,
-                        onRefresh = { viewModel.refresh() },
-                    )
-                    Spacer(Modifier.height(44.dp))
                     EmptyStateView(
                         title = "Nothing on the marquee yet",
                         message = "The catalog couldn't return trending titles right now. Pull the feed again in a moment.",
                         actionLabel = "Refresh feed",
                         onAction = { viewModel.refresh() },
-                        modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
             }
@@ -189,6 +186,41 @@ fun DiscoverScreen(
                     onFocusAnime = { heroFocus = it },
                 )
             }
+        }
+    }
+}
+
+/**
+ * Shared shell for the Discover error and empty states: the same top bar as the loaded feed above a
+ * card that stays optically centred in the space left over by the floating bottom bar and scrolls
+ * when large font scales make it taller than the viewport.
+ */
+@Composable
+private fun DiscoverMessageState(
+    provider: Provider,
+    onRefresh: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val dims = LocalAppDimensions.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
+        DiscoverTopBar(
+            provider = provider,
+            onRefresh = onRefresh,
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(bottom = dims.bottomBarClearance)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
         }
     }
 }
@@ -214,6 +246,8 @@ private fun DiscoverFeed(
             DiscoverHero(
                 items = state.featuredItems,
                 provider = state.provider,
+                trackedStatus = state.trackedStatus,
+                isRefreshing = state.isLoading,
                 onOpenAnime = onOpenAnime,
                 onQuickAdd = onQuickAdd,
                 onRefresh = onRefresh,
@@ -239,7 +273,6 @@ private fun DiscoverFeed(
                             Column(modifier = Modifier.padding(bottom = 28.dp)) {
                                 SectionHeading(
                                     title = "Continue watching",
-                                    eyebrow = "Pick up the thread",
                                     subtitle = "Your next episode is always one tap away.",
                                 )
                                 LazyRow(
@@ -274,7 +307,6 @@ private fun DiscoverFeed(
                         item(key = "trending") {
                             PosterRail(
                                 title = "Trending now",
-                                eyebrow = "The conversation",
                                 subtitle = "What everyone is watching this week.",
                                 actionLabel = "See all",
                                 onAction = { onOpenBrowse(BrowseCategory.TRENDING) },
@@ -295,7 +327,6 @@ private fun DiscoverFeed(
                             Column(modifier = Modifier.padding(bottom = 28.dp)) {
                                 SectionHeading(
                                     title = "This season",
-                                    eyebrow = "Seasonal spotlight",
                                     subtitle = "The strongest airing titles, hand-ranked for the season.",
                                     actionLabel = "See all",
                                     onAction = { onOpenBrowse(BrowseCategory.SEASONAL) },
@@ -323,7 +354,6 @@ private fun DiscoverFeed(
                         item(key = "popular") {
                             PosterRail(
                                 title = "All-time popular",
-                                eyebrow = "The canon",
                                 subtitle = "Enduring favourites worth your next watch.",
                                 actionLabel = "See all",
                                 onAction = { onOpenBrowse(BrowseCategory.POPULAR) },
@@ -343,7 +373,6 @@ private fun DiscoverFeed(
                             Column(modifier = Modifier.padding(bottom = 28.dp)) {
                                 SectionHeading(
                                     title = "Back in your library",
-                                    eyebrow = "Recently updated",
                                     subtitle = "Fresh activity across the titles you track.",
                                 )
                                 LazyRow(
@@ -380,34 +409,82 @@ private fun DiscoverFeed(
     }
 }
 
+/**
+ * The Discover top chrome shared by the hero overlay and the error/empty shells. Over artwork it
+ * switches the wordmark to the fixed overlay palette and shows a quiet spinner in place of the
+ * refresh button while a reload is in flight, so a refresh never looks like a dead tap.
+ */
 @Composable
 private fun DiscoverTopBar(
     provider: Provider,
     onRefresh: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    applyStatusBarPadding: Boolean = true,
+    onArtwork: Boolean = false,
+    isRefreshing: Boolean = false,
 ) {
+    val surfaces = LocalAniSurfaces.current
+    val primary = MaterialTheme.colorScheme.primary
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .then(if (applyStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AniBasicWordmark(iconSize = 24.dp, textSize = 25.dp)
+        if (onArtwork) {
+            AniBasicWordmark(
+                iconSize = 24.dp,
+                textSize = 25.dp,
+                baseColor = OverlayOnArt,
+                // Light-theme accents darken for paper; lift them back up over ink artwork.
+                accentColor = if (surfaces.isDark) primary else lerp(primary, Color.White, 0.35f),
+            )
+        } else {
+            AniBasicWordmark(iconSize = 24.dp, textSize = 25.dp)
+        }
         Spacer(Modifier.weight(1f))
-        ProviderChip(provider = provider)
+        ProviderChip(
+            provider = provider,
+            dotColor = if (onArtwork) {
+                if (surfaces.isDark) primary else lerp(primary, Color.White, 0.35f)
+            } else {
+                primary
+            },
+        )
         if (onRefresh != null) {
             Spacer(Modifier.width(8.dp))
-            AniIconButton(
-                icon = Icons.Rounded.Refresh,
-                contentDescription = "Refresh discover feed",
-                onClick = onRefresh,
-                size = 40.dp,
-            )
+            if (isRefreshing) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics { contentDescription = "Refreshing discover feed" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = if (onArtwork) OverlayOnArt else primary,
+                    )
+                }
+            } else {
+                AniIconButton(
+                    icon = Icons.Rounded.Refresh,
+                    contentDescription = "Refresh discover feed",
+                    onClick = onRefresh,
+                    size = 40.dp,
+                    tint = if (onArtwork) OverlayOnArt else MaterialTheme.colorScheme.onBackground,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ProviderChip(provider: Provider) {
+private fun ProviderChip(
+    provider: Provider,
+    dotColor: Color = MaterialTheme.colorScheme.primary,
+) {
     Row(
         modifier = Modifier
             .clip(CircleShape)
@@ -420,7 +497,7 @@ private fun ProviderChip(provider: Provider) {
             modifier = Modifier
                 .size(6.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+                .background(dotColor),
         )
         Spacer(Modifier.width(6.dp))
         Text(
@@ -501,17 +578,22 @@ private fun RecommendationSpotlight(
     }
 }
 
-private fun heroMetaParts(anime: Anime): List<String> = buildList {
-    if (anime.format.label != "Unknown") add(anime.format.label)
-    anime.releaseYear?.let { add(it.toString()) }
-    anime.episodeCount?.let { add("$it episodes") }
-    anime.averageRating?.let { add("★ ${formatRating(it)}") }
+private data class HeroMetaPart(val text: String, val isRating: Boolean = false)
+
+private fun heroMetaParts(anime: Anime): List<HeroMetaPart> = buildList {
+    anime.averageRating?.let { add(HeroMetaPart(formatRating(it), isRating = true)) }
+    if (anime.format.label != "Unknown") add(HeroMetaPart(anime.format.label))
+    anime.releaseYear?.let { add(HeroMetaPart(it.toString())) }
+    anime.episodeCount?.let { add(HeroMetaPart("$it episodes")) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DiscoverHero(
     items: List<Anime>,
     provider: Provider,
+    trackedStatus: Map<Long, TrackingStatus>,
+    isRefreshing: Boolean,
     onOpenAnime: (Long) -> Unit,
     onQuickAdd: (Anime) -> Unit,
     onRefresh: () -> Unit,
@@ -521,20 +603,34 @@ private fun DiscoverHero(
     val pagerState = rememberPagerState(pageCount = { items.size })
     val reduced = rememberReducedMotion()
     val bg = MaterialTheme.colorScheme.background
+    val surfaces = LocalAniSurfaces.current
     val dims = LocalAppDimensions.current
     val heroHeight = (dims.heroHeight + 172.dp).coerceAtMost(480.dp)
-
-    val focusPage = pagerState.currentPage.coerceIn(0, items.lastIndex)
-    LaunchedEffect(focusPage, items.size) {
-        items.getOrNull(focusPage)?.let(onFocusAnime)
+    // The hero always resolves to ink so the fixed light overlay tokens stay legible in every
+    // theme: dark themes already sit on an ink page, light themes get an ink panel on paper.
+    val scrimBase = if (surfaces.isDark) bg else OverlayScrim
+    // Light-theme accents are darkened for paper; lift them so they read on the ink hero.
+    val heroAccent = if (surfaces.isDark) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        lerp(MaterialTheme.colorScheme.primary, Color.White, 0.35f)
     }
 
+    // Backdrop focus follows the settled page, matching the comments above and avoiding a new
+    // blurred decode every time a drag crosses the halfway mark.
+    val settledIndex = pagerState.settledPage.coerceIn(0, items.lastIndex)
+    LaunchedEffect(settledIndex, items.size) {
+        items.getOrNull(settledIndex)?.let(onFocusAnime)
+    }
+
+    // Auto-advance restarts its dwell whenever a page settles, so a manual swipe is never cut
+    // short by a pending timer, and skipped while the user is still dragging.
     LaunchedEffect(items.size, reduced) {
-        if (items.size > 1 && !reduced) {
-            while (true) {
-                delay(7_500)
-                val next = (pagerState.currentPage + 1) % items.size
-                pagerState.animateScrollToPage(next)
+        if (items.size <= 1 || reduced) return@LaunchedEffect
+        snapshotFlow { pagerState.settledPage }.collectLatest { settled ->
+            delay(7_500)
+            if (!pagerState.isScrollInProgress) {
+                pagerState.animateScrollToPage((settled + 1) % items.size)
             }
         }
     }
@@ -561,11 +657,11 @@ private fun DiscoverHero(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.46f),
+                                0.0f to Color.Black.copy(alpha = 0.50f),
                                 0.20f to Color.Transparent,
-                                0.44f to bg.copy(alpha = 0.30f),
-                                0.68f to bg.copy(alpha = 0.90f),
-                                1.0f to bg,
+                                0.44f to scrimBase.copy(alpha = 0.34f),
+                                0.68f to scrimBase.copy(alpha = 0.92f),
+                                1.0f to scrimBase,
                             ),
                         ),
                 )
@@ -574,34 +670,22 @@ private fun DiscoverHero(
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(
-                                0.0f to bg.copy(alpha = 0.50f),
+                                0.0f to scrimBase.copy(alpha = 0.48f),
                                 0.58f to Color.Transparent,
-                                1.0f to bg.copy(alpha = 0.20f),
+                                1.0f to scrimBase.copy(alpha = 0.18f),
                             ),
                         ),
                 )
             }
         }
 
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AniBasicWordmark(iconSize = 24.dp, textSize = 25.dp)
-            Spacer(Modifier.weight(1f))
-            ProviderChip(provider = provider)
-            Spacer(Modifier.width(8.dp))
-            AniIconButton(
-                icon = Icons.Rounded.Refresh,
-                contentDescription = "Refresh discover feed",
-                onClick = onRefresh,
-                size = 40.dp,
-            )
-        }
+        DiscoverTopBar(
+            provider = provider,
+            onRefresh = onRefresh,
+            isRefreshing = isRefreshing,
+            onArtwork = true,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
 
         val page = pagerState.currentPage.coerceIn(0, items.lastIndex)
         val anime = items[page]
@@ -619,14 +703,14 @@ private fun DiscoverHero(
                 Box(
                     modifier = Modifier
                         .clip(AniShapes.pill)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f), AniShapes.pill)
+                        .background(heroAccent.copy(alpha = 0.18f))
+                        .border(1.dp, heroAccent.copy(alpha = 0.36f), AniShapes.pill)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
                     Text(
                         text = "TRENDING  ·  #${(page + 1).toString().padStart(2, '0')}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = heroAccent,
                         letterSpacing = 1.4.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -644,16 +728,22 @@ private fun DiscoverHero(
                 color = OverlayOnArtStrong,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             val meta = heroMetaParts(anime)
             if (meta.isNotEmpty()) {
                 Spacer(Modifier.height(9.dp))
-                Row(
+                // Wraps to a second line at large font scales instead of clipping the chips.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    meta.take(3).forEach { part ->
-                        AniMetaChip(label = part, accent = MaterialTheme.colorScheme.primary)
+                    meta.forEach { part ->
+                        AniMetaChip(
+                            label = part.text,
+                            accent = if (part.isRating) RatingGold else heroAccent,
+                            icon = if (part.isRating) Icons.Rounded.Star else null,
+                        )
                     }
                 }
             }
@@ -678,14 +768,24 @@ private fun DiscoverHero(
                     icon = Icons.Rounded.PlayArrow,
                     modifier = Modifier.weight(1f),
                 )
-                AniTonalButton(
-                    text = "Planning",
-                    onClick = { onQuickAdd(anime) },
-                    icon = Icons.Rounded.Add,
-                )
+                val tracked = trackedStatus[anime.id]
+                if (tracked == null) {
+                    AniTonalButton(
+                        text = "Planning",
+                        onClick = { onQuickAdd(anime) },
+                        icon = Icons.Rounded.Add,
+                    )
+                } else {
+                    HeroTrackedPill(status = tracked)
+                }
             }
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = "Featured title ${page + 1} of ${items.size}"
+                },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 repeat(items.size) { index ->
                     val selected = index == page
                     Box(
@@ -694,7 +794,7 @@ private fun DiscoverHero(
                             .width(if (selected) 28.dp else 8.dp)
                             .clip(CircleShape)
                             .background(
-                                if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.35f),
+                                if (selected) heroAccent else OverlayOnArt.copy(alpha = 0.35f),
                             ),
                     )
                 }
@@ -703,10 +803,50 @@ private fun DiscoverHero(
     }
 }
 
+/**
+ * Confirmation state for the hero's quick-add slot. Once a title is tracked the "Planning" button
+ * is replaced by a non-interactive pill in the title's status colour, so the tap always has a
+ * visible result and can never add the same title twice.
+ */
+@Composable
+private fun HeroTrackedPill(
+    status: TrackingStatus,
+    modifier: Modifier = Modifier,
+) {
+    val color = adaptiveStatusColor(status)
+    val surfaces = LocalAniSurfaces.current
+    Row(
+        modifier = modifier
+            .heightIn(min = 50.dp)
+            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+            .border(1.dp, color.copy(alpha = 0.60f), AniShapes.pill)
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Already in your library as ${status.label}"
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Check,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = status.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun PosterRail(
     title: String,
-    eyebrow: String,
     subtitle: String?,
     actionLabel: String,
     onAction: () -> Unit,
@@ -720,7 +860,6 @@ private fun PosterRail(
     Column(modifier = Modifier.padding(bottom = 28.dp)) {
         SectionHeading(
             title = title,
-            eyebrow = eyebrow,
             subtitle = subtitle,
             actionLabel = actionLabel,
             onAction = onAction,
@@ -817,6 +956,7 @@ private fun ContinueCard(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
+            minLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
@@ -852,36 +992,15 @@ private fun RecentLibraryCard(
     item: LibraryItem,
     onClick: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .width(122.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        AniPoster(
-            anime = item.anime,
-            onClick = onClick,
-            showTitle = false,
-            aspectRatio = 0.72f,
-            trackingStatus = item.entry.status,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = item.anime.preferredTitle,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = item.anime.metaLine(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    // One press target per card: the shared poster card already draws the title and meta block, so
+    // it replaces the old outer clickable wrapper instead of nesting a second button inside it.
+    AniPoster(
+        anime = item.anime,
+        onClick = onClick,
+        width = 122.dp,
+        aspectRatio = 0.72f,
+        trackingStatus = item.entry.status,
+    )
 }
 
 @Composable
@@ -894,7 +1013,6 @@ private fun ForYouRail(
     Column(modifier = Modifier.padding(bottom = 28.dp)) {
         SectionHeading(
             title = "For you",
-            eyebrow = "Tuned to your shelf",
             subtitle = if (genres.isNotEmpty()) {
                 "More of ${genres.joinToString(" · ")} — outside your library"
             } else {
@@ -981,24 +1099,16 @@ private fun SeasonalRow(
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = (index + 1).toString().padStart(2, '0'),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = AniDisplay,
-                            fontSize = 28.sp,
-                            lineHeight = 30.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "THIS SEASON",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 1.3.sp,
-                    )
-                }
+                // The section heading already names the season; each row only carries its rank.
+                Text(
+                    text = (index + 1).toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = AniDisplay,
+                        fontSize = 28.sp,
+                        lineHeight = 30.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = anime.preferredTitle,
@@ -1059,8 +1169,9 @@ private fun DiscoverFooter() {
         Text(
             text = "Catalog data from AniList, MyAnimeList & Kitsu  ·  Posters via BetterPoster",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp),
         )
     }
 }

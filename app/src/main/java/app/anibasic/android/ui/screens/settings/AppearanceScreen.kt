@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -111,7 +112,6 @@ fun AppearanceScreen(
             item(key = "appearance_top") {
                 AniScreenHeader(
                     title = "Look & feel",
-                    eyebrow = "Appearance",
                     onBack = onBack,
                     subtitle = "Tune the theme, surfaces, motion, layout and Discover sections. Changes apply immediately and are stored on this device.",
                 )
@@ -251,7 +251,7 @@ fun AppearanceScreen(
                         )
                         ToggleRow(
                             title = "Edge highlight",
-                            description = "Bright hairline along the top edge of floating bars and buttons.",
+                            description = "Specular rim around glass panes, floating bars and buttons.",
                             checked = s.glassBorderHighlight,
                             onCheckedChange = { viewModel.setGlassBorderHighlight(it) },
                         )
@@ -266,10 +266,10 @@ fun AppearanceScreen(
                             label = "Corner radius",
                             valueText = "${s.cardCornerRadiusDp} dp",
                             value = s.cardCornerRadiusDp.toFloat(),
-                            range = 8f..28f,
+                            range = 16f..24f,
                             steps = 0,
                             isInt = true,
-                            onChange = { viewModel.setCardCornerRadius(8.coerceAtLeast(it.roundToInt()).coerceAtMost(28)) },
+                            onChange = { viewModel.setCardCornerRadius(16.coerceAtLeast(it.roundToInt()).coerceAtMost(24)) },
                         )
                         Spacer(Modifier.height(8.dp))
                         AniTonalButton(
@@ -710,10 +710,25 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .padding(7.dp)
                 .size(width = 24.dp, height = 14.dp)
                 .clip(RoundedCornerShape(AniRadius.tiny))
-                .background(cardColor)
+                .then(
+                    if (style == AppearanceStyle.LIQUID_GLASS) {
+                        Modifier.background(
+                            Brush.linearGradient(
+                                listOf(
+                                    ink.copy(alpha = 0.30f),
+                                    ink.copy(alpha = 0.12f),
+                                    accent.copy(alpha = 0.22f),
+                                ),
+                            ),
+                            RoundedCornerShape(AniRadius.tiny),
+                        )
+                    } else {
+                        Modifier.background(cardColor)
+                    },
+                )
                 .border(
                     width = 1.dp,
-                    color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.35f) else ink.copy(alpha = 0.12f),
+                    color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.42f) else ink.copy(alpha = 0.12f),
                     shape = RoundedCornerShape(AniRadius.tiny),
                 ),
         )

@@ -9,6 +9,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -44,6 +45,8 @@ data class AniSurfaces(
     val sheenAlpha: Float = 1f,
     /** Strength of the blurred artwork backdrop (0 = off, solid/Minimal). */
     val backdropAlpha: Float = 1f,
+    /** Whether Liquid Glass draws its specular rim (the user's "Edge highlight" preference). */
+    val glassBorderHighlight: Boolean = true,
 )
 
 val LocalAniSurfaces = staticCompositionLocalOf {
@@ -60,6 +63,7 @@ val LocalAniSurfaces = staticCompositionLocalOf {
         glowAlpha = 0.14f,
         sheenAlpha = 1f,
         backdropAlpha = 1f,
+        glassBorderHighlight = true,
     )
 }
 
@@ -89,18 +93,27 @@ fun rememberAniSurfaces(
         appearance.backgroundStyle == BackgroundStyle.SUBTLE_TINT -> 0.55f
         else -> 1f
     }
-    val glassAlpha = 0.48f + 0.44f * opacity
+    // Glass intensity sets how much of the blurred backdrop shows through; the opacity slider
+    // then scales the fill inside a readable band so text stays legible at every setting.
+    val glassBase = when (appearance.glassIntensity) {
+        GlassIntensity.SIMPLIFIED -> 0.92f
+        GlassIntensity.SUBTLE -> 0.82f
+        GlassIntensity.BALANCED -> 0.74f
+        GlassIntensity.RICH -> 0.64f
+    }
+    val glassAlpha = (glassBase - 0.25f + 0.25f * opacity).coerceIn(0.38f, 0.96f)
     val cardAlpha = when (style) {
         AppearanceStyle.MINIMAL -> 0.95f
-        AppearanceStyle.LIQUID_GLASS -> glassAlpha
+        AppearanceStyle.LIQUID_GLASS -> if (glass) glassAlpha else 0.92f
         AppearanceStyle.CINEMATIC -> 0.84f
     }
     val floatingAlpha = when (style) {
         AppearanceStyle.MINIMAL -> 0.97f
-        AppearanceStyle.LIQUID_GLASS -> 0.52f + 0.42f * opacity
+        AppearanceStyle.LIQUID_GLASS -> (glassAlpha + 0.12f).coerceAtMost(0.97f)
         AppearanceStyle.CINEMATIC -> 0.86f
     }
-    val depth = !minimal && (appearance.glassDepthShadow || style == AppearanceStyle.CINEMATIC)
+    val depth = !minimal && appearance.glassDepthShadow
+    val rim = appearance.glassBorderHighlight
     return if (isDark) {
         val cardBase = if (isAmoled) Color(0xFF0B0C10) else Color(0xFF14171E)
         val elevatedBase = if (isAmoled) Color(0xFF12141A) else Color(0xFF1C2029)
@@ -118,6 +131,7 @@ fun rememberAniSurfaces(
             glowAlpha = glow,
             sheenAlpha = sheen,
             backdropAlpha = backdrop,
+            glassBorderHighlight = rim,
         )
     } else {
         AniSurfaces(
@@ -133,6 +147,7 @@ fun rememberAniSurfaces(
             glowAlpha = glow * 0.7f,
             sheenAlpha = sheen * 0.8f,
             backdropAlpha = backdrop,
+            glassBorderHighlight = rim,
         )
     }
 }
@@ -148,10 +163,12 @@ fun Modifier.aniSurface(
     elevated: Boolean = false,
     floating: Boolean = false,
     border: Boolean = true,
+    shadow: Boolean = true,
 ): Modifier {
     val tokens = LocalAniSurfaces.current
     val gradients = LocalAniGradients.current
     val shadowElevation: Dp = when {
+        !shadow -> 0.dp
         floating -> 18.dp
         !tokens.depthShadow -> 0.dp
         elevated -> 8.dp
@@ -173,6 +190,11 @@ fun Modifier.aniSurface(
     } else {
         modifier.background(if (elevated) tokens.cardElevated else tokens.card, shape)
     }
+    // Liquid Glass body: a diagonal light wash over the translucent fill, so the pane catches
+    // light from the top-left and deepens toward the bottom-right instead of reading flat.
+    if (tokens.useGlass && gradients.glassFill.isNotEmpty()) {
+        modifier = modifier.background(Brush.linearGradient(gradients.glassFill), shape)
+    }
     if (tokens.sheenAlpha > 0.01f) {
         val sheen = if (tokens.sheenAlpha >= 0.999f) {
             gradients.panelSheen
@@ -182,11 +204,24 @@ fun Modifier.aniSurface(
         modifier = modifier.background(Brush.verticalGradient(sheen), shape)
     }
     if (border) {
-        modifier = modifier.border(
-            width = 1.dp,
-            color = if (floating) tokens.floatingBorder else tokens.cardBorder,
-            shape = shape,
-        )
+        modifier = if (tokens.useGlass && tokens.glassBorderHighlight && gradients.glassRim.isNotEmpty()) {
+            // Specular rim: bright catch-light top-left fading to a faint accent edge bottom-right.
+            modifier.border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = gradients.glassRim,
+                    start = Offset.Zero,
+                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                ),
+                shape = shape,
+            )
+        } else {
+            modifier.border(
+                width = 1.dp,
+                color = if (floating) tokens.floatingBorder else tokens.cardBorder,
+                shape = shape,
+            )
+        }
     }
     return modifier
 }

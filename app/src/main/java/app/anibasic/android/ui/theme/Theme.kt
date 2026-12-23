@@ -56,13 +56,23 @@ fun AniBasicTheme(
             onSurface = DarkOnSurface,
             surfaceVariant = variant,
             onSurfaceVariant = DarkOnSurfaceVariant,
+            // The whole surface-container family is pinned to the ink palette: Material
+            // components (sheets, dialogs, menus) otherwise fall back to baseline purple-greys.
+            surfaceContainerLowest = ink,
+            surfaceContainerLow = surface,
             surfaceContainer = variant,
             surfaceContainerHigh = elevated,
             surfaceContainerHighest = elevated,
+            surfaceDim = ink,
+            surfaceBright = elevated,
+            inverseSurface = DarkOnBackground,
+            inverseOnSurface = DarkBackground,
+            inversePrimary = primary,
             outline = DarkOutline,
             outlineVariant = DarkOutlineSubtle,
             error = Color(0xFFF0746E),
             onError = Color(0xFF1B0808),
+            scrim = Color.Black,
         )
     } else {
         lightColorScheme(
@@ -80,13 +90,21 @@ fun AniBasicTheme(
             onSurface = LightOnSurface,
             surfaceVariant = LightSurfaceVariant,
             onSurfaceVariant = LightOnSurfaceVariant,
+            surfaceContainerLowest = LightBackground,
+            surfaceContainerLow = LightSurface,
             surfaceContainer = LightSurfaceVariant,
             surfaceContainerHigh = LightSurfaceElevated,
             surfaceContainerHighest = LightSurfaceElevated,
+            surfaceDim = LightSurfaceVariant,
+            surfaceBright = LightSurface,
+            inverseSurface = LightOnBackground,
+            inverseOnSurface = LightBackground,
+            inversePrimary = primary,
             outline = LightOutline,
             outlineVariant = LightOutlineSubtle,
             error = Color(0xFFB3261E),
             onError = Color.White,
+            scrim = Color.Black,
         )
     }
 

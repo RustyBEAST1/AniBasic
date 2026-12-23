@@ -109,7 +109,6 @@ fun CalendarScreen(
             item(key = "cal_header") {
                 AniScreenHeader(
                     title = "What airs next.",
-                    eyebrow = "Release calendar",
                     subtitle = "New episodes for titles in Watching, shown in your local time (${zone.id}).",
                     trailing = {
                         AniIconButton(
@@ -518,7 +517,6 @@ private fun UnavailableSection(
     Column(modifier = Modifier.padding(top = 26.dp)) {
         SectionHeading(
             title = "Without a schedule",
-            eyebrow = "Not yet placed",
             subtitle = "${state.unavailable.size} watching title${if (state.unavailable.size == 1) "" else "s"} can't be placed on the calendar yet.",
         )
         if (scheduled == 0) {
@@ -590,7 +588,6 @@ private fun HiddenSection(
     Column(modifier = Modifier.padding(top = 26.dp)) {
         SectionHeading(
             title = "Hidden from calendar",
-            eyebrow = "Muted titles",
         )
         AniCard(
             modifier = Modifier

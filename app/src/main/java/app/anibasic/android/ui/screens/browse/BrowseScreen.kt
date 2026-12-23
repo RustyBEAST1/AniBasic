@@ -99,7 +99,6 @@ fun BrowseScreen(
         ) {
             AniScreenHeader(
                 title = state.category.label,
-                eyebrow = "Browse",
                 onBack = onBack,
                 trailing = {
                     AniMetaChip(

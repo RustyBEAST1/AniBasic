@@ -133,7 +133,6 @@ fun LibraryScreen(
             item(key = "lib_header", span = { GridItemSpan(maxLineSpan) }) {
                 AniScreenHeader(
                     title = "My Library",
-                    eyebrow = "Your collection",
                     subtitle = if (counts != null && counts.total > 0) {
                         "${counts.total} titles tracked  ·  ${counts.watching} watching  ·  ${counts.completed} completed"
                     } else {
@@ -326,12 +325,13 @@ private fun LibrarySearchField(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .clip(shape)
-            .background(surfaces.card, shape)
-            .border(
-                width = if (focused) 1.5.dp else 1.dp,
-                color = if (focused) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f) else surfaces.cardBorder,
-                shape = shape,
+            .aniSurface(shape = shape, floating = true, shadow = false)
+            .then(
+                if (focused) {
+                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), shape)
+                } else {
+                    Modifier
+                },
             )
             .padding(start = 15.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -6,14 +6,18 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.userMessage
 import app.anibasic.android.data.artwork.BetterPosterRepository
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
+import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.SyncTrigger
 import app.anibasic.android.domain.repository.AuthRepository
 import app.anibasic.android.domain.usecase.SyncProviderUseCase
@@ -40,6 +44,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appearance by preferencesRepository.observeAppearance()
                 .collectAsStateWithLifecycle()
+            // System bar icons must follow the app's own theme mode, not just the system setting,
+            // so a light app theme on a dark system keeps its status icons readable (and vice versa).
+            val barsDark = when (appearance.themeMode) {
+                ExtendedThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ExtendedThemeMode.LIGHT -> false
+                ExtendedThemeMode.DARK, ExtendedThemeMode.AMOLED -> true
+            }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !barsDark
+                    isAppearanceLightNavigationBars = !barsDark
+                }
+            }
 
             CompositionLocalProvider(LocalPosterRepository provides betterPosterRepository) {
                 AniBasicTheme(appearance = appearance) {

@@ -281,7 +281,6 @@ fun AnimeDetailsScreen(
                         Column(modifier = Modifier.padding(top = 10.dp)) {
                             SectionHeading(
                                 title = "The story",
-                                eyebrow = "Synopsis",
                             )
                             val blocks = remember(anime.synopsis) { SynopsisParser.parse(anime.synopsis) }
                             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
@@ -334,7 +333,6 @@ fun AnimeDetailsScreen(
                             Column(modifier = Modifier.padding(top = 22.dp)) {
                                 SectionHeading(
                                     title = "Related anime",
-                                    eyebrow = "Connections",
                                     subtitle = "Sequels, prequels and side stories linked by the catalog.",
                                 )
                                 Spacer(Modifier.height(2.dp))
@@ -413,7 +411,6 @@ fun AnimeDetailsScreen(
                         Column(modifier = Modifier.padding(top = 14.dp)) {
                             SectionHeading(
                                 title = "Details",
-                                eyebrow = "At a glance",
                             )
                             FactsCard(anime = anime)
                         }
@@ -424,7 +421,6 @@ fun AnimeDetailsScreen(
                             Column(modifier = Modifier.padding(top = 22.dp)) {
                                 SectionHeading(
                                     title = "Private notes",
-                                    eyebrow = "Only you",
                                 )
                                 AniCard(
                                     modifier = Modifier
@@ -452,8 +448,9 @@ fun AnimeDetailsScreen(
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                                             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                            focusedContainerColor = Color.Transparent,
-                                            unfocusedContainerColor = Color.Transparent,
+                                            focusedContainerColor = LocalAniSurfaces.current.card,
+                                            unfocusedContainerColor = LocalAniSurfaces.current.card,
+                                            disabledContainerColor = LocalAniSurfaces.current.card,
                                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                                             cursorColor = MaterialTheme.colorScheme.primary,
@@ -863,9 +860,7 @@ private fun ControlDeck(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(insetShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f), insetShape)
-                .border(1.dp, LocalAniSurfaces.current.cardBorder, insetShape)
+                .aniSurface(shape = insetShape, floating = true, shadow = false)
                 .padding(horizontal = 8.dp, vertical = 14.dp),
         ) {
             Row(
@@ -1165,7 +1160,6 @@ private fun TrailerSection(
     Column(modifier = Modifier.padding(top = 22.dp)) {
         SectionHeading(
             title = "Trailer",
-            eyebrow = "Official video",
             subtitle = "Opens on YouTube in your browser or the YouTube app.",
         )
         Spacer(Modifier.height(2.dp))
@@ -1520,7 +1514,6 @@ private fun CreditsSection(
     Column(modifier = Modifier.padding(top = 22.dp)) {
         SectionHeading(
             title = "Credits",
-            eyebrow = "Who made it",
             subtitle = "People, studios and characters listed by the catalog. Tap any name for details.",
         )
 

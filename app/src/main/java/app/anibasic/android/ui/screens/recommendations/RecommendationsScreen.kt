@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +77,6 @@ fun RecommendationsScreen(
             item(key = "rec_top") {
                 AniScreenHeader(
                     title = "Recommended for you.",
-                    eyebrow = "For you",
                     onBack = onBack,
                     subtitle = "Computed on this device from your library and the ${state.provider.displayName} catalog. Not a remote recommendation service - every pick lists its reason.",
                     trailing = {
@@ -165,7 +165,6 @@ fun RecommendationsScreen(
                 item(key = "rec_head_${sectionUi.section.name}") {
                     SectionHeading(
                         title = sectionUi.section.title,
-                        eyebrow = "Section ${sectionUi.section.ordinal + 1} of ${RecommendationSection.entries.size}",
                         subtitle = sectionUi.section.subtitle,
                         modifier = Modifier.padding(top = 20.dp),
                     )
@@ -325,16 +324,16 @@ private fun RecommendationRow(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(AniRadius.compact))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(2.dp)
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(AniRadius.tiny))
-                            .background(MaterialTheme.colorScheme.primary),
+                    Icon(
+                        imageVector = Icons.Rounded.Lightbulb,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp),
                     )
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = card.reason,
                         style = MaterialTheme.typography.bodySmall,

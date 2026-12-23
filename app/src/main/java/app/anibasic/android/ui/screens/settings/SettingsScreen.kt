@@ -67,6 +67,7 @@ import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.SwatchCheckInk
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
@@ -100,7 +101,6 @@ fun SettingsScreen(
             item(key = "settings_top") {
                 AniScreenHeader(
                     title = "Settings",
-                    eyebrow = "Preferences",
                     onBack = onBack,
                 )
             }
@@ -514,6 +514,10 @@ fun SettingsScreen(
 
 @Composable
 private fun settingsFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = LocalAniSurfaces.current.card,
+    unfocusedContainerColor = LocalAniSurfaces.current.card,
+    disabledContainerColor = LocalAniSurfaces.current.card,
+    errorContainerColor = LocalAniSurfaces.current.card,
     focusedBorderColor = MaterialTheme.colorScheme.primary,
     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
     focusedTextColor = MaterialTheme.colorScheme.onSurface,

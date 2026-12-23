@@ -90,6 +90,8 @@ fun AniBasicWordmark(
     modifier: Modifier = Modifier,
     iconSize: Dp = 26.dp,
     textSize: Dp = 26.dp,
+    baseColor: Color = MaterialTheme.colorScheme.onBackground,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Row(
         modifier = modifier,
@@ -99,12 +101,12 @@ fun AniBasicWordmark(
         AniBasicEmblem(size = iconSize)
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground)) {
+                withStyle(SpanStyle(color = baseColor)) {
                     append("Ani")
                 }
                 withStyle(
                     SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = accentColor,
                         fontStyle = FontStyle.Italic,
                     ),
                 ) {

@@ -30,6 +30,16 @@ data class AniGradients(
     val backdropScrim: List<Color>,
     /** Soft accent wash for featured blocks and selected collection elements. */
     val featured: List<Color>,
+    /**
+     * Liquid Glass body: a diagonal light-to-shadow wash laid over the translucent glass fill so
+     * the surface reads as lit from the top-left rather than as a flat rectangle.
+     */
+    val glassFill: List<Color> = emptyList(),
+    /**
+     * Liquid Glass rim: specular highlight at the top-left, fading through the sides into a faint
+     * accent catch-light at the bottom-right. Drawn as a hairline border on glass surfaces.
+     */
+    val glassRim: List<Color> = emptyList(),
 )
 
 object AniGradientTokens {
@@ -98,6 +108,36 @@ object AniGradientTokens {
                 primary.copy(alpha = 0.06f + tint * 0.06f),
                 Color.Transparent,
             ),
+            glassFill = if (isDark) {
+                listOf(
+                    Color.White.copy(alpha = 0.11f),
+                    Color.White.copy(alpha = 0.035f),
+                    Color.Transparent,
+                    Color.Black.copy(alpha = 0.10f),
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.70f),
+                    Color.White.copy(alpha = 0.22f),
+                    Color.Transparent,
+                    Color.Black.copy(alpha = 0.05f),
+                )
+            },
+            glassRim = if (isDark) {
+                listOf(
+                    Color.White.copy(alpha = 0.46f * sheenBoost),
+                    Color.White.copy(alpha = 0.12f),
+                    Color.White.copy(alpha = 0.18f),
+                    primary.copy(alpha = (0.22f + tint * 0.22f) * sheenBoost),
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.92f * sheenBoost),
+                    Color.White.copy(alpha = 0.38f),
+                    Color.Black.copy(alpha = 0.06f),
+                    primary.copy(alpha = 0.18f + tint * 0.16f),
+                )
+            },
         )
     }
 }

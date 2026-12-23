@@ -83,7 +83,6 @@ fun CollectionsScreen(
             item(key = "col_top") {
                 AniScreenHeader(
                     title = "Collections",
-                    eyebrow = "Library",
                     onBack = onBack,
                     subtitle = "Group titles your own way - by mood, era or a marathon order. Collections are saved on this device and stay separate from your tracking statuses.",
                     trailing = {

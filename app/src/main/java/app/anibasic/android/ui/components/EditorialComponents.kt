@@ -51,7 +51,6 @@ import app.anibasic.android.ui.theme.pressScale
 fun AniScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
-    eyebrow: String? = null,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     statusBarsPadding: Boolean = true,
@@ -81,15 +80,6 @@ fun AniScreenHeader(
                 Spacer(Modifier.width(2.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                if (!eyebrow.isNullOrBlank()) {
-                    Text(
-                        text = eyebrow.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.7.sp,
-                    )
-                    Spacer(Modifier.heightIn(min = 3.dp))
-                }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineLarge,
@@ -121,12 +111,9 @@ fun AniMetaChip(
     icon: ImageVector? = null,
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val surfaces = LocalAniSurfaces.current
     Row(
         modifier = modifier
-            .clip(AniShapes.pill)
-            .background(surfaces.card)
-            .border(1.dp, surfaces.cardBorder, AniShapes.pill)
+            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),

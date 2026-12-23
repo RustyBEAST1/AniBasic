@@ -330,6 +330,8 @@ private fun AniBottomBar(
 ) {
     val appearance = LocalAppearanceSettings.current
     val gradients = LocalAniGradients.current
+    val surfaces = LocalAniSurfaces.current
+    val rim = gradients.glassRim
     val shape = when (navBarStyle) {
         NavBarStyle.FLOATING_PILL -> AniShapes.nav
         NavBarStyle.DOCKED_BAR -> RoundedCornerShape(AniRadius.panel)
@@ -366,7 +368,7 @@ private fun AniBottomBar(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = if (compact) 46.dp else 50.dp)
+                    .heightIn(min = if (compact) 48.dp else 50.dp)
                     .pressScale(interactionSource, 0.94f)
                     .clip(AniShapes.pill)
                     .drawBehind {
@@ -380,13 +382,28 @@ private fun AniBottomBar(
                                 alpha = pillAlpha,
                                 cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
                             )
-                            // Restrained glow hugging the selected pill.
+                            // Specular rim hugging the selected capsule: bright top-left fading
+                            // into the accent edge, matching every other Liquid Glass pane.
+                            val rimBrush = if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
+                                Brush.linearGradient(
+                                    colors = rim,
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, size.height),
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    colors = listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.10f)),
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, size.height),
+                                )
+                            }
                             drawRoundRect(
-                                color = Color.White.copy(alpha = 0.14f * pillAlpha),
+                                brush = rimBrush,
+                                alpha = pillAlpha,
                                 topLeft = Offset(1f, 1f),
                                 size = Size(size.width - 2f, size.height - 2f),
                                 cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
-                                style = Stroke(width = 1f),
+                                style = Stroke(width = 1.5f),
                             )
                         }
                     }

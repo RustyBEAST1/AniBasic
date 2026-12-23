@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -319,6 +321,7 @@ fun AniPoster(
 ) {
     val artShape = MaterialTheme.shapes.medium
     val surfaces = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
@@ -426,11 +429,27 @@ fun AniPoster(
                     )
                 }
             }
-            // Hairline edge on top of the artwork so poster tiles read as a consistent surface.
+            // Hairline edge on top of the artwork so poster tiles read as a consistent surface;
+            // in Liquid Glass the edge picks up the same specular rim as every other pane.
+            val posterRim = gradients.glassRim
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .border(1.dp, surfaces.cardBorder, artShape),
+                    .then(
+                        if (surfaces.useGlass && surfaces.glassBorderHighlight && posterRim.isNotEmpty()) {
+                            Modifier.border(
+                                width = 1.dp,
+                                brush = Brush.linearGradient(
+                                    colors = posterRim,
+                                    start = Offset.Zero,
+                                    end = Offset.Infinite,
+                                ),
+                                shape = artShape,
+                            )
+                        } else {
+                            Modifier.border(1.dp, surfaces.cardBorder, artShape)
+                        },
+                    ),
             )
         }
         if (showTitle) {
@@ -493,13 +512,11 @@ fun RatingBadge(
 fun SectionHeading(
     title: String,
     modifier: Modifier = Modifier,
-    eyebrow: String? = null,
     subtitle: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
     val spacing = LocalAppSpacing.current
-    val gradients = LocalAniGradients.current
     val horizontal = spacing.screenHorizontal
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -509,33 +526,13 @@ fun SectionHeading(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (!eyebrow.isNullOrBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .width(18.dp)
-                                .height(2.dp)
-                                .clip(CircleShape)
-                                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = eyebrow.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.6.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(Modifier.height(4.dp))
@@ -551,35 +548,40 @@ fun SectionHeading(
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.width(10.dp))
                 val interactionSource = remember { MutableInteractionSource() }
-                val surfaces = LocalAniSurfaces.current
+                // 48dp hit area around the compact pill keeps the "See all" action thumb-sized.
                 Row(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .pressScale(interactionSource, 0.95f)
                         .clip(AniShapes.pill)
-                        .background(surfaces.card)
-                        .border(1.dp, surfaces.cardBorder, AniShapes.pill)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
                             onClick = onAction,
-                        )
-                        .padding(start = 13.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(15.dp),
-                    )
+                    Row(
+                        modifier = Modifier
+                            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                            .padding(start = 13.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
                 }
             }
         }
@@ -602,20 +604,27 @@ fun AniPill(
     val base = modifier
         .defaultMinSize(minHeight = 40.dp)
         .pressScale(interactionSource, 0.96f)
-        .clip(shape)
+    val rim = gradients.glassRim
     val styled = if (selected) {
-        base
+        val selectedBase = base
+            .clip(shape)
             .background(
                 Brush.linearGradient(
                     if (accent == MaterialTheme.colorScheme.primary) gradients.selectedNav else listOf(accent, accent),
                 ),
                 shape,
             )
-            .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+        if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
+            selectedBase.border(
+                1.dp,
+                Brush.linearGradient(rim, Offset.Zero, Offset.Infinite),
+                shape,
+            )
+        } else {
+            selectedBase.border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+        }
     } else {
-        base
-            .background(surfaces.card, shape)
-            .border(1.dp, surfaces.cardBorder, shape)
+        base.aniSurface(shape = shape, floating = true, shadow = false)
     }
     Box(
         modifier = styled
@@ -647,13 +656,18 @@ fun AniPrimaryButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val gradients = LocalAniGradients.current
+    val surfaces = LocalAniSurfaces.current
     val scheme = MaterialTheme.colorScheme
     val shape = AniShapes.pill
     val contentColor = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val rim = gradients.glassRim
     val container = if (enabled) {
-        Modifier
-            .background(Brush.linearGradient(gradients.primary), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+        val filled = Modifier.background(Brush.linearGradient(gradients.primary), shape)
+        if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
+            filled.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), shape)
+        } else {
+            filled.border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+        }
     } else {
         Modifier
             .background(scheme.surfaceVariant.copy(alpha = 0.7f), shape)
@@ -707,9 +721,7 @@ fun AniTonalButton(
         modifier = modifier
             .heightIn(min = 50.dp)
             .pressScale(interactionSource, 0.97f)
-            .clip(shape)
-            .background(surfaces.card, shape)
-            .border(1.dp, surfaces.cardBorder, shape)
+            .aniSurface(shape = shape, floating = true, shadow = false)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -750,23 +762,35 @@ fun AniIconButton(
     val gradients = LocalAniGradients.current
     val scheme = MaterialTheme.colorScheme
     val fg = if (filled) scheme.onPrimary else tint
-    val interaction = modifier
-        .size(size)
-        .pressScale(interactionSource, 0.92f)
-        .clip(CircleShape)
-        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-        .semantics { role = Role.Button; this.contentDescription = contentDescription }
-    val styled = if (filled) {
-        interaction
-            .background(Brush.linearGradient(gradients.selectedNav), CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
-    } else {
-        interaction
-            .background(surfaces.floatingBar, CircleShape)
-            .border(1.dp, surfaces.floatingBorder, CircleShape)
-    }
-    Box(modifier = styled, contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.46f))
+    // The clickable surface is always at least 48dp so the touch target clears the platform
+    // minimum, while the painted circle keeps the caller's visual size centred inside it.
+    Box(
+        modifier = modifier
+            .size(maxOf(size, 48.dp))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .semantics { role = Role.Button; this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        val circle = Modifier
+            .size(size)
+            .pressScale(interactionSource, 0.92f)
+        val rim = gradients.glassRim
+        val glassRim = surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()
+        val styled = if (filled) {
+            val filledCircle = circle
+                .clip(CircleShape)
+                .background(Brush.linearGradient(gradients.selectedNav), CircleShape)
+            if (glassRim) {
+                filledCircle.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), CircleShape)
+            } else {
+                filledCircle.border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+            }
+        } else {
+            circle.aniSurface(shape = CircleShape, floating = true, shadow = false)
+        }
+        Box(modifier = styled, contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.46f))
+        }
     }
 }
 
@@ -966,13 +990,15 @@ fun ErrorStateView(
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f)),
+                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f))
+                .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.32f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "!",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.error,
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(26.dp),
             )
         }
         Text(
