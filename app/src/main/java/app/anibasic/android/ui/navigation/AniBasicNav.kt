@@ -332,6 +332,7 @@ private fun AniBottomBar(
     val gradients = LocalAniGradients.current
     val surfaces = LocalAniSurfaces.current
     val rim = gradients.glassRim
+    val primary = MaterialTheme.colorScheme.primary
     val shape = when (navBarStyle) {
         NavBarStyle.FLOATING_PILL -> AniShapes.nav
         NavBarStyle.DOCKED_BAR -> RoundedCornerShape(AniRadius.panel)
@@ -349,7 +350,7 @@ private fun AniBottomBar(
                 drawRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            primary.copy(alpha = 0.16f),
                             Color.Transparent,
                         ),
                         startY = 0f,
@@ -390,7 +391,7 @@ private fun AniBottomBar(
                             drawRoundRect(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.34f * pillAlpha),
+                                        primary.copy(alpha = 0.34f * pillAlpha),
                                         Color.Transparent,
                                     ),
                                     center = Offset(size.width / 2f, size.height / 2f),
