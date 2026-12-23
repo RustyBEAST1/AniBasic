@@ -110,32 +110,32 @@ object AniGradientTokens {
             ),
             glassFill = if (isDark) {
                 listOf(
-                    Color.White.copy(alpha = 0.11f),
-                    Color.White.copy(alpha = 0.035f),
+                    Color.White.copy(alpha = 0.14f),
+                    primary.copy(alpha = 0.10f + tint * 0.12f),
                     Color.Transparent,
-                    Color.Black.copy(alpha = 0.10f),
+                    Color.Black.copy(alpha = 0.18f),
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.70f),
-                    Color.White.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.78f),
+                    primary.copy(alpha = 0.05f + tint * 0.06f),
                     Color.Transparent,
-                    Color.Black.copy(alpha = 0.05f),
+                    primary.copy(alpha = 0.05f),
                 )
             },
             glassRim = if (isDark) {
                 listOf(
-                    Color.White.copy(alpha = 0.46f * sheenBoost),
-                    Color.White.copy(alpha = 0.12f),
-                    Color.White.copy(alpha = 0.18f),
-                    primary.copy(alpha = (0.22f + tint * 0.22f) * sheenBoost),
+                    Color.White.copy(alpha = 0.56f * sheenBoost),
+                    primary.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.14f),
+                    primary.copy(alpha = (0.34f + tint * 0.26f) * sheenBoost),
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.92f * sheenBoost),
-                    Color.White.copy(alpha = 0.38f),
+                    Color.White.copy(alpha = 0.95f * sheenBoost),
+                    primary.copy(alpha = 0.15f),
                     Color.Black.copy(alpha = 0.06f),
-                    primary.copy(alpha = 0.18f + tint * 0.16f),
+                    primary.copy(alpha = 0.24f + tint * 0.18f),
                 )
             },
         )

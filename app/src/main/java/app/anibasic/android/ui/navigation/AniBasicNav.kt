@@ -344,6 +344,19 @@ private fun AniBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .aniSurface(shape = shape, floating = true, border = true)
+            .drawBehind {
+                // Hairline specular wash along the top edge of the floating capsule.
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.55f,
+                    ),
+                )
+            }
             .padding(horizontal = if (compact) 8.dp else 6.dp, vertical = if (compact) 6.dp else 7.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -373,6 +386,18 @@ private fun AniBottomBar(
                     .clip(AniShapes.pill)
                     .drawBehind {
                         if (pillAlpha > 0.001f) {
+                            // Sakura halo blooming around the active destination.
+                            drawRoundRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.34f * pillAlpha),
+                                        Color.Transparent,
+                                    ),
+                                    center = Offset(size.width / 2f, size.height / 2f),
+                                    radius = size.width.coerceAtLeast(size.height) * 0.95f,
+                                ),
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                            )
                             drawRoundRect(
                                 brush = Brush.linearGradient(
                                     colors = gradients.selectedNav,

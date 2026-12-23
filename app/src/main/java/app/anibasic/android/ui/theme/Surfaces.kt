@@ -52,11 +52,11 @@ data class AniSurfaces(
 val LocalAniSurfaces = staticCompositionLocalOf {
     AniSurfaces(
         isDark = true,
-        card = Color(0xCC14171E),
-        cardElevated = Color(0xD91C2029),
-        cardBorder = Color(0x1AFFFFFF),
-        floatingBar = Color(0xDB0F1218),
-        floatingBorder = Color(0x2EFFFFFF),
+        card = Color(0xCC150E2D),
+        cardElevated = Color(0xD920163F),
+        cardBorder = Color(0x30E4D8FF),
+        floatingBar = Color(0xDB0E0922),
+        floatingBorder = Color(0x3DE4D8FF),
         useGlass = false,
         showBorder = true,
         depthShadow = true,
@@ -115,16 +115,16 @@ fun rememberAniSurfaces(
     val depth = !minimal && appearance.glassDepthShadow
     val rim = appearance.glassBorderHighlight
     return if (isDark) {
-        val cardBase = if (isAmoled) Color(0xFF0B0C10) else Color(0xFF14171E)
-        val elevatedBase = if (isAmoled) Color(0xFF12141A) else Color(0xFF1C2029)
-        val barBase = if (isAmoled) Color(0xFF090A0D) else Color(0xFF0F1218)
+        val cardBase = if (isAmoled) Color(0xFF0C081A) else Color(0xFF150E2D)
+        val elevatedBase = if (isAmoled) Color(0xFF15102A) else Color(0xFF20163F)
+        val barBase = if (isAmoled) Color(0xFF090614) else Color(0xFF0E0922)
         AniSurfaces(
             isDark = true,
             card = cardBase.copy(alpha = cardAlpha),
             cardElevated = elevatedBase.copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
-            cardBorder = Color(0x1AFFFFFF),
+            cardBorder = Color(0x30E4D8FF),
             floatingBar = barBase.copy(alpha = floatingAlpha),
-            floatingBorder = Color(0x2EFFFFFF),
+            floatingBorder = Color(0x3DE4D8FF),
             useGlass = glass,
             showBorder = true,
             depthShadow = depth,
@@ -137,10 +137,10 @@ fun rememberAniSurfaces(
         AniSurfaces(
             isDark = false,
             card = Color(0xFFFFFFFF).copy(alpha = cardAlpha),
-            cardElevated = Color(0xFFFFFCF7).copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
-            cardBorder = Color(0x1714151A),
-            floatingBar = Color(0xFFFFFDF9).copy(alpha = floatingAlpha),
-            floatingBorder = Color(0x2414151A),
+            cardElevated = Color(0xFFFDFBFF).copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
+            cardBorder = Color(0x222D1E56),
+            floatingBar = Color(0xFFFBF8FF).copy(alpha = floatingAlpha),
+            floatingBorder = Color(0x332D1E56),
             useGlass = glass,
             showBorder = true,
             depthShadow = depth,

@@ -106,7 +106,7 @@ import app.anibasic.android.ui.theme.OverlayOnArtMuted
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.RatingGold
-import app.anibasic.android.ui.theme.adaptiveStatusColor
+import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.rememberReducedMotion

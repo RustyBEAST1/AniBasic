@@ -33,8 +33,11 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import app.anibasic.android.ui.theme.AuroraBlue
+import app.anibasic.android.ui.theme.AuroraMagenta
 import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.SakuraPink
 import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlin.math.roundToInt
 
@@ -172,13 +175,38 @@ fun CinematicBackdrop(
         modifier = modifier.drawBehind {
             if (!glowVisible && backdropAlpha <= 0.001f) return@drawBehind
 
-            val glowAlpha = surfaces.glowAlpha * if (surfaces.isDark) 1f else 0.55f
+            val glowAlpha = surfaces.glowAlpha * if (surfaces.isDark) 1.35f else 0.55f
+            val atmosphere = if (surfaces.isDark) 1f else 0.42f
             if (glowVisible) {
+                // Moonlit blossom wash: a violet halo top-left, a pink bloom top-right and
+                // a cooler blue-violet falloff near the bottom, echoing the Sakura Glass comp.
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(glow.copy(alpha = glowAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.15f, size.height * 0.08f),
-                        radius = size.width * 1.15f,
+                        center = Offset(size.width * 0.12f, size.height * 0.06f),
+                        radius = size.width * 1.25f,
+                    ),
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            SakuraPink.copy(alpha = 0.17f * atmosphere),
+                            AuroraMagenta.copy(alpha = 0.06f * atmosphere),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.94f, size.height * 0.04f),
+                        radius = size.width * 0.82f,
+                    ),
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            AuroraBlue.copy(alpha = 0.13f * atmosphere),
+                            glow.copy(alpha = 0.07f * atmosphere),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.86f, size.height * 0.94f),
+                        radius = size.width * 1.05f,
                     ),
                 )
             }
@@ -199,7 +227,11 @@ fun CinematicBackdrop(
                 )
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(glow.copy(alpha = 0.10f * layerAlpha), Color.Transparent),
+                        colors = listOf(
+                            AuroraBlue.copy(alpha = 0.12f * layerAlpha),
+                            SakuraPink.copy(alpha = 0.07f * layerAlpha),
+                            Color.Transparent,
+                        ),
                         center = Offset(size.width * 0.9f, size.height * 0.95f),
                         radius = size.width,
                     ),

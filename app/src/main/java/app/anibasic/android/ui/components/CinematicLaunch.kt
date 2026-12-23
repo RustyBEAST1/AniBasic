@@ -54,10 +54,10 @@ object LaunchGate {
 }
 
 /**
- * Cinematic launch: deep charcoal -> warm ember light -> a thin streak crossing the frame ->
- * emblem and wordmark rising into view -> dissolve into Discover. Discover initialises underneath,
- * so this overlay never gates navigation or data loading. Reduced-motion users get a short, still
- * title card with no streak or movement.
+ * Cinematic launch: moonlit violet ink -> sakura bloom light -> a thin streak crossing the frame ->
+ * blossom emblem and wordmark rising into view -> dissolve into Discover. Discover initialises
+ * underneath, so this overlay never gates navigation or data loading. Reduced-motion users get a
+ * short, still title card with no streak or movement.
  */
 @Composable
 fun CinematicLaunchOverlay(
@@ -87,23 +87,46 @@ fun CinematicLaunchOverlay(
     }
     val streak = if (reduced) 1f else ((p - 0.04f) / 0.46f).coerceIn(0f, 1f)
     val streakFade = if (reduced) 0f else (sin(streak * PI).toFloat()).coerceIn(0f, 1f)
-    val ink = Color(0xFF0B0C0F)
+    val ink = Color(0xFF080514)
+    val blossom = Color(0xFFB794FF)
+    val sakura = Color(0xFFF3A6D2)
+    val porcelain = Color(0xFFF8F4FF)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ink)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF150B33), ink, Color(0xFF06030F)),
+                ),
+            )
             .clearAndSetSemantics { contentDescription = "AniBasic" },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width * 0.5f, size.height * 0.48f)
+            val center = Offset(size.width * 0.5f, size.height * 0.46f)
             val radius = max(size.width, size.height) * 0.58f
+            // Sakura bloom wash in the upper corners, independent of the reveal clock so the
+            // first frame already carries the violet-garden atmosphere.
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(sakura.copy(alpha = 0.16f), Color.Transparent),
+                    center = Offset(size.width * 0.92f, size.height * 0.08f),
+                    radius = size.width * 0.85f,
+                ),
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF6C7BFF).copy(alpha = 0.12f), Color.Transparent),
+                    center = Offset(size.width * 0.08f, size.height * 0.96f),
+                    radius = size.width * 0.9f,
+                ),
+            )
             if (ember > 0f) {
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFFE08A46).copy(alpha = 0.20f * ember),
-                            Color(0xFFB85C2A).copy(alpha = 0.08f * ember),
+                            blossom.copy(alpha = 0.26f * ember),
+                            Color(0xFF7A4DE0).copy(alpha = 0.10f * ember),
                             Color.Transparent,
                         ),
                         center = center,
@@ -112,11 +135,11 @@ fun CinematicLaunchOverlay(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFFFB56B).copy(alpha = 0.16f * ember), Color.Transparent),
+                        colors = listOf(sakura.copy(alpha = 0.18f * ember), Color.Transparent),
                         center = center,
-                        radius = 220f,
+                        radius = 230f,
                     ),
-                    radius = 220f,
+                    radius = 230f,
                     center = center,
                 )
             }
@@ -126,7 +149,7 @@ fun CinematicLaunchOverlay(
                 val half = size.width * 0.22f
                 drawLine(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFFFFC48A).copy(alpha = 0.85f * streakFade), Color.Transparent),
+                        colors = listOf(Color.Transparent, Color(0xFFE9DDFF).copy(alpha = 0.9f * streakFade), Color.Transparent),
                         startX = x - half,
                         endX = x + half,
                     ),
@@ -136,7 +159,7 @@ fun CinematicLaunchOverlay(
                 )
                 drawLine(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFFE08A46).copy(alpha = 0.3f * streakFade), Color.Transparent),
+                        colors = listOf(Color.Transparent, sakura.copy(alpha = 0.32f * streakFade), Color.Transparent),
                         startX = x - half * 0.8f,
                         endX = x + half * 0.8f,
                     ),
@@ -159,9 +182,9 @@ fun CinematicLaunchOverlay(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AniBasicEmblem(
-                size = 64.dp,
-                primaryColor = Color(0xFFE08A46),
-                secondaryColor = Color(0xFFF2ECE2),
+                size = 68.dp,
+                primaryColor = blossom,
+                secondaryColor = porcelain,
             )
             Text(
                 text = "AniBasic",
@@ -170,18 +193,18 @@ fun CinematicLaunchOverlay(
                     lineHeight = 50.sp,
                     letterSpacing = (-0.8).sp,
                 ),
-                color = Color(0xFFF2ECE2),
+                color = porcelain,
             )
             Box(
                 modifier = Modifier
                     .size(width = 30.dp, height = 2.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE08A46)),
+                    .background(Brush.horizontalGradient(listOf(blossom, sakura))),
             )
             Text(
-                text = "YOUR ANIME, IN FOCUS",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.6.sp),
-                color = Color(0xFFF2ECE2).copy(alpha = 0.62f),
+                text = "Track. Organise. Enjoy.",
+                style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 0.4.sp),
+                color = porcelain.copy(alpha = 0.80f),
                 textAlign = TextAlign.Center,
             )
         }

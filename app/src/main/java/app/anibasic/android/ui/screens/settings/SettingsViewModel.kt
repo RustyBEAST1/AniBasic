@@ -38,7 +38,7 @@ data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val extendedThemeMode: ExtendedThemeMode = ExtendedThemeMode.SYSTEM,
     val accentPalette: AccentPalette = AccentPalette.CRIMSON,
-    val accentPreset: AccentPreset = AccentPreset.CRIMSON,
+    val accentPreset: AccentPreset = AccentPreset.VIOLET,
     val accounts: Map<Provider, ConnectedAccount> = emptyMap(),
     val showKitsuLoginDialog: Boolean = false,
     val showAniListCallbackDialog: Boolean = false,
@@ -80,7 +80,7 @@ class SettingsViewModel @Inject constructor(
             AccentPalette.EMERALD -> AccentPreset.VERDANT
             AccentPalette.AMBER -> AccentPreset.AMBER
             AccentPalette.VIOLET -> AccentPreset.VIOLET
-            else -> AccentPreset.CRIMSON
+            else -> AccentPreset.VIOLET
         }
         SettingsUiState(
             preferences = prefs,

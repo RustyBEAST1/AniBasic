@@ -14,7 +14,7 @@ enum class ExtendedThemeMode(val label: String) {
 @Serializable
 enum class AccentPalette(val label: String, val darkHex: Long, val lightHex: Long) {
     CRIMSON("Crimson", 0xFFFF5A79, 0xFFC81E4A),
-    VIOLET("Violet", 0xFFB388FF, 0xFF6236B8),
+    VIOLET("Violet", 0xFFB794FF, 0xFF6D3FE0),
     AZURE("Azure", 0xFF63B3FF, 0xFF0B62B8),
     EMERALD("Emerald", 0xFF4ADEA0, 0xFF0A7D53),
     AMBER("Amber", 0xFFFFBE55, 0xFFB36B00),
@@ -128,8 +128,8 @@ data class HomeSectionConfig(
 @Immutable
 data class AppearanceSettings(
     val themeMode: ExtendedThemeMode = ExtendedThemeMode.DARK,
-    val accentPalette: AccentPalette = AccentPalette.AMBER,
-    val customAccentArgb: Long = 0xFFFFBE55,
+    val accentPalette: AccentPalette = AccentPalette.VIOLET,
+    val customAccentArgb: Long = 0xFFB794FF,
     val style: AppearanceStyle = AppearanceStyle.LIQUID_GLASS,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FLUID,
     val reducedMotionOverride: Boolean = false,
