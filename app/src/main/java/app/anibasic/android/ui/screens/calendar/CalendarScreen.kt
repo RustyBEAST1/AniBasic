@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -50,18 +50,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.phase3.CalendarEvent
 import app.anibasic.android.domain.phase3.CalendarPlanner
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.components.CalendarSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.RemoteArtwork
-import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.pressScale
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -101,47 +103,22 @@ fun CalendarScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 14.dp, bottom = dims.bottomBarClearance + 28.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "cal_header") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(18.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "RELEASE CALENDAR",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                letterSpacing = 1.8.sp,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "What airs next.",
-                                style = MaterialTheme.typography.displayMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
+                AniScreenHeader(
+                    title = "What airs next.",
+                    eyebrow = "Release calendar",
+                    subtitle = "New episodes for titles in Watching, shown in your local time (${zone.id}).",
+                    trailing = {
                         AniIconButton(
                             icon = Icons.Rounded.Refresh,
                             contentDescription = "Refresh release schedule",
                             onClick = { viewModel.refresh() },
                         )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "New episodes for titles in Watching, shown in your local time (${zone.id}).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                    },
+                )
             }
 
             if (state.isLoading) {
@@ -410,17 +387,26 @@ private fun NextEpisodeCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         elevated = true,
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Text(
-            text = "NEXT EPISODE",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.8.sp,
-        )
-        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            RemoteArtwork(
+                url = event.anime.posterImage ?: event.anime.coverImage,
+                modifier = Modifier
+                    .size(width = 64.dp, height = 90.dp)
+                    .clip(RoundedCornerShape(AniRadius.control)),
+                contentDescription = "${event.anime.preferredTitle} poster",
+                sizePx = 192 to 270,
+            )
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "NEXT EPISODE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = 1.8.sp,
+                )
+                Spacer(Modifier.height(5.dp))
                 Text(
                     text = event.anime.preferredTitle,
                     style = MaterialTheme.typography.titleLarge,
@@ -431,28 +417,27 @@ private fun NextEpisodeCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Episode ${event.episode}  \u00B7  ${event.localDateTime.format(formatter)} at ${event.localDateTime.format(timeFormatter)}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = if (remaining <= 0L) "Now" else CalendarPlanner.countdownText(remaining),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = AniDisplay,
-                        fontSize = 30.sp,
-                        lineHeight = 32.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = if (remaining <= 0L) "airing" else "to go",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(10.dp))
+                val countdownShape = AniShapes.pill
+                Row(
+                    modifier = Modifier
+                        .clip(countdownShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.40f), countdownShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (remaining <= 0L) "Airing now" else "in ${CalendarPlanner.countdownText(remaining)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -484,10 +469,10 @@ private fun DayHeading(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
-        Text(
-            text = "$count episode${if (count == 1) "" else "s"}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Spacer(Modifier.width(10.dp))
+        AniMetaChip(
+            label = "$count episode${if (count == 1) "" else "s"}",
+            accent = MaterialTheme.colorScheme.primary,
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -531,30 +516,21 @@ private fun UnavailableSection(
 ) {
     val scheduled = state.watchingCount - state.unavailable.size
     Column(modifier = Modifier.padding(top = 26.dp)) {
-        Text(
-            text = "WITHOUT A SCHEDULE",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.8.sp,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "${state.unavailable.size} watching title${if (state.unavailable.size == 1) "" else "s"} can't be placed on the calendar yet.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp),
+        SectionHeading(
+            title = "Without a schedule",
+            eyebrow = "Not yet placed",
+            subtitle = "${state.unavailable.size} watching title${if (state.unavailable.size == 1) "" else "s"} can't be placed on the calendar yet.",
         )
         if (scheduled == 0) {
-            Spacer(Modifier.height(6.dp))
             Text(
                 text = "Airing schedules are read from AniList only. Titles catalogued from other providers, or listings without upcoming episodes, stay off the calendar instead of receiving guessed dates.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 10.dp),
             )
         }
-        Spacer(Modifier.height(10.dp))
         AniCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -612,14 +588,10 @@ private fun HiddenSection(
     onUnhide: (Long) -> Unit,
 ) {
     Column(modifier = Modifier.padding(top = 26.dp)) {
-        Text(
-            text = "HIDDEN FROM CALENDAR",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.8.sp,
-            modifier = Modifier.padding(horizontal = 20.dp),
+        SectionHeading(
+            title = "Hidden from calendar",
+            eyebrow = "Muted titles",
         )
-        Spacer(Modifier.height(8.dp))
         AniCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -940,9 +912,11 @@ private fun CalendarNavButton(
     symbol: String,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(38.dp)
+            .pressScale(interactionSource, 0.92f)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
@@ -950,7 +924,7 @@ private fun CalendarNavButton(
                 role = Role.Button
                 contentDescription = label
             }
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -986,6 +960,7 @@ private fun CalendarEventRow(
         nowMillis - event.airingMillis() <= 6L * 3_600_000L -> "aired"
         else -> null
     }
+    val interactionSource = remember { MutableInteractionSource() }
     AniCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -995,7 +970,13 @@ private fun CalendarEventRow(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onOpenAnime(event.anime.id) }
+                    .pressScale(interactionSource, 0.985f)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { onOpenAnime(event.anime.id) },
+                    )
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1026,12 +1007,8 @@ private fun CalendarEventRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (countdown != null) {
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = countdown,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        Spacer(Modifier.height(5.dp))
+                        AniMetaChip(label = countdown)
                     }
                 }
             }

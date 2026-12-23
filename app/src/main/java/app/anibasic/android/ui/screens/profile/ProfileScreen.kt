@@ -2,20 +2,17 @@ package app.anibasic.android.ui.screens.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
@@ -42,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,8 +57,8 @@ import app.anibasic.android.domain.model.SyncRunStatus
 import app.anibasic.android.domain.model.SyncTrigger
 import app.anibasic.android.domain.phase3.ProfileStatsCalculator
 import app.anibasic.android.domain.model.TrackState
+import app.anibasic.android.ui.components.AniActionRow
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.components.SkeletonBone
@@ -74,6 +69,8 @@ import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniPrimaryButton
+import app.anibasic.android.ui.components.AniScreenHeader
+import app.anibasic.android.ui.components.AniStatTile
 import app.anibasic.android.ui.components.AniTonalButton
 import app.anibasic.android.ui.components.ProfileSkeleton
 import app.anibasic.android.ui.components.RemoteArtwork
@@ -109,36 +106,14 @@ fun ProfileScreen(
 
     AniBackground(artworkUrl = profileArt) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 14.dp, bottom = dims.bottomBarClearance + 28.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "profile_header") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(18.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AniBasicEmblem(size = 28.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = "PROFILE",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.8.sp,
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Your corner\nof anime.",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
+                AniScreenHeader(
+                    title = "Your corner of anime.",
+                    eyebrow = "Profile",
+                )
             }
 
             if (!state.isLoading && state.profile != ProfileCustomization()) {
@@ -359,7 +334,7 @@ fun ProfileScreen(
                             title = "Make it yours",
                             eyebrow = "Preferences",
                         )
-                        LinkCard(
+                        AniActionRow(
                             icon = Icons.Rounded.Person,
                             title = "Edit profile",
                             subtitle = "Avatar, banner, display name, bio, favourites and profile accent",
@@ -367,7 +342,7 @@ fun ProfileScreen(
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
                         Spacer(Modifier.height(10.dp))
-                        LinkCard(
+                        AniActionRow(
                             icon = Icons.Rounded.Schedule,
                             title = "Notifications",
                             subtitle = "Episode alerts, quiet hours and title filters",
@@ -375,7 +350,7 @@ fun ProfileScreen(
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
                         Spacer(Modifier.height(10.dp))
-                        LinkCard(
+                        AniActionRow(
                             icon = Icons.Rounded.Settings,
                             title = "Settings",
                             subtitle = "Accounts, sync policy, catalog defaults and search history",
@@ -383,7 +358,7 @@ fun ProfileScreen(
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
                         Spacer(Modifier.height(10.dp))
-                        LinkCard(
+                        AniActionRow(
                             icon = Icons.Rounded.Palette,
                             title = "Appearance",
                             subtitle = "Theme, accent, surfaces, layout, typography and home sections",
@@ -429,22 +404,43 @@ private fun SummaryCard(
     favourites: Int,
     onOpenActivity: () -> Unit,
 ) {
-    AniCard(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = MaterialTheme.shapes.large,
-        elevated = true,
-        contentPadding = PaddingValues(18.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            SummaryStat(label = "TITLES", value = totalAnime.toString())
-            SummaryStat(label = "COMPLETED", value = completedAnime.toString())
-            SummaryStat(label = "EPISODES", value = episodesWatched.toString())
-            SummaryStat(label = "FAVOURITES", value = favourites.toString(), accent = MaterialTheme.colorScheme.primary)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AniStatTile(
+                value = totalAnime.toString(),
+                label = "Titles",
+                modifier = Modifier.weight(1f),
+            )
+            AniStatTile(
+                value = completedAnime.toString(),
+                label = "Completed",
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AniStatTile(
+                value = episodesWatched.toString(),
+                label = "Episodes",
+                modifier = Modifier.weight(1f),
+            )
+            AniStatTile(
+                value = favourites.toString(),
+                label = "Favourites",
+                modifier = Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(12.dp))
-        AniDivider()
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -466,35 +462,6 @@ private fun SummaryCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun RowScope.SummaryStat(
-    label: String,
-    value: String,
-    accent: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    Column(modifier = Modifier.weight(1f)) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = AniDisplay,
-                fontSize = 26.sp,
-                lineHeight = 29.sp,
-            ),
-            color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.0.sp,
-            maxLines = 1,
-        )
     }
 }
 
@@ -843,64 +810,6 @@ private fun HistoryRow(record: SyncRecord) {
 }
 
 @Composable
-private fun LinkCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@Composable
 private fun ProfileIdentityCard(
     profile: ProfileCustomization,
     modifier: Modifier = Modifier,
@@ -1037,11 +946,36 @@ private fun ProfileStatsCard(
             letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            SummaryStat(label = "COMPLETED", value = stats.totalCompleted.toString())
-            SummaryStat(label = "WATCHING", value = stats.currentlyWatching.toString())
-            SummaryStat(label = "PLANNED", value = stats.planned.toString())
-            SummaryStat(label = "EPISODES", value = stats.totalEpisodesWatched.toString())
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AniStatTile(
+                value = stats.totalCompleted.toString(),
+                label = "Completed",
+                modifier = Modifier.weight(1f),
+            )
+            AniStatTile(
+                value = stats.currentlyWatching.toString(),
+                label = "Watching",
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AniStatTile(
+                value = stats.planned.toString(),
+                label = "Planned",
+                modifier = Modifier.weight(1f),
+            )
+            AniStatTile(
+                value = stats.totalEpisodesWatched.toString(),
+                label = "Episodes",
+                modifier = Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(12.dp))
         AniDivider()
