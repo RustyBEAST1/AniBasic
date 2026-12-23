@@ -166,7 +166,8 @@ class AnimeRepositoryImpl @Inject constructor(
 
     private suspend fun cacheAnimeLocked(anime: Anime): Anime {
         val existing = findExisting(anime)
-        val merged = if (existing != null) mergeAnime(existing, anime) else anime
+        val incoming = if (existing != null) withoutConflictingProviderIds(existing, anime) else anime
+        val merged = if (existing != null) mergeAnime(existing, incoming) else anime
         val now = System.currentTimeMillis()
         val entity = merged.copy(updatedAt = now).toEntity()
         val rowId = animeDao.upsert(entity)
@@ -180,35 +181,78 @@ class AnimeRepositoryImpl @Inject constructor(
         }
         anime.anilistId?.let { animeDao.findByAniListId(it)?.let { found -> return found.toDomain() } }
         anime.malId?.let { animeDao.findByMalId(it)?.let { found -> return found.toDomain() } }
-        anime.kitsuId?.let { animeDao.findByKitsuId(it)?.let { found -> return found.toDomain() } }
-        val candidates = animeDao.findByTitle(anime.title)
-        return candidates.map { it.toDomain() }.firstOrNull { AnimeMatcher.titlesMatch(it, anime) }
+        anime.kitsuId?.takeIf { it.isNotBlank() }?.let { animeDao.findByKitsuId(it)?.let { found -> return found.toDomain() } }
+
+        val candidates = linkedMapOf<Long, app.anibasic.android.data.local.entity.AnimeEntity>()
+        for (needle in AnimeMatcher.candidateTitleNeedles(anime)) {
+            animeDao.findByTitleNeedle(needle).forEach { entity -> candidates.putIfAbsent(entity.id, entity) }
+        }
+        return candidates.values
+            .map { it.toDomain() }
+            .filter { AnimeMatcher.matchesCatalog(it, anime) }
+            .sortedWith(compareBy<Anime>({ AnimeMatcher.matchRank(anime, it) }, { it.id }))
+            .firstOrNull()
     }
 
-    private fun mergeAnime(existing: Anime, incoming: Anime): Anime = existing.copy(
-        anilistId = incoming.anilistId ?: existing.anilistId,
-        malId = incoming.malId ?: existing.malId,
-        kitsuId = incoming.kitsuId ?: existing.kitsuId,
-        imdbId = incoming.imdbId ?: existing.imdbId,
-        title = incoming.title.ifBlank { existing.title },
-        englishTitle = incoming.englishTitle ?: existing.englishTitle,
-        japaneseTitle = incoming.japaneseTitle ?: existing.japaneseTitle,
-        alternativeTitles = (existing.alternativeTitles + incoming.alternativeTitles).distinct(),
-        synopsis = incoming.synopsis ?: existing.synopsis,
-        genres = incoming.genres.ifEmpty { existing.genres },
-        tags = incoming.tags.ifEmpty { existing.tags },
-        format = if (incoming.format != app.anibasic.android.domain.model.AnimeFormat.UNKNOWN) incoming.format else existing.format,
-        releaseYear = incoming.releaseYear ?: existing.releaseYear,
-        season = if (incoming.season != AnimeSeason.UNKNOWN) incoming.season else existing.season,
-        episodeCount = incoming.episodeCount ?: existing.episodeCount,
-        airingStatus = if (incoming.airingStatus != app.anibasic.android.domain.model.AiringStatus.UNKNOWN) incoming.airingStatus else existing.airingStatus,
-        studios = incoming.studios.ifEmpty { existing.studios },
-        averageRating = incoming.averageRating ?: existing.averageRating,
-        coverImage = incoming.coverImage ?: existing.coverImage,
-        posterImage = incoming.posterImage ?: existing.posterImage,
-        bannerImage = incoming.bannerImage ?: existing.bannerImage,
-        siteUrl = incoming.siteUrl ?: existing.siteUrl,
-        // Keep cached relations/credits/trailer when a lighter provider payload arrives.
-        extras = existing.extras.mergeFrom(incoming.extras),
-    )
+    /**
+     * Prevents a merge from claiming a provider ID that already belongs to a different local row.
+     * Shared IDs resolve to their owning row first; conflicting secondary IDs are left untouched.
+     */
+    private suspend fun withoutConflictingProviderIds(existing: Anime, incoming: Anime): Anime {
+        var sanitized = incoming
+        incoming.anilistId?.let { id ->
+            val owner = animeDao.findByAniListId(id)
+            if (owner != null && owner.id != existing.id) sanitized = sanitized.copy(anilistId = null)
+        }
+        incoming.malId?.let { id ->
+            val owner = animeDao.findByMalId(id)
+            if (owner != null && owner.id != existing.id) sanitized = sanitized.copy(malId = null)
+        }
+        incoming.kitsuId?.takeIf { it.isNotBlank() }?.let { id ->
+            val owner = animeDao.findByKitsuId(id)
+            if (owner != null && owner.id != existing.id) sanitized = sanitized.copy(kitsuId = null)
+        }
+        return sanitized
+    }
+
+    private fun mergeAnime(existing: Anime, incoming: Anime): Anime {
+        val mergedTitle = incoming.title.ifBlank { existing.title }
+        val normalizedMergedTitle = mergedTitle.trim().lowercase()
+        val previousTitle = existing.title.trim().takeIf {
+            it.isNotEmpty() && it.lowercase() != normalizedMergedTitle
+        }
+        val mergedAlternatives = buildList {
+            addAll(existing.alternativeTitles)
+            if (previousTitle != null) add(previousTitle)
+            addAll(incoming.alternativeTitles)
+        }.map { it.trim() }
+            .filter { it.isNotEmpty() && it.lowercase() != normalizedMergedTitle }
+            .distinctBy { it.lowercase() }
+        return existing.copy(
+            anilistId = incoming.anilistId ?: existing.anilistId,
+            malId = incoming.malId ?: existing.malId,
+            kitsuId = incoming.kitsuId ?: existing.kitsuId,
+            imdbId = incoming.imdbId ?: existing.imdbId,
+            title = mergedTitle,
+            englishTitle = incoming.englishTitle ?: existing.englishTitle,
+            japaneseTitle = incoming.japaneseTitle ?: existing.japaneseTitle,
+            alternativeTitles = mergedAlternatives,
+            synopsis = incoming.synopsis ?: existing.synopsis,
+            genres = incoming.genres.ifEmpty { existing.genres },
+            tags = incoming.tags.ifEmpty { existing.tags },
+            format = if (incoming.format != app.anibasic.android.domain.model.AnimeFormat.UNKNOWN) incoming.format else existing.format,
+            releaseYear = incoming.releaseYear ?: existing.releaseYear,
+            season = if (incoming.season != AnimeSeason.UNKNOWN) incoming.season else existing.season,
+            episodeCount = incoming.episodeCount ?: existing.episodeCount,
+            airingStatus = if (incoming.airingStatus != app.anibasic.android.domain.model.AiringStatus.UNKNOWN) incoming.airingStatus else existing.airingStatus,
+            studios = incoming.studios.ifEmpty { existing.studios },
+            averageRating = incoming.averageRating ?: existing.averageRating,
+            coverImage = incoming.coverImage ?: existing.coverImage,
+            posterImage = incoming.posterImage ?: existing.posterImage,
+            bannerImage = incoming.bannerImage ?: existing.bannerImage,
+            siteUrl = incoming.siteUrl ?: existing.siteUrl,
+            // Keep cached relations/credits/trailer when a lighter provider payload arrives.
+            extras = existing.extras.mergeFrom(incoming.extras),
+        )
+    }
 }

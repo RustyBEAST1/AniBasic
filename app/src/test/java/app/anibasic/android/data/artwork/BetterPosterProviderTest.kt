@@ -199,7 +199,7 @@ class BetterPosterProviderTest {
         override suspend fun updateImdbId(animeId: Long, imdbId: String) {
             persistedImdb[animeId] = imdbId
         }
-        override suspend fun findByTitle(title: String): List<AnimeEntity> = emptyList()
+        override suspend fun findByTitleNeedle(needle: String): List<AnimeEntity> = emptyList()
         override suspend fun upsert(entity: AnimeEntity): Long = entity.id
     }
 }

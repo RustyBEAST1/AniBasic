@@ -51,12 +51,18 @@ interface AnimeDao {
     @Query("UPDATE anime SET imdb_id = :imdbId WHERE id = :animeId")
     suspend fun updateImdbId(animeId: Long, imdbId: String)
 
+    /**
+     * Fetches candidate rows for any title field, including the JSON-encoded alternative titles.
+     * Callers must verify matches with the normalized identity rules in `AnimeMatcher`.
+     * Plain `LIKE` keeps this compatible with the existing Room v5 schema (no migration needed).
+     */
     @Query(
-        "SELECT * FROM anime WHERE LOWER(title) = LOWER(:title) " +
-            "OR LOWER(COALESCE(english_title, '')) = LOWER(:title) " +
-            "OR LOWER(COALESCE(japanese_title, '')) = LOWER(:title) LIMIT 5",
+        "SELECT * FROM anime WHERE title LIKE '%' || :needle || '%' " +
+            "OR COALESCE(english_title, '') LIKE '%' || :needle || '%' " +
+            "OR COALESCE(japanese_title, '') LIKE '%' || :needle || '%' " +
+            "OR alternative_titles LIKE '%' || :needle || '%'",
     )
-    suspend fun findByTitle(title: String): List<AnimeEntity>
+    suspend fun findByTitleNeedle(needle: String): List<AnimeEntity>
 
     @Upsert
     suspend fun upsert(entity: AnimeEntity): Long
