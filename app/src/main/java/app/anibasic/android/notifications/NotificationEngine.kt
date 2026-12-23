@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.anibasic.android.MainActivity
 import app.anibasic.android.R
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.local.datastore.KeyValueStore
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.NotificationType
@@ -79,7 +80,7 @@ class NotificationEngine @Inject constructor(
         }
         val nowSec = nowMillis / 1000L
         // Refresh only titles in Watching; keep any earlier cache when the provider is unreachable.
-        runCatching {
+        runSuspendCatching {
             phase3Repository.refreshScheduleForWatching(
                 fromEpochSeconds = nowSec - 2L * 86_400L,
                 toEpochSeconds = nowSec + 3L * 86_400L,

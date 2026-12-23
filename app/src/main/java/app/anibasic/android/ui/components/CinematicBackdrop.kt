@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.scale
+import app.anibasic.android.core.runSuspendCatching
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -78,7 +79,7 @@ internal object BackdropCache {
 internal suspend fun loadBlurredBackdrop(context: Context, url: String): ImageBitmap? {
     BackdropCache.get(url)?.let { return it }
     return withContext(Dispatchers.IO) {
-        runCatching {
+        runSuspendCatching {
             val request = ImageRequest.Builder(context)
                 .data(url)
                 .size(BackdropMath.TARGET_MAX_WIDTH, BackdropMath.TARGET_MAX_HEIGHT)

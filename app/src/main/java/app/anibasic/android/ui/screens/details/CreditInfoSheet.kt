@@ -312,9 +312,9 @@ private fun CreditProfileSkeleton() {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             SkeletonBone(modifier = Modifier.width(150.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.compact))
             Spacer(Modifier.height(2.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(6.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(6.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth(0.74f).height(12.dp), shape = RoundedCornerShape(6.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            SkeletonBone(modifier = Modifier.fillMaxWidth(0.74f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(3) {

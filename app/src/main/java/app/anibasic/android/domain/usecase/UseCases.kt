@@ -16,6 +16,8 @@ import app.anibasic.android.domain.repository.AnimeRepository
 import app.anibasic.android.domain.repository.ArtworkRepository
 import app.anibasic.android.domain.repository.LibraryRepository
 import app.anibasic.android.domain.repository.SyncRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -45,14 +47,21 @@ data class DiscoveryFeed(
 )
 
 class GetHomeFeedUseCase(private val repository: AnimeRepository) {
-    suspend operator fun invoke(provider: Provider, year: Int, season: AnimeSeason): DiscoveryFeed = DiscoveryFeed(
-        provider = provider,
-        season = season,
-        year = year,
-        trending = repository.trending(provider),
-        popular = repository.popular(provider),
-        seasonal = repository.seasonal(provider, year, season),
-    )
+    suspend operator fun invoke(provider: Provider, year: Int, season: AnimeSeason): DiscoveryFeed = coroutineScope {
+        // The three feeds are independent; fetch them together so Discover waits for the slowest
+        // request rather than the sum of all three.
+        val trending = async { repository.trending(provider) }
+        val popular = async { repository.popular(provider) }
+        val seasonal = async { repository.seasonal(provider, year, season) }
+        DiscoveryFeed(
+            provider = provider,
+            season = season,
+            year = year,
+            trending = trending.await(),
+            popular = popular.await(),
+            seasonal = seasonal.await(),
+        )
+    }
 }
 
 class ObserveLibraryUseCase(private val repository: LibraryRepository) {

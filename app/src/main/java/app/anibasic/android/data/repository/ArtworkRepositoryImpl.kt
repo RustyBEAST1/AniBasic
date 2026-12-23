@@ -1,12 +1,14 @@
 package app.anibasic.android.data.repository
 
 import android.util.Log
+import androidx.room.withTransaction
 import app.anibasic.android.core.AppError
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.ProviderException
 import app.anibasic.android.core.appCall
 import app.anibasic.android.data.artwork.BetterPosterProvider
 import app.anibasic.android.data.artwork.BetterPosterRepository
+import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
 import app.anibasic.android.data.local.dao.CachedArtworkDao
 import app.anibasic.android.data.local.mapper.toDomain
@@ -25,6 +27,7 @@ import javax.inject.Singleton
 
 @Singleton
 class ArtworkRepositoryImpl @Inject constructor(
+    private val database: AniBasicDatabase,
     private val animeDao: AnimeDao,
     private val cachedArtworkDao: CachedArtworkDao,
     private val preferencesRepository: PreferencesRepository,
@@ -71,8 +74,7 @@ class ArtworkRepositoryImpl @Inject constructor(
 
         Log.d(
             TAG,
-            "Resolved artwork for '${anime.preferredTitle}' (id=$animeId, imdb=${resolution.imdbId}): " +
-                "poster=${resolved.poster?.sourceLabel}",
+            "Resolved artwork for id=$animeId (imdb=${resolution.imdbId}): poster=${resolved.poster?.sourceLabel}",
         )
 
         val entities = buildList {
@@ -80,9 +82,11 @@ class ArtworkRepositoryImpl @Inject constructor(
             resolved.banner?.let { add(it.toEntity(animeId, selected = true, verified = false, now = now)) }
             resolved.alternatives.forEach { add(it.toEntity(animeId, selected = false, verified = false, now = now)) }
         }
-        cachedArtworkDao.deleteForAnime(animeId)
-        if (entities.isNotEmpty()) {
-            cachedArtworkDao.upsertAll(entities)
+        database.withTransaction {
+            cachedArtworkDao.deleteForAnime(animeId)
+            if (entities.isNotEmpty()) {
+                cachedArtworkDao.upsertAll(entities)
+            }
         }
         resolved
     }

@@ -6,7 +6,7 @@
 
 AniBasic is a native Android anime discovery and tracking app built with Kotlin, Jetpack Compose and Material 3, wrapped in its own artwork-first design language ("Ink & Ember"). It brings **AniList**, **MyAnimeList** and **Kitsu** together behind one domain model and an offline-first Room database, and uses **BetterPoster** as the preferred poster source with invisible fallbacks.
 
-> Version 1.4.0 - **Floating Cinematic Interface** redesign. Every screen, dialog, sheet, loading state and the bottom navigation now share one premium cinematic system: floating translucent panels over a soft pre-blurred artwork backdrop, one shape scale (panels 24dp, cards 20dp, controls 16dp, sheets 28dp top corners, pills and a fully rounded floating navigation bar), one ember-derived gradient family, **Poppins** headings with **Roboto** body text, and layout-matched poster skeletons instead of spinners on every screen. All features, Room v5, providers and stored data are unchanged. Earlier: 1.3.0 added the cinematic launch, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications and Profile customisation; 1.2.1 added credit profiles; 1.2.0 added the details overhaul, trailer switch, status badges and search revamp; 1.1.0 rebuilt the UI.
+> Version 2.0.0 - reliability and design-system pass: cancellation-safe repository, sync, artwork, notification and ViewModel work; transactional library/artwork writes; parallel home-feed and bounded poster enrichment; centralized artwork-overlay and preview tokens plus a tiny-radius token (no brand palette change); 178 unit tests. No Room schema or stored data changes. The full device-by-device UX pass remains tracked in `PROGRESS.md`. Earlier: Version 1.4.0 - **Floating Cinematic Interface** redesign. Every screen, dialog, sheet, loading state and the bottom navigation now share one premium cinematic system: floating translucent panels over a soft pre-blurred artwork backdrop, one shape scale (panels 24dp, cards 20dp, controls 16dp, sheets 28dp top corners, pills and a fully rounded floating navigation bar), one ember-derived gradient family, **Poppins** headings with **Roboto** body text, and layout-matched poster skeletons instead of spinners on every screen. All features, Room v5, providers and stored data are unchanged. Earlier: 1.3.0 added the cinematic launch, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications and Profile customisation; 1.2.1 added credit profiles; 1.2.0 added the details overhaul, trailer switch, status badges and search revamp; 1.1.0 rebuilt the UI.
 
 ![Discover, My Library and Details in the Floating Cinematic Interface](docs/images/showcase.png)
 
@@ -41,10 +41,10 @@ AniBasic is a native Android anime discovery and tracking app built with Kotlin,
 ## Build & run
 ```powershell
 .\gradlew.bat :app:assembleDebug        # APK -> app/build/outputs/apk/debug/
-.\gradlew.bat :app:testDebugUnitTest    # 172 unit tests
+.\gradlew.bat :app:testDebugUnitTest    # 178 unit tests
 .\gradlew.bat :app:lintDebug            # Android Lint
 ```
-`assembleDebug` automatically runs `exportVersionedDebugApk`, which copies the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refuses to overwrite an existing file (see `AGENTS.md`). Current release: `releases/v1.4.0/AniBasic-1.4.0-debug.apk`.
+`assembleDebug` automatically runs `exportVersionedDebugApk`, which copies the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refuses to overwrite an existing file (see `AGENTS.md`). Current release: `releases/v2.0.0/AniBasic-2.0.0-debug.apk` (versionCode 7, debug variant `app.anibasic.android.debug`).
 
 ## Credentials
 No API secrets are bundled or hardcoded. AniList, MyAnimeList and Kitsu all work unauthenticated for catalogue browsing and search. To enable sign-in and sync, copy `secrets.properties.example` to `secrets.properties` (gitignored) or set environment variables prefixed with `ANIBASIC_`.

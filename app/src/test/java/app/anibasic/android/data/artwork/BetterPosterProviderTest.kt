@@ -190,6 +190,7 @@ class BetterPosterProviderTest {
 
         override fun observeById(id: Long): Flow<AnimeEntity?> = flowOf(null)
         override suspend fun getById(id: Long): AnimeEntity? = null
+        override suspend fun getByIds(ids: List<Long>): List<AnimeEntity> = emptyList()
         override suspend fun getAll(): List<AnimeEntity> = emptyList()
         override suspend fun findByAniListId(anilistId: Int): AnimeEntity? = null
         override suspend fun findByMalId(malId: Int): AnimeEntity? = null

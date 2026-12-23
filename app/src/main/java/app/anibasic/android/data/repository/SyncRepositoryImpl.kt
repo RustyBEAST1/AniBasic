@@ -5,6 +5,7 @@ import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.ProviderException
 import app.anibasic.android.core.appCall
 import app.anibasic.android.core.getOrThrow
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.core.userMessage
 import app.anibasic.android.data.local.dao.AnimeDao
 import app.anibasic.android.data.local.dao.FavouriteDao
@@ -42,6 +43,8 @@ import app.anibasic.android.domain.sync.TrackSnapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,6 +63,9 @@ class SyncRepositoryImpl @Inject constructor(
     private val planner: SyncPlanner,
 ) : SyncRepository {
 
+    /** Serialises sync runs and conflict resolution so a provider is never pushed/imported twice at once. */
+    private val syncMutex = Mutex()
+
     override fun observeHistory(provider: Provider?): Flow<List<SyncRecord>> =
         (if (provider == null) syncHistoryDao.observeAll() else syncHistoryDao.observeForProvider(provider))
             .map { list -> list.map { it.toDomain() } }
@@ -72,25 +78,31 @@ class SyncRepositoryImpl @Inject constructor(
         syncConflictDao.getById(conflictId)?.toDomain()?.takeIf { it.resolvedAt == null }
 
     override suspend fun sync(provider: Provider?, trigger: SyncTrigger): AppResult<SyncOutcome> = appCall {
-        val connected = authRepository.getConnectedProviders()
-        val targets = if (provider != null) listOf(provider) else connected.toList()
-        if (targets.isEmpty()) {
-            return@appCall SyncOutcome(results = emptyList())
-        }
+        syncMutex.withLock {
+            val connected = authRepository.getConnectedProviders()
+            val targets = if (provider != null) listOf(provider) else connected.toList()
+            if (targets.isEmpty()) {
+                return@withLock SyncOutcome(results = emptyList())
+            }
 
-        val summaries = mutableListOf<SyncSummary>()
-        for (target in targets) {
-            if (target !in connected) continue
-            summaries += syncSingleProvider(target, connected, trigger)
+            val summaries = mutableListOf<SyncSummary>()
+            for (target in targets) {
+                if (target !in connected) continue
+                summaries += syncSingleProvider(target, connected, trigger)
+            }
+            SyncOutcome(results = summaries)
         }
-        SyncOutcome(results = summaries)
     }
 
     override suspend fun resolveConflict(conflictId: Long, resolution: ConflictResolution): AppResult<Unit> = appCall {
+        syncMutex.withLock { resolveConflictLocked(conflictId, resolution) }
+    }
+
+    private suspend fun resolveConflictLocked(conflictId: Long, resolution: ConflictResolution) {
         val conflictEntity = syncConflictDao.getById(conflictId)
             ?: throw ProviderException(AppError.NotFound(detail = "Conflict $conflictId not found"))
         if (conflictEntity.resolvedAt != null) {
-            return@appCall
+            return
         }
         val conflict = conflictEntity.toDomain()
         val provider = conflict.provider
@@ -196,12 +208,14 @@ class SyncRepositoryImpl @Inject constructor(
             val prefs = preferencesRepository.get()
 
             val remoteTracks = source.fetchUserLibrary(accessToken, account.remoteUserId)
+            // One lookup for all local anime instead of one query per library entry / tombstone.
+            val animeById = animeDao.getAll().associateBy { it.id }
             val localEntries = libraryDao.getAll().mapNotNull { entry ->
-                val anime = animeDao.getById(entry.animeId)?.toDomain() ?: return@mapNotNull null
+                val anime = animeById[entry.animeId]?.toDomain() ?: return@mapNotNull null
                 LocalSyncState(anime = anime, entry = entry.toDomain())
             }
             val tombstones = syncStateDao.getTombstones().mapNotNull { tomb ->
-                val anime = animeDao.getById(tomb.animeId)?.toDomain() ?: return@mapNotNull null
+                val anime = animeById[tomb.animeId]?.toDomain() ?: return@mapNotNull null
                 TombstoneSyncState(anime = anime, tombstone = tomb.toDomain())
             }
             val baselines = syncStateDao.getBaselines(provider).map { it.toDomain() }
@@ -221,7 +235,7 @@ class SyncRepositoryImpl @Inject constructor(
             )
 
             for (action in actions) {
-                runCatching {
+                runSuspendCatching {
                     when (action) {
                         is SyncAction.ImportRemote -> {
                             val cachedAnime = animeRepository.cacheAnime(action.anime)

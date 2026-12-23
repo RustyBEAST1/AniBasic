@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
  * [AniShapes.nav] (also fully rounded).
  */
 object AniRadius {
+    /** 6dp: tiny thumbnails, skeleton lines and miniature bars. */
+    val tiny: Dp = 6.dp
     val compact: Dp = 12.dp
     val control: Dp = 16.dp
     val card: Dp = 20.dp

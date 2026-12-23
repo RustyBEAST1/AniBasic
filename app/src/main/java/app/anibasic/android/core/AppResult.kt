@@ -28,6 +28,18 @@ fun <T> AppResult<T>.getOrThrow(): T = when (this) {
     is AppResult.Failure -> throw ProviderException(error)
 }
 
+/**
+ * Like [runCatching], but never swallows coroutine cancellation.
+ * Use this instead of `runCatching` around any suspending call.
+ */
+inline fun <T> runSuspendCatching(block: () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancellation: CancellationException) {
+    throw cancellation
+} catch (throwable: Throwable) {
+    Result.failure(throwable)
+}
+
 suspend fun <T> appCall(block: suspend () -> T): AppResult<T> = try {
     AppResult.Success(block())
 } catch (cancellation: CancellationException) {

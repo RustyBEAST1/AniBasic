@@ -268,7 +268,7 @@ fun CollectionDetailScreen(
                                     url = candidate.anime.posterImage ?: candidate.anime.coverImage,
                                     modifier = Modifier
                                         .size(width = 38.dp, height = 54.dp)
-                                        .clip(RoundedCornerShape(7.dp)),
+                                        .clip(RoundedCornerShape(AniRadius.tiny)),
                                     contentDescription = null,
                                     sizePx = 114 to 162,
                                 )

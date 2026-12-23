@@ -83,6 +83,9 @@ import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.OverlayOnArt
+import app.anibasic.android.ui.theme.OverlayOnArtMuted
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
@@ -435,7 +438,7 @@ private fun ProviderChip(provider: Provider) {
         Text(
             text = "${provider.displayName}  ·  Trending",
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFFF3EEE4),
+            color = OverlayOnArt,
         )
     }
 }
@@ -553,7 +556,7 @@ private fun DiscoverHero(
             Text(
                 text = anime.preferredTitle,
                 style = MaterialTheme.typography.displayMedium,
-                color = Color(0xFFF7F2E8),
+                color = OverlayOnArtStrong,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -563,7 +566,7 @@ private fun DiscoverHero(
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.titleSmall,
-                    color = Color(0xFFF3EEE4).copy(alpha = 0.86f),
+                    color = OverlayOnArt.copy(alpha = 0.86f),
                 )
             }
             anime.synopsis.asSynopsis()?.let { synopsis ->
@@ -571,7 +574,7 @@ private fun DiscoverHero(
                 Text(
                     text = synopsis,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFE9E4DA).copy(alpha = 0.78f),
+                    color = OverlayOnArtMuted.copy(alpha = 0.78f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

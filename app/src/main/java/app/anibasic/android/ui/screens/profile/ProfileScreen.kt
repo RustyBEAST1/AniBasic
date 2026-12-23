@@ -83,6 +83,7 @@ import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
+import app.anibasic.android.ui.theme.StatusNeutral
 import app.anibasic.android.ui.theme.StatusOnHold
 
 @Composable
@@ -749,7 +750,7 @@ private fun runStatusColor(status: SyncRunStatus): Color = when (status) {
     SyncRunStatus.SUCCESS -> StatusCompleted
     SyncRunStatus.PARTIAL -> StatusOnHold
     SyncRunStatus.FAILED -> StatusDropped
-    SyncRunStatus.CANCELLED -> Color(0xFF989EAB)
+    SyncRunStatus.CANCELLED -> StatusNeutral
 }
 
 private fun runStatusLabel(status: SyncRunStatus): String = when (status) {

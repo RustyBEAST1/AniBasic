@@ -293,7 +293,7 @@ private fun CollectionCard(
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(RoundedCornerShape(AniRadius.tiny))
                             .background(accent),
                     )
                     Spacer(Modifier.width(6.dp))

@@ -232,7 +232,7 @@ fun ProfileCustomizeScreen(
                                         url = item.anime.posterImage ?: item.anime.coverImage,
                                         modifier = Modifier
                                             .size(width = 36.dp, height = 50.dp)
-                                            .clip(RoundedCornerShape(7.dp)),
+                                            .clip(RoundedCornerShape(AniRadius.tiny)),
                                         contentDescription = null,
                                         sizePx = 108 to 150,
                                     )

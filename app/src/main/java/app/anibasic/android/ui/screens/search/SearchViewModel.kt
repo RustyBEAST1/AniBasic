@@ -111,6 +111,8 @@ class SearchViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(query = newQuery)
         recomputeSuggestions()
         debounceJob?.cancel()
+        // Results for the previous text must not land while the new query is debouncing.
+        cancelActiveSearch()
         val trimmed = newQuery.trim()
         val hasFilters = _uiState.value.filters.isActive
 
@@ -311,7 +313,11 @@ class SearchViewModel @Inject constructor(
                 preferencesRepository.addSearchQuery(query)
             }
             val result = searchAnime(query, provider, page, normalized)
-            if (!isActive || activeRequestKey != key) return@launch
+            val state = _uiState.value
+            val stillMatches = state.provider == provider &&
+                state.trimmedQuery == query &&
+                state.filters.normalized() == normalized
+            if (!isActive || activeRequestKey != key || !stillMatches) return@launch
             when (result) {
                 is AppResult.Success -> {
                     val incoming = result.data.items

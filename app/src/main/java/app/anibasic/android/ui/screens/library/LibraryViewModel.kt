@@ -7,6 +7,7 @@ import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.TrackingStatus
+import app.anibasic.android.domain.repository.applyQuery
 import app.anibasic.android.domain.repository.counts
 import app.anibasic.android.domain.usecase.ObserveLibraryUseCase
 import app.anibasic.android.domain.usecase.UpdateEpisodeProgressUseCase
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -36,19 +36,18 @@ class LibraryViewModel @Inject constructor(
     private val queryFlow = MutableStateFlow(LibraryQuery())
     private val gridViewFlow = MutableStateFlow(true)
 
+    // One database observer feeds both the filtered list and the counts, filtered in memory.
     private val allItemsFlow = observeLibrary(LibraryQuery())
-    private val filteredItemsFlow = queryFlow.flatMapLatest { q -> observeLibrary(q) }
 
     val uiState: StateFlow<LibraryUiState> = combine(
         queryFlow,
         gridViewFlow,
-        filteredItemsFlow,
         allItemsFlow,
-    ) { query, isGrid, filtered, all ->
+    ) { query, isGrid, all ->
         LibraryUiState(
             query = query,
             isGridView = isGrid,
-            items = filtered,
+            items = all.applyQuery(query),
             counts = all.counts(),
         )
     }.stateIn(

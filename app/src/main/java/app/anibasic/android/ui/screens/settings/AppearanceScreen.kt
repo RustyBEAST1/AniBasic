@@ -68,6 +68,12 @@ import app.anibasic.android.domain.model.PosterAspectRatio
 import app.anibasic.android.domain.model.PosterSize
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.PreviewCanvasDark
+import app.anibasic.android.ui.theme.PreviewCanvasLight
+import app.anibasic.android.ui.theme.PreviewInkDark
+import app.anibasic.android.ui.theme.PreviewInkLight
+import app.anibasic.android.ui.theme.SwatchCheckInk
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
@@ -607,7 +613,7 @@ private fun AccentDot(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF14110B)),
+                        .background(SwatchCheckInk),
                 )
             }
         }
@@ -693,8 +699,8 @@ private fun StyleCard(
 
 @Composable
 private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color) {
-    val base = if (isDark) Color(0xFF14110D) else Color(0xFFF3ECE0)
-    val ink = if (isDark) Color(0xFFF5EFE4) else Color(0xFF1B1712)
+    val base = if (isDark) PreviewCanvasDark else PreviewCanvasLight
+    val ink = if (isDark) PreviewInkDark else PreviewInkLight
     val cardColor = when (style) {
         AppearanceStyle.MINIMAL -> ink.copy(alpha = if (isDark) 0.08f else 0.07f)
         AppearanceStyle.LIQUID_GLASS -> ink.copy(alpha = if (isDark) 0.14f else 0.12f)
@@ -721,12 +727,12 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .align(Alignment.BottomStart)
                 .padding(7.dp)
                 .size(width = 24.dp, height = 14.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(RoundedCornerShape(AniRadius.tiny))
                 .background(cardColor)
                 .border(
                     width = 1.dp,
                     color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.35f) else ink.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
                 ),
         )
         Box(
@@ -734,7 +740,7 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .align(Alignment.TopStart)
                 .padding(start = 8.dp, top = 9.dp)
                 .size(width = 12.dp, height = 3.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(AniShapes.pill)
                 .background(accent),
         )
     }

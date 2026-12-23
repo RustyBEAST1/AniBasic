@@ -33,6 +33,9 @@ interface AnimeDao {
     @Query("SELECT * FROM anime")
     suspend fun getAll(): List<AnimeEntity>
 
+    @Query("SELECT * FROM anime WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<AnimeEntity>
+
     @Query("SELECT * FROM anime WHERE anilist_id = :anilistId LIMIT 1")
     suspend fun findByAniListId(anilistId: Int): AnimeEntity?
 
@@ -104,6 +107,9 @@ interface EpisodeProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(progress: EpisodeProgressEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(progress: List<EpisodeProgressEntity>)
 
     @Query("DELETE FROM episode_progress WHERE anime_id = :animeId AND episode_number = :episodeNumber")
     suspend fun deleteEpisode(animeId: Long, episodeNumber: Int)

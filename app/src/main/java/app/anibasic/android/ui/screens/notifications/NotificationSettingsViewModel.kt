@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.notifications
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.NotificationLog
@@ -59,7 +60,7 @@ class NotificationSettingsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val settings = runCatching { phase3Repository.getNotificationSettings() }.getOrDefault(NotificationSettings())
+            val settings = runSuspendCatching { phase3Repository.getNotificationSettings() }.getOrDefault(NotificationSettings())
             _uiState.value = _uiState.value.copy(isLoading = false, settings = settings)
         }
         viewModelScope.launch {
@@ -85,8 +86,8 @@ class NotificationSettingsViewModel @Inject constructor(
         val next = transform(_uiState.value.settings).copy(updatedAt = System.currentTimeMillis())
         _uiState.value = _uiState.value.copy(settings = next)
         viewModelScope.launch {
-            runCatching { phase3Repository.saveNotificationSettings(next) }
-            runCatching { NotificationScheduler.sync(context, next) }
+            runSuspendCatching { phase3Repository.saveNotificationSettings(next) }
+            runSuspendCatching { NotificationScheduler.sync(context, next) }
         }
     }
 

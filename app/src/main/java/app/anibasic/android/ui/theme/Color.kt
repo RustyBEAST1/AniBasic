@@ -62,3 +62,17 @@ val StatusCompletedLight = Color(0xFF6437BD)
 val StatusOnHoldLight = Color(0xFF955600)
 val StatusDroppedLight = Color(0xFFC22B2B)
 val RatingGold = Color(0xFFF0A94B)
+val StatusNeutral = Color(0xFF989EAB)
+
+// Artwork overlay tokens: fixed light ink and shadow scrims that stay legible over any poster.
+val OverlayOnArtStrong = Color(0xFFF7F2E8)
+val OverlayOnArt = Color(0xFFF3EEE4)
+val OverlayOnArtMuted = Color(0xFFE9E4DA)
+val OverlayScrim = Color(0xFF0B0C10)
+
+// Appearance preview swatches (fixed miniature canvas inside style cards).
+val PreviewCanvasDark = Color(0xFF14110D)
+val PreviewCanvasLight = Color(0xFFF3ECE0)
+val PreviewInkDark = Color(0xFFF5EFE4)
+val PreviewInkLight = Color(0xFF1B1712)
+val SwatchCheckInk = Color(0xFF14110B)

@@ -128,6 +128,9 @@ import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
+import app.anibasic.android.ui.theme.OverlayOnArt
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
+import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.aniSurface
 import kotlin.math.roundToInt
 
@@ -737,7 +740,7 @@ private fun DetailsHero(anime: Anime) {
             Text(
                 text = anime.preferredTitle,
                 style = MaterialTheme.typography.displayMedium,
-                color = Color(0xFFF7F2E8),
+                color = OverlayOnArtStrong,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -750,7 +753,7 @@ private fun DetailsHero(anime: Anime) {
                     text = altTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Normal,
-                    color = Color(0xFFF3EEE4).copy(alpha = 0.72f),
+                    color = OverlayOnArt.copy(alpha = 0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -782,7 +785,7 @@ private fun FactChip(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = Color(0xFFF3EEE4),
+            color = OverlayOnArt,
         )
     }
 }
@@ -1174,7 +1177,7 @@ private fun TrailerSection(
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = "Play trailer",
-                    tint = Color(0xFFF7F2E8),
+                    tint = OverlayOnArtStrong,
                     modifier = Modifier.size(34.dp),
                 )
             }
@@ -1255,13 +1258,13 @@ private fun RelatedCard(
                     .align(Alignment.TopStart)
                     .padding(6.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC0B0C10))
+                    .background(OverlayScrim.copy(alpha = 0.80f))
                     .padding(horizontal = 7.dp, vertical = 3.dp),
             ) {
                 Text(
                     text = related.relationLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFF3EEE4),
+                    color = OverlayOnArt,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                 )

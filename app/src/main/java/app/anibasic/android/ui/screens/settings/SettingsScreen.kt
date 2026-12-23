@@ -68,6 +68,7 @@ import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.SwatchCheckInk
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
@@ -611,7 +612,7 @@ private fun AccentSwatch(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF14110B)),
+                        .background(SwatchCheckInk),
                 )
             }
         }

@@ -488,7 +488,7 @@ private fun MonthlyCard(stats: ActivityStats) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(if (slice.count == 0) 0.04f else fraction.coerceAtLeast(0.12f))
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedCornerShape(AniRadius.tiny))
                                 .background(
                                     when {
                                         slice.count == 0 -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)

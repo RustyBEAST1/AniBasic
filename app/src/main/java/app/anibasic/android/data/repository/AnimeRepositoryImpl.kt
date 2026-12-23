@@ -1,9 +1,12 @@
 package app.anibasic.android.data.repository
 
+import androidx.room.withTransaction
 import app.anibasic.android.core.AppError
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.appCall
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.artwork.BetterPosterUrl
+import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
 import app.anibasic.android.data.local.mapper.toDomain
 import app.anibasic.android.data.local.mapper.toEntity
@@ -27,6 +30,7 @@ import javax.inject.Singleton
 
 @Singleton
 class AnimeRepositoryImpl @Inject constructor(
+    private val database: AniBasicDatabase,
     private val animeDao: AnimeDao,
     private val dataSources: Map<Provider, @JvmSuppressWildcards ProviderDataSource>,
 ) : AnimeRepository {
@@ -41,6 +45,12 @@ class AnimeRepositoryImpl @Inject constructor(
 
     override suspend fun getAnime(id: Long): Anime? =
         animeDao.getById(id)?.toDomain()
+
+    override suspend fun getAnimeByIds(ids: List<Long>): List<Anime> {
+        if (ids.isEmpty()) return emptyList()
+        val byId = animeDao.getByIds(ids.distinct()).associateBy { it.id }
+        return ids.mapNotNull { byId[it]?.toDomain() }
+    }
 
     override suspend fun findLocalByProviderId(provider: Provider, remoteId: String): Anime? =
         when (provider) {
@@ -89,7 +99,7 @@ class AnimeRepositoryImpl @Inject constructor(
             var lastError: Throwable? = null
             for (provider in providerOrder) {
                 val remoteId = existing.remoteId(provider) ?: continue
-                val result = runCatching { source(provider).details(remoteId, includeTrailers) }
+                val result = runSuspendCatching { source(provider).details(remoteId, includeTrailers) }
                 if (result.isSuccess) {
                     return@appCall cacheAnime(result.getOrThrow().withLocalId(animeId))
                 } else {
@@ -139,17 +149,29 @@ class AnimeRepositoryImpl @Inject constructor(
     override suspend fun airingSchedule(provider: Provider, remoteId: String): AppResult<List<AiringEpisode>> =
         appCall { source(provider).airingSchedule(remoteId) }
 
-    suspend fun cacheAll(items: List<Anime>): List<Anime> =
-        items.map { cacheAnime(it) }
+    suspend fun cacheAll(items: List<Anime>): List<Anime> {
+        if (items.isEmpty()) return emptyList()
+        return cacheMutex.withLock {
+            database.withTransaction {
+                items.map { cacheAnimeLocked(it) }
+            }
+        }
+    }
 
     suspend fun cacheAnime(anime: Anime): Anime = cacheMutex.withLock {
+        database.withTransaction {
+            cacheAnimeLocked(anime)
+        }
+    }
+
+    private suspend fun cacheAnimeLocked(anime: Anime): Anime {
         val existing = findExisting(anime)
         val merged = if (existing != null) mergeAnime(existing, anime) else anime
         val now = System.currentTimeMillis()
         val entity = merged.copy(updatedAt = now).toEntity()
         val rowId = animeDao.upsert(entity)
         val finalId = if (entity.id != 0L) entity.id else rowId
-        merged.copy(id = finalId, updatedAt = now)
+        return merged.copy(id = finalId, updatedAt = now)
     }
 
     private suspend fun findExisting(anime: Anime): Anime? {
