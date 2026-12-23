@@ -1,0 +1,971 @@
+package app.anibasic.android.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import app.anibasic.android.R
+import app.anibasic.android.data.artwork.BetterPosterUrl
+import app.anibasic.android.data.artwork.PosterResolution
+import app.anibasic.android.domain.model.Anime
+import app.anibasic.android.domain.model.AppearanceSettings
+import app.anibasic.android.domain.model.AppearanceStyle
+import app.anibasic.android.domain.model.GridColumns
+import app.anibasic.android.domain.model.PosterDisplay
+import app.anibasic.android.domain.model.TrackingStatus
+import androidx.compose.ui.text.style.TextAlign
+import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.AppDimensions
+import app.anibasic.android.ui.theme.AppMotion
+import app.anibasic.android.ui.theme.LocalAniGradients
+import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAppSpacing
+import app.anibasic.android.ui.theme.LocalAppearanceSettings
+import app.anibasic.android.ui.theme.LocalPosterRepository
+import app.anibasic.android.ui.theme.RatingGold
+import app.anibasic.android.ui.theme.StatusCompleted
+import app.anibasic.android.ui.theme.StatusDropped
+import app.anibasic.android.ui.theme.StatusOnHold
+import app.anibasic.android.ui.theme.StatusPlanning
+import app.anibasic.android.ui.theme.StatusWatching
+import app.anibasic.android.ui.theme.StatusWatchingLight
+import app.anibasic.android.ui.theme.StatusPlanningLight
+import app.anibasic.android.ui.theme.StatusCompletedLight
+import app.anibasic.android.ui.theme.StatusOnHoldLight
+import app.anibasic.android.ui.theme.StatusDroppedLight
+import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.pressScale
+import java.util.Locale
+
+fun gridCellsFor(appearance: AppearanceSettings, dims: AppDimensions): GridCells =
+    when (appearance.gridColumns) {
+        GridColumns.AUTO -> GridCells.Adaptive(dims.posterWidth)
+        else -> GridCells.Fixed(appearance.gridColumns.count)
+    }
+
+fun Anime.metaLine(): String = buildList {
+    if (format.label != "Unknown") add(format.label)
+    releaseYear?.let { add(it.toString()) }
+    episodeCount?.let { add("$it eps") }
+}.joinToString("  ·  ")
+
+fun formatRating(rating: Double): String = String.format(Locale.US, "%.1f", rating)
+
+/**
+ * Full-screen canvas shared by every screen: the base background plus the reusable blurred
+ * cinematic backdrop ([CinematicBackdrop]) tinted by [glowColor] or the accent colour.
+ *
+ * When [artworkUrl] is null the backdrop inherits the most recently focused artwork from
+ * [BackdropMemory], so the blurred colour field stays continuous while navigating instead of
+ * flashing to a flat canvas. Foreground content drawn in [content] always stays crisp above the
+ * blurred layer.
+ */
+@Composable
+fun AniBackground(
+    modifier: Modifier = Modifier,
+    glowColor: Color? = null,
+    artworkUrl: String? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val bg = MaterialTheme.colorScheme.background
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(bg),
+    ) {
+        CinematicBackdrop(
+            modifier = Modifier.matchParentSize(),
+            artworkUrl = artworkUrl,
+            glowColor = glowColor,
+        )
+        content()
+    }
+}
+
+@Composable
+fun AniDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Artwork
+// ---------------------------------------------------------------------------
+
+/**
+ * Centralized poster component:
+ * 1. Always attempts BetterPoster (`https://btttr.cc/poster-qa/imdb/poster-default/{imdb_id}.jpg`) first.
+ * 2. If BetterPoster has no IMDb match or fails HTTP loading, silently falls back to the verified
+ *    AniList/MAL/Kitsu high-quality image, or the local placeholder when unavailable.
+ */
+@Composable
+fun BetterPosterImage(
+    anime: Anime,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    sizePx: Pair<Int, Int> = 480 to 720,
+    contentDescription: String? = anime.preferredTitle,
+    onResolvedUrl: ((String?) -> Unit)? = null,
+) {
+    val posterRepo = LocalPosterRepository.current
+    val appearance = LocalAppearanceSettings.current
+    val initialPrimary = remember(anime.id, anime.imdbId, anime.posterImage) {
+        (BetterPosterUrl.forImdb(anime.imdbId) ?: BetterPosterUrl.sanitized(anime.posterImage))
+            ?.takeUnless { posterRepo?.isUrlMarkedFailed(it) == true }
+    }
+
+    val resolvedState by produceState(
+        initialValue = (initialPrimary != null) to PosterResolution(
+            animeId = anime.id,
+            imdbId = anime.imdbId,
+            primaryUrl = initialPrimary,
+        ),
+        key1 = anime.id,
+        key2 = anime.imdbId,
+        key3 = anime.title,
+    ) {
+        if (initialPrimary != null) {
+            value = true to value.second
+            onResolvedUrl?.invoke(initialPrimary)
+            return@produceState
+        }
+        val resolution = posterRepo?.resolvePoster(anime)
+            ?: PosterResolution(animeId = anime.id)
+        val sanitizedResolution = resolution.copy(
+            primaryUrl = BetterPosterUrl.sanitized(resolution.primaryUrl)
+                ?.takeUnless { posterRepo?.isUrlMarkedFailed(it) == true },
+        )
+        value = true to sanitizedResolution
+        onResolvedUrl?.invoke(sanitizedResolution.primaryUrl)
+    }
+
+    val (finished, resolution) = resolvedState
+    var primaryFailed by remember(resolution.primaryUrl) { mutableStateOf(false) }
+
+    if (!finished) {
+        // Still resolving which URL to try: cat-on-skeleton placeholder instead of a blank bone.
+        SkeletonTile(modifier = modifier)
+        return
+    }
+
+    val activeUrl = if (!primaryFailed) BetterPosterUrl.sanitized(resolution.primaryUrl) else null
+
+    val context = LocalContext.current
+    val imageRequest = remember(activeUrl, sizePx.first, sizePx.second) {
+        ImageRequest.Builder(context)
+            .data(activeUrl)
+            .crossfade(true)
+            .size(sizePx.first, sizePx.second)
+            .build()
+    }
+    var isImageLoading by remember(activeUrl) { mutableStateOf(false) }
+    var loadFailed by remember(activeUrl) { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        AsyncImage(
+            model = imageRequest,
+            contentDescription = contentDescription,
+            error = painterResource(R.drawable.artwork_fallback),
+            fallback = painterResource(R.drawable.artwork_fallback),
+            onLoading = { isImageLoading = true },
+            onSuccess = {
+                isImageLoading = false
+                loadFailed = false
+            },
+            onError = {
+                isImageLoading = false
+                loadFailed = true
+                if (!primaryFailed && activeUrl != null) {
+                    posterRepo?.markBetterPosterFailed(activeUrl)
+                    primaryFailed = true
+                    onResolvedUrl?.invoke(null)
+                }
+            },
+            contentScale = contentScale,
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (activeUrl != null && isImageLoading) {
+            SkeletonTile(
+                modifier = Modifier.matchParentSize(),
+                shape = RoundedCornerShape(0.dp),
+            )
+        }
+        // Default "Text" poster display: a calm typographic tile instead of the illustrated
+        // fallback whenever no artwork is available or loading failed. Loaded posters are untouched.
+        if (appearance.posterDisplay == PosterDisplay.TEXT && (activeUrl == null || loadFailed)) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = anime.preferredTitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Plain URL-backed artwork for images that are not tied to an [Anime] record: timeline rows,
+ * avatars, related-anime cards, trailer thumbnails and cast portraits. Shows the cat-on-skeleton
+ * placeholder while the bytes are in flight and the standard fallback when loading fails. Pass
+ * [sizePx] so Coil downsamples to the display size instead of decoding full-resolution art.
+ */
+@Composable
+fun RemoteArtwork(
+    url: String?,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    contentScale: ContentScale = ContentScale.Crop,
+    sizePx: Pair<Int, Int>? = null,
+    markSize: Dp = 24.dp,
+) {
+    val context = LocalContext.current
+    val request = remember(url, sizePx) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .crossfade(true)
+            .apply { if (sizePx != null) size(sizePx.first, sizePx.second) }
+            .build()
+    }
+    var isLoading by remember(url) { mutableStateOf(!url.isNullOrBlank()) }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        AsyncImage(
+            model = request,
+            contentDescription = contentDescription,
+            error = painterResource(R.drawable.artwork_fallback),
+            fallback = painterResource(R.drawable.artwork_fallback),
+            onLoading = { isLoading = true },
+            onSuccess = { isLoading = false },
+            onError = { isLoading = false },
+            contentScale = contentScale,
+            modifier = Modifier.matchParentSize(),
+        )
+        if (!url.isNullOrBlank() && isLoading) {
+            SkeletonTile(
+                modifier = Modifier.matchParentSize(),
+                shape = RoundedCornerShape(0.dp),
+                markSize = markSize,
+            )
+        }
+    }
+}
+
+/**
+ * Editorial poster card: rounded artwork, quiet hairline, rating in the corner, and a
+ * Barlow title block beneath. Used in rails and grids across Discover, Search and Library.
+ */
+@Composable
+fun AniPoster(
+    anime: Anime,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+    aspectRatio: Float = LocalAppDimensions.current.posterAspectRatio,
+    badge: String? = null,
+    isFavourite: Boolean = false,
+    showTitle: Boolean = true,
+    rank: Int? = null,
+    trackingStatus: TrackingStatus? = null,
+) {
+    val artShape = MaterialTheme.shapes.medium
+    val surfaces = LocalAniSurfaces.current
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = modifier
+            .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
+            .pressScale(interactionSource)
+            .clip(artShape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .clip(artShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            BetterPosterImage(
+                anime = anime,
+                contentDescription = anime.preferredTitle,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Soft bottom shade so overlays stay legible on bright posters.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(76.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)),
+                        ),
+                    ),
+            )
+            if (rank != null) {
+                Text(
+                    text = rank.toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontFamily = AniDisplay,
+                        fontSize = 34.sp,
+                        lineHeight = 34.sp,
+                    ),
+                    color = Color(0xFFF3EEE4),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 10.dp, bottom = 4.dp),
+                )
+            }
+            anime.averageRating?.let { rating ->
+                RatingBadge(
+                    rating = rating,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp),
+                )
+            }
+            if (isFavourite) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .padding(5.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = "Favourite",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+            }
+            if (trackingStatus != null) {
+                StatusBadge(
+                    status = trackingStatus,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 8.dp, top = if (isFavourite) 42.dp else 8.dp),
+                )
+            }
+            if (!badge.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
+            }
+            // Hairline edge on top of the artwork so poster tiles read as a consistent surface.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .border(1.dp, surfaces.cardBorder, artShape),
+            )
+        }
+        if (showTitle) {
+            Spacer(Modifier.height(9.dp))
+            Text(
+                text = anime.preferredTitle,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val meta = anime.metaLine()
+            if (meta.isNotEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun RatingBadge(
+    rating: Double,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.62f))
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = "Rating",
+            tint = RatingGold,
+            modifier = Modifier.size(12.dp),
+        )
+        Text(
+            text = formatRating(rating),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Section headers, chips, buttons
+// ---------------------------------------------------------------------------
+
+@Composable
+fun SectionHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+    eyebrow: String? = null,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val spacing = LocalAppSpacing.current
+    val gradients = LocalAniGradients.current
+    val horizontal = spacing.screenHorizontal
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontal),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (!eyebrow.isNullOrBlank()) {
+                    Text(
+                        text = eyebrow.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 1.6.sp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                val interactionSource = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .pressScale(interactionSource, 0.95f)
+                        .clip(AniShapes.pill)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AniShapes.pill)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onAction,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .padding(horizontal = horizontal)
+                .width(34.dp)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+fun AniPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val surfaces = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
+    val shape = AniShapes.pill
+    val base = modifier
+        .defaultMinSize(minHeight = 40.dp)
+        .pressScale(interactionSource, 0.96f)
+        .clip(shape)
+    val styled = if (selected) {
+        base
+            .background(
+                Brush.linearGradient(
+                    if (accent == MaterialTheme.colorScheme.primary) gradients.selectedNav else listOf(accent, accent),
+                ),
+                shape,
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+    } else {
+        base
+            .background(surfaces.card, shape)
+            .border(1.dp, surfaces.cardBorder, shape)
+    }
+    Box(
+        modifier = styled
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                this.selected = selected
+            }
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun AniPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val gradients = LocalAniGradients.current
+    val scheme = MaterialTheme.colorScheme
+    val shape = AniShapes.pill
+    val contentColor = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val container = if (enabled) {
+        Modifier
+            .background(Brush.linearGradient(gradients.primary), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+    } else {
+        Modifier
+            .background(scheme.surfaceVariant.copy(alpha = 0.7f), shape)
+            .border(1.dp, scheme.outlineVariant, shape)
+    }
+    Row(
+        modifier = modifier
+            .heightIn(min = 50.dp)
+            .pressScale(interactionSource, 0.97f)
+            .clip(shape)
+            .then(container)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun AniTonalButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val surfaces = LocalAniSurfaces.current
+    val scheme = MaterialTheme.colorScheme
+    val shape = AniShapes.pill
+    val contentColor = if (enabled) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.6f)
+    Row(
+        modifier = modifier
+            .heightIn(min = 50.dp)
+            .pressScale(interactionSource, 0.97f)
+            .clip(shape)
+            .background(surfaces.card, shape)
+            .border(1.dp, surfaces.cardBorder, shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun AniIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onBackground,
+    size: Dp = 44.dp,
+    filled: Boolean = false,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val surfaces = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
+    val scheme = MaterialTheme.colorScheme
+    val fg = if (filled) scheme.onPrimary else tint
+    val interaction = modifier
+        .size(size)
+        .pressScale(interactionSource, 0.92f)
+        .clip(CircleShape)
+        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+        .semantics { role = Role.Button; this.contentDescription = contentDescription }
+    val styled = if (filled) {
+        interaction
+            .background(Brush.linearGradient(gradients.selectedNav), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+    } else {
+        interaction
+            .background(surfaces.floatingBar, CircleShape)
+            .border(1.dp, surfaces.floatingBorder, CircleShape)
+    }
+    Box(modifier = styled, contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.46f))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tracking indicators
+// ---------------------------------------------------------------------------
+
+/**
+ * Tracking status colours: Watching green, Planned blue, Completed purple, On Hold amber,
+ * Dropped red. [isDark] picks the brighter dark-theme hues or the deeper light-theme hues so
+ * every badge keeps readable contrast on both ink and paper surfaces.
+ */
+fun statusColor(status: TrackingStatus, isDark: Boolean = true): Color = if (isDark) {
+    when (status) {
+        TrackingStatus.WATCHING -> StatusWatching
+        TrackingStatus.PLANNING -> StatusPlanning
+        TrackingStatus.COMPLETED -> StatusCompleted
+        TrackingStatus.ON_HOLD -> StatusOnHold
+        TrackingStatus.DROPPED -> StatusDropped
+    }
+} else {
+    when (status) {
+        TrackingStatus.WATCHING -> StatusWatchingLight
+        TrackingStatus.PLANNING -> StatusPlanningLight
+        TrackingStatus.COMPLETED -> StatusCompletedLight
+        TrackingStatus.ON_HOLD -> StatusOnHoldLight
+        TrackingStatus.DROPPED -> StatusDroppedLight
+    }
+}
+
+/** Theme-aware status colour for use inside composables. */
+@Composable
+fun adaptiveStatusColor(status: TrackingStatus): Color =
+    statusColor(status, isDark = LocalAniSurfaces.current.isDark)
+
+@Composable
+fun StatusPill(
+    status: TrackingStatus,
+    modifier: Modifier = Modifier,
+) {
+    val color = adaptiveStatusColor(status)
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.42f), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = status.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/**
+ * Compact status badge for use on top of artwork or in dense rows. Uses a fixed dark scrim so
+ * the coloured dot and porcelain label stay legible over any poster in either theme.
+ */
+@Composable
+fun StatusBadge(
+    status: TrackingStatus,
+    modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
+) {
+    val color = adaptiveStatusColor(status)
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color(0xCC0B0C10))
+            .border(1.dp, color.copy(alpha = 0.70f), CircleShape)
+            .padding(horizontal = if (showLabel) 8.dp else 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        if (showLabel) {
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = status.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFF3EEE4),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+fun AniProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+) {
+    val target = progress.coerceIn(0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = AppMotion.standardTween(320),
+        label = "aniProgress",
+    )
+    val highlight = Color(
+        red = (color.red + (1f - color.red) * 0.30f).coerceIn(0f, 1f),
+        green = (color.green + (1f - color.green) * 0.30f).coerceIn(0f, 1f),
+        blue = (color.blue + (1f - color.blue) * 0.30f).coerceIn(0f, 1f),
+        alpha = color.alpha,
+    )
+    Box(
+        modifier = modifier
+            .height(6.dp)
+            .clip(CircleShape)
+            .background(trackColor, CircleShape),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(animated)
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(color, highlight)), CircleShape),
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Empty / error states
+// ---------------------------------------------------------------------------
+
+@Composable
+fun EmptyStateView(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        AniBasicEmblem(size = 44.dp)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(6.dp))
+            AniPrimaryButton(text = actionLabel, onClick = onAction)
+        }
+    }
+}
+
+@Composable
+fun ErrorStateView(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "!",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Text(
+            text = "Something went wrong",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        AniPrimaryButton(text = "Try again", onClick = onRetry, icon = Icons.Rounded.Refresh)
+    }
+}
+
+/** Floating tonal panel with hairline border and top sheen — the standard container on settings and detail screens. */
+@Composable
+fun AniCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.medium,
+    elevated: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .aniSurface(shape = shape, elevated = elevated)
+            .padding(contentPadding),
+        content = content,
+    )
+}

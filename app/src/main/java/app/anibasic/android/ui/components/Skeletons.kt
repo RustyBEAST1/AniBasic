@@ -1,0 +1,551 @@
+package app.anibasic.android.ui.components
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.rememberReducedMotion
+
+/**
+ * Shared shimmer clock for one skeleton screen. Skeleton containers provide the sweep through this
+ * local so every [SkeletonBone] below them follows the same phase. Each bone still reads the
+ * sweep inside its draw lambda, so a clock tick only invalidates drawing and never recomposes.
+ */
+val LocalSkeletonSweep = compositionLocalOf<State<Float>?> { null }
+
+/**
+ * Hosts a single infinite transition and shares its sweep with all [SkeletonBone]s underneath.
+ * Nested skeletons reuse the sweep they find (no second clock) and reduced-motion users start no
+ * clock at all; bones then render as flat tonal blocks.
+ */
+@Composable
+fun SkeletonShimmer(content: @Composable () -> Unit) {
+    if (LocalSkeletonSweep.current != null || rememberReducedMotion()) {
+        content()
+        return
+    }
+    val transition = rememberInfiniteTransition(label = "skeletonShimmer")
+    val sweep = transition.animateFloat(
+        initialValue = -320f,
+        targetValue = 1200f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "skeletonSweep",
+    )
+    CompositionLocalProvider(LocalSkeletonSweep provides sweep, content = content)
+}
+
+/** Fallback clock for a lone [SkeletonBone] that sits outside any [SkeletonShimmer] container. */
+@Composable
+private fun rememberStandaloneSweep(): State<Float> {
+    val transition = rememberInfiniteTransition(label = "boneShimmer")
+    return transition.animateFloat(
+        initialValue = -320f,
+        targetValue = 1200f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "boneSweep",
+    )
+}
+
+/**
+ * Quiet shimmer bone used by every skeleton on AniBasic. All bones inside a [SkeletonShimmer]
+ * container share one clock; otherwise the bone falls back to its own. Motion is disabled when the
+ * user asks for reduced motion, and the bone then renders as a flat tonal block. Colours come from
+ * the active theme so skeletons stay inside the same Ink & Ember tonal family in dark and light.
+ */
+@Composable
+fun SkeletonBone(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(12.dp),
+) {
+    val surfaces = LocalAniSurfaces.current
+    val sharedSweep = LocalSkeletonSweep.current
+    val sweepState: State<Float>? = when {
+        rememberReducedMotion() -> null
+        sharedSweep != null -> sharedSweep
+        else -> rememberStandaloneSweep()
+    }
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = if (surfaces.isDark) 0.075f else 0.05f)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .drawBehind {
+                drawRect(color = base)
+                // Draw-phase state read: each tick redraws this bone only, without recomposing it.
+                val sweep = sweepState?.value
+                if (sweep != null) {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color.Transparent, highlight, Color.Transparent),
+                            start = Offset(sweep, 0f),
+                            end = Offset(sweep + 280f, 280f),
+                        ),
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+fun PosterCardSkeleton(
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+    aspectRatio: Float = 0.67f,
+) {
+    Column(modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())) {
+        SkeletonTile(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio),
+            shape = MaterialTheme.shapes.medium,
+        )
+        Spacer(Modifier.height(9.dp))
+        SkeletonBone(modifier = Modifier.fillMaxWidth(0.82f).height(12.dp), shape = RoundedCornerShape(5.dp))
+        Spacer(Modifier.height(6.dp))
+        SkeletonBone(modifier = Modifier.fillMaxWidth(0.48f).height(10.dp), shape = RoundedCornerShape(5.dp))
+    }
+}
+
+@Composable
+fun PosterRailSkeleton(
+    cardWidth: Dp = 140.dp,
+    aspectRatio: Float = 0.67f,
+    count: Int = 4,
+) {
+    SkeletonShimmer {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            userScrollEnabled = false,
+        ) {
+            items(count) {
+                PosterCardSkeleton(width = cardWidth, aspectRatio = aspectRatio)
+            }
+        }
+    }
+}
+
+@Composable
+fun SectionHeadingSkeleton(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = 20.dp)) {
+        SkeletonBone(modifier = Modifier.width(84.dp).height(10.dp), shape = RoundedCornerShape(5.dp))
+        Spacer(Modifier.height(10.dp))
+        SkeletonBone(modifier = Modifier.width(190.dp).height(24.dp), shape = RoundedCornerShape(8.dp))
+    }
+}
+
+/** Mirrors the floating My Library header panel and poster grid while the library loads. */
+@Composable
+fun LibrarySkeleton(
+    columns: GridCells,
+    modifier: Modifier = Modifier,
+) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .padding(18.dp),
+            ) {
+                SkeletonBone(modifier = Modifier.width(110.dp).height(10.dp), shape = RoundedCornerShape(5.dp))
+                Spacer(Modifier.height(10.dp))
+                SkeletonBone(modifier = Modifier.width(210.dp).height(38.dp), shape = RoundedCornerShape(10.dp))
+                Spacer(Modifier.height(10.dp))
+                SkeletonBone(modifier = Modifier.fillMaxWidth(0.72f).height(12.dp), shape = RoundedCornerShape(5.dp))
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(3) {
+                        SkeletonBone(
+                            modifier = Modifier.weight(1f).height(54.dp),
+                            shape = MaterialTheme.shapes.small,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(64.dp), shape = MaterialTheme.shapes.medium)
+            Spacer(Modifier.height(14.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small)
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(72.dp, 96.dp, 92.dp, 84.dp).forEach { w ->
+                    SkeletonBone(modifier = Modifier.width(w).height(34.dp), shape = RoundedCornerShape(50))
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            LazyVerticalGrid(
+                columns = columns,
+                modifier = Modifier.fillMaxWidth().height(420.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                userScrollEnabled = false,
+            ) {
+                items(6) {
+                    PosterCardSkeleton(aspectRatio = 0.67f)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SkeletonBone(modifier = Modifier.width(88.dp).height(10.dp), shape = RoundedCornerShape(5.dp))
+            SkeletonBone(modifier = Modifier.width(190.dp).height(36.dp), shape = RoundedCornerShape(10.dp))
+            Spacer(Modifier.height(2.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(64.dp, 78.dp, 70.dp, 88.dp).forEach { w ->
+                    SkeletonBone(modifier = Modifier.width(w).height(32.dp), shape = RoundedCornerShape(50))
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            repeat(5) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SkeletonBone(
+                        modifier = Modifier.width(68.dp).height(100.dp),
+                        shape = MaterialTheme.shapes.small,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f).padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.68f).height(18.dp), shape = RoundedCornerShape(6.dp))
+                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.42f).height(11.dp), shape = RoundedCornerShape(5.dp))
+                        SkeletonBone(modifier = Modifier.fillMaxWidth().height(10.dp), shape = RoundedCornerShape(5.dp))
+                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.8f).height(10.dp), shape = RoundedCornerShape(5.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CalendarSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SkeletonBone(modifier = Modifier.width(96.dp).height(10.dp), shape = RoundedCornerShape(5.dp))
+            SkeletonBone(modifier = Modifier.width(200.dp).height(36.dp), shape = RoundedCornerShape(10.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth(0.8f).height(12.dp), shape = RoundedCornerShape(5.dp))
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(7) {
+                    SkeletonBone(
+                        modifier = Modifier.weight(1f).height(64.dp),
+                        shape = MaterialTheme.shapes.small,
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            repeat(3) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SkeletonBone(modifier = Modifier.width(120.dp).height(12.dp), shape = RoundedCornerShape(5.dp))
+                    repeat(3) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SkeletonBone(
+                                modifier = Modifier.width(56.dp).height(80.dp),
+                                shape = MaterialTheme.shapes.small,
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f).padding(top = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                SkeletonBone(modifier = Modifier.fillMaxWidth(0.7f).height(14.dp), shape = RoundedCornerShape(5.dp))
+                                SkeletonBone(modifier = Modifier.fillMaxWidth(0.45f).height(10.dp), shape = RoundedCornerShape(5.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DiscoverSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(26.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(500.dp),
+            ) {
+                SkeletonBone(modifier = Modifier.matchParentSize(), shape = RoundedCornerShape(0.dp))
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SkeletonBone(modifier = Modifier.width(128.dp).height(11.dp), shape = RoundedCornerShape(5.dp))
+                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.86f).height(38.dp), shape = RoundedCornerShape(10.dp))
+                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.52f).height(38.dp), shape = RoundedCornerShape(10.dp))
+                    Spacer(Modifier.height(4.dp))
+                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.64f).height(12.dp), shape = RoundedCornerShape(5.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SkeletonBone(modifier = Modifier.width(116.dp).height(48.dp), shape = MaterialTheme.shapes.small)
+                        SkeletonBone(modifier = Modifier.width(120.dp).height(48.dp), shape = MaterialTheme.shapes.small)
+                    }
+                }
+            }
+            SectionHeadingSkeleton()
+            PosterRailSkeleton(cardWidth = 208.dp, aspectRatio = 16f / 9f, count = 3)
+            SectionHeadingSkeleton()
+            PosterRailSkeleton()
+        }
+    }
+}
+
+@Composable
+fun GridSkeleton(
+    columns: GridCells,
+    modifier: Modifier = Modifier,
+    itemCount: Int = 9,
+    aspectRatio: Float = 0.67f,
+    contentPadding: PaddingValues = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 130.dp),
+) {
+    SkeletonShimmer {
+        LazyVerticalGrid(
+            columns = columns,
+            modifier = modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            userScrollEnabled = false,
+        ) {
+            items(itemCount) {
+                PosterCardSkeleton(aspectRatio = aspectRatio)
+            }
+        }
+    }
+}
+
+@Composable
+fun ListRowsSkeleton(
+    rows: Int = 5,
+    modifier: Modifier = Modifier,
+    rowHeight: Dp = 104.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            repeat(rows) {
+                Row(
+                    modifier = Modifier.padding(contentPadding),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    SkeletonTile(
+                        modifier = Modifier
+                            .width(rowHeight * 0.72f)
+                            .height(rowHeight),
+                        shape = MaterialTheme.shapes.small,
+                        markSize = 18.dp,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.72f).height(18.dp), shape = RoundedCornerShape(6.dp))
+                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.4f).height(11.dp), shape = RoundedCornerShape(5.dp))
+                        SkeletonBone(modifier = Modifier.fillMaxWidth().height(10.dp), shape = RoundedCornerShape(5.dp))
+                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.82f).height(10.dp), shape = RoundedCornerShape(5.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DetailsSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Box(contentAlignment = Alignment.BottomStart) {
+                SkeletonBone(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(520.dp),
+                    shape = RoundedCornerShape(0.dp),
+                )
+                Column(
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SkeletonBone(modifier = Modifier.width(120.dp).height(11.dp), shape = RoundedCornerShape(5.dp))
+                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.85f).height(36.dp), shape = RoundedCornerShape(10.dp))
+                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.55f).height(36.dp), shape = RoundedCornerShape(10.dp))
+                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.6f).height(12.dp), shape = RoundedCornerShape(5.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(68.dp, 56.dp, 64.dp, 84.dp).forEach { w ->
+                            SkeletonBone(modifier = Modifier.width(w).height(30.dp), shape = RoundedCornerShape(50))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SkeletonBone(modifier = Modifier.height(74.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large)
+                Spacer(Modifier.height(4.dp))
+                SkeletonBone(modifier = Modifier.width(150.dp).height(24.dp), shape = RoundedCornerShape(8.dp))
+                repeat(4) {
+                    SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(5.dp))
+                }
+                SkeletonBone(modifier = Modifier.fillMaxWidth(0.7f).height(12.dp), shape = RoundedCornerShape(5.dp))
+                Spacer(Modifier.height(4.dp))
+                SkeletonBone(modifier = Modifier.height(96.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large)
+            }
+        }
+    }
+}
+
+@Composable
+fun ActivitySkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SkeletonBone(modifier = Modifier.width(96.dp).height(10.dp), shape = RoundedCornerShape(5.dp))
+            SkeletonBone(modifier = Modifier.width(190.dp).height(36.dp), shape = RoundedCornerShape(10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(3) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SkeletonBone(modifier = Modifier.width(52.dp).height(22.dp), shape = RoundedCornerShape(6.dp))
+                            SkeletonBone(modifier = Modifier.width(60.dp).height(10.dp), shape = RoundedCornerShape(5.dp))
+                        }
+                    }
+                }
+                SkeletonBone(modifier = Modifier.fillMaxWidth().height(8.dp), shape = RoundedCornerShape(50))
+                SkeletonBone(modifier = Modifier.fillMaxWidth(0.6f).height(10.dp), shape = RoundedCornerShape(5.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                repeat(5) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        SkeletonTile(
+                            modifier = Modifier
+                                .width(62.dp)
+                                .height(86.dp),
+                            shape = MaterialTheme.shapes.small,
+                            markSize = 16.dp,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp),
+                        ) {
+                            SkeletonBone(modifier = Modifier.fillMaxWidth(0.7f).height(16.dp), shape = RoundedCornerShape(6.dp))
+                            SkeletonBone(modifier = Modifier.fillMaxWidth(0.45f).height(11.dp), shape = RoundedCornerShape(5.dp))
+                            SkeletonBone(modifier = Modifier.fillMaxWidth(0.85f).height(10.dp), shape = RoundedCornerShape(5.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SkeletonBone(modifier = Modifier.width(140.dp).height(12.dp), shape = RoundedCornerShape(5.dp))
+            SkeletonBone(modifier = Modifier.width(230.dp).height(38.dp), shape = RoundedCornerShape(10.dp))
+            Spacer(Modifier.height(6.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(120.dp), shape = MaterialTheme.shapes.large)
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(86.dp), shape = MaterialTheme.shapes.medium)
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(86.dp), shape = MaterialTheme.shapes.medium)
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(86.dp), shape = MaterialTheme.shapes.medium)
+        }
+    }
+}

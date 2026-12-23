@@ -1,0 +1,192 @@
+package app.anibasic.android.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.anibasic.android.domain.model.AppearanceSettings
+import app.anibasic.android.domain.model.AppearanceStyle
+import app.anibasic.android.domain.model.BackgroundStyle
+import app.anibasic.android.domain.model.GlassIntensity
+
+/**
+ * Tonal surface tokens for AniBasic's "Floating Cinematic Interface".
+ *
+ * Every card, panel and bar is a translucent floating layer above the blurred backdrop: a soft
+ * tonal fill, a hairline highlight border, a top sheen from [LocalAniGradients] and a gentle
+ * shadow. The Minimal style trades translucency for near-opaque flat surfaces, and Liquid Glass
+ * adds extra translucency driven by the user's glass opacity preference.
+ */
+@Immutable
+data class AniSurfaces(
+    val isDark: Boolean,
+    val card: Color,
+    val cardElevated: Color,
+    val cardBorder: Color,
+    val floatingBar: Color,
+    val floatingBorder: Color,
+    /** True only for Liquid Glass; adds the stronger glass highlight. */
+    val useGlass: Boolean,
+    val showBorder: Boolean,
+    val depthShadow: Boolean,
+    val glowAlpha: Float,
+    /** Strength of the top sheen on floating surfaces (0 = off, Minimal). */
+    val sheenAlpha: Float = 1f,
+    /** Strength of the blurred artwork backdrop (0 = off, solid/Minimal). */
+    val backdropAlpha: Float = 1f,
+)
+
+val LocalAniSurfaces = staticCompositionLocalOf {
+    AniSurfaces(
+        isDark = true,
+        card = Color(0xCC14171E),
+        cardElevated = Color(0xD91C2029),
+        cardBorder = Color(0x1AFFFFFF),
+        floatingBar = Color(0xDB0F1218),
+        floatingBorder = Color(0x2EFFFFFF),
+        useGlass = false,
+        showBorder = true,
+        depthShadow = true,
+        glowAlpha = 0.14f,
+        sheenAlpha = 1f,
+        backdropAlpha = 1f,
+    )
+}
+
+@Composable
+fun rememberAniSurfaces(
+    isDark: Boolean,
+    isAmoled: Boolean,
+    appearance: AppearanceSettings,
+): AniSurfaces {
+    val style = appearance.style
+    val glass = style == AppearanceStyle.LIQUID_GLASS && appearance.glassIntensity != GlassIntensity.SIMPLIFIED
+    val minimal = style == AppearanceStyle.MINIMAL
+    val opacity = appearance.glassOpacity.coerceIn(0.4f, 1f)
+    val tint = appearance.backgroundTintStrength.coerceIn(0f, 0.6f)
+    val glow = when (style) {
+        AppearanceStyle.MINIMAL -> 0f
+        AppearanceStyle.LIQUID_GLASS -> 0.06f + tint * 0.15f
+        AppearanceStyle.CINEMATIC -> 0.10f + tint * 0.30f
+    }
+    val sheen = when (style) {
+        AppearanceStyle.MINIMAL -> 0f
+        AppearanceStyle.LIQUID_GLASS -> 0.65f
+        AppearanceStyle.CINEMATIC -> 1f
+    }
+    val backdrop = when {
+        minimal || appearance.backgroundStyle == BackgroundStyle.SOLID -> 0f
+        appearance.backgroundStyle == BackgroundStyle.SUBTLE_TINT -> 0.55f
+        else -> 1f
+    }
+    val glassAlpha = 0.48f + 0.44f * opacity
+    val cardAlpha = when (style) {
+        AppearanceStyle.MINIMAL -> 0.95f
+        AppearanceStyle.LIQUID_GLASS -> glassAlpha
+        AppearanceStyle.CINEMATIC -> 0.84f
+    }
+    val floatingAlpha = when (style) {
+        AppearanceStyle.MINIMAL -> 0.97f
+        AppearanceStyle.LIQUID_GLASS -> 0.52f + 0.42f * opacity
+        AppearanceStyle.CINEMATIC -> 0.86f
+    }
+    val depth = !minimal && (appearance.glassDepthShadow || style == AppearanceStyle.CINEMATIC)
+    return if (isDark) {
+        val cardBase = if (isAmoled) Color(0xFF0B0C10) else Color(0xFF14171E)
+        val elevatedBase = if (isAmoled) Color(0xFF12141A) else Color(0xFF1C2029)
+        val barBase = if (isAmoled) Color(0xFF090A0D) else Color(0xFF0F1218)
+        AniSurfaces(
+            isDark = true,
+            card = cardBase.copy(alpha = cardAlpha),
+            cardElevated = elevatedBase.copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
+            cardBorder = Color(0x1AFFFFFF),
+            floatingBar = barBase.copy(alpha = floatingAlpha),
+            floatingBorder = Color(0x2EFFFFFF),
+            useGlass = glass,
+            showBorder = true,
+            depthShadow = depth,
+            glowAlpha = glow,
+            sheenAlpha = sheen,
+            backdropAlpha = backdrop,
+        )
+    } else {
+        AniSurfaces(
+            isDark = false,
+            card = Color(0xFFFFFFFF).copy(alpha = cardAlpha),
+            cardElevated = Color(0xFFFFFCF7).copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
+            cardBorder = Color(0x1714151A),
+            floatingBar = Color(0xFFFFFDF9).copy(alpha = floatingAlpha),
+            floatingBorder = Color(0x2414151A),
+            useGlass = glass,
+            showBorder = true,
+            depthShadow = depth,
+            glowAlpha = glow * 0.7f,
+            sheenAlpha = sheen * 0.8f,
+            backdropAlpha = backdrop,
+        )
+    }
+}
+
+/**
+ * Floating surface: soft shadow, translucent tonal fill, restrained top sheen and a hairline
+ * border. `elevated` raises the tonal fill slightly; `floating` uses the bar tint reserved for
+ * bars, sheets and other chrome that floats above content.
+ */
+@Composable
+fun Modifier.aniSurface(
+    shape: Shape = MaterialTheme.shapes.medium,
+    elevated: Boolean = false,
+    floating: Boolean = false,
+    border: Boolean = true,
+): Modifier {
+    val tokens = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
+    val shadowElevation: Dp = when {
+        floating -> 18.dp
+        !tokens.depthShadow -> 0.dp
+        elevated -> 8.dp
+        else -> 4.dp
+    }
+    var modifier = this
+    if (shadowElevation > 0.dp) {
+        modifier = modifier.shadow(
+            elevation = shadowElevation,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = if (tokens.isDark) 0.50f else 0.14f),
+            spotColor = Color.Black.copy(alpha = if (tokens.isDark) 0.62f else 0.18f),
+        )
+    }
+    modifier = modifier.clip(shape)
+    modifier = if (floating) {
+        modifier.background(tokens.floatingBar, shape)
+    } else {
+        modifier.background(if (elevated) tokens.cardElevated else tokens.card, shape)
+    }
+    if (tokens.sheenAlpha > 0.01f) {
+        val sheen = if (tokens.sheenAlpha >= 0.999f) {
+            gradients.panelSheen
+        } else {
+            gradients.panelSheen.map { it.copy(alpha = it.alpha * tokens.sheenAlpha) }
+        }
+        modifier = modifier.background(Brush.verticalGradient(sheen), shape)
+    }
+    if (border) {
+        modifier = modifier.border(
+            width = 1.dp,
+            color = if (floating) tokens.floatingBorder else tokens.cardBorder,
+            shape = shape,
+        )
+    }
+    return modifier
+}

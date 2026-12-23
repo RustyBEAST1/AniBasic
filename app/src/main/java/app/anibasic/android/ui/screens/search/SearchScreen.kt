@@ -1,0 +1,935 @@
+package app.anibasic.android.ui.screens.search
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.anibasic.android.domain.model.AiringStatus
+import app.anibasic.android.domain.model.Anime
+import app.anibasic.android.domain.model.AnimeFormat
+import app.anibasic.android.domain.model.AnimeSeason
+import app.anibasic.android.domain.model.Provider
+import app.anibasic.android.domain.model.SearchFilters
+import app.anibasic.android.domain.model.SearchSort
+import app.anibasic.android.domain.model.TrackingStatus
+import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniPrimaryButton
+import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.components.BetterPosterImage
+import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.ErrorStateView
+import app.anibasic.android.ui.components.SearchSkeleton
+import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.ui.components.SkeletonShimmer
+import app.anibasic.android.ui.components.StatusPill
+import app.anibasic.android.ui.components.SynopsisParser
+import app.anibasic.android.ui.components.formatRating
+import app.anibasic.android.ui.components.metaLine
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.aniSurface
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchScreen(
+    onOpenAnime: (Long) -> Unit,
+    viewModel: SearchViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val dims = LocalAppDimensions.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    var showFilterSheet by remember { mutableStateOf(false) }
+
+    AniBackground {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(top = 14.dp, bottom = dims.bottomBarClearance + 28.dp),
+        ) {
+            item(key = "header") {
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Text(
+                        text = "SEARCH",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 2.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Find your next\nstory.",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    SearchField(
+                        query = state.query,
+                        onQueryChange = { viewModel.onQueryChange(it) },
+                        onSubmit = {
+                            viewModel.submitSearch()
+                            keyboard?.hide()
+                        },
+                        onClear = { viewModel.onQueryChange("") },
+                        filterCount = state.filterCount,
+                        onOpenFilters = { showFilterSheet = true },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(Provider.entries) { provider ->
+                            AniPill(
+                                label = provider.displayName,
+                                selected = state.provider == provider,
+                                onClick = { viewModel.selectProvider(provider) },
+                            )
+                        }
+                    }
+                    if (state.filters.isActive) {
+                        Spacer(Modifier.height(10.dp))
+                        ActiveFilterSummary(
+                            filters = state.filters,
+                            onClearAll = { viewModel.clearFilters() },
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+
+            // ---- Type-ahead suggestions -------------------------------------------------
+            if (state.trimmedQuery.isNotEmpty() && state.suggestions.isNotEmpty() && !state.isLoading && !state.hasSearched) {
+                item(key = "suggestions") {
+                    ChipSection(
+                        title = "SUGGESTIONS",
+                        terms = state.suggestions,
+                        selectedTerms = emptySet(),
+                        onPick = { term ->
+                            viewModel.selectSuggestion(term)
+                            keyboard?.hide()
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+
+            // ---- Idle content: recent searches + genre ideas --------------------------------
+            if (state.trimmedQuery.isEmpty()) {
+                if (state.history.isNotEmpty()) {
+                    item(key = "history") {
+                        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "RECENT SEARCHES",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    letterSpacing = 1.6.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = { viewModel.clearHistory() },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = "Clear",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                state.history.forEach { term ->
+                                    AniPill(
+                                        label = term,
+                                        selected = false,
+                                        onClick = {
+                                            viewModel.selectHistory(term)
+                                            keyboard?.hide()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (state.genreSuggestions.isNotEmpty()) {
+                    item(key = "genre_ideas") {
+                        ChipSection(
+                            title = if (state.genres.isEmpty()) "POPULAR GENRES" else "BROWSE ${state.provider.displayName.uppercase()} BY GENRE",
+                            terms = state.genreSuggestions,
+                            selectedTerms = state.filters.genres.map { it.lowercase() }.toSet(),
+                            onPick = { genre -> viewModel.selectGenreSuggestion(genre) },
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+
+            val hasCriteria = state.trimmedQuery.isNotEmpty() || state.filters.isActive
+            when {
+                state.isLoading -> {
+                    item(key = "searching") {
+                        SearchingBlock(
+                            provider = state.provider,
+                            query = state.trimmedQuery,
+                            hasFilters = state.filters.isActive,
+                        )
+                    }
+                }
+
+                state.errorMessage != null && state.results.isEmpty() -> {
+                    item(key = "error") {
+                        ErrorStateView(
+                            message = state.errorMessage.orEmpty(),
+                            onRetry = { viewModel.submitSearch() },
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                        )
+                    }
+                }
+
+                state.trimmedQuery.length == 1 && !state.filters.isActive -> {
+                    item(key = "short") {
+                        Text(
+                            text = "Keep typing \u2014 searches begin at two characters.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        )
+                    }
+                }
+
+                state.hasSearched && state.results.isEmpty() -> {
+                    item(key = "empty") {
+                        EmptyStateView(
+                            title = when {
+                                state.trimmedQuery.isNotEmpty() -> "No matches for \u201C${state.trimmedQuery}\u201D"
+                                state.filters.genres.size == 1 -> "No ${state.filters.genres.first()} titles found"
+                                else -> "Nothing matches these filters"
+                            },
+                            message = if (state.filters.isActive) {
+                                "Try removing a filter, checking the spelling, or switching catalogs above."
+                            } else {
+                                "Check the spelling, try a shorter title, or switch catalogs above."
+                            },
+                            actionLabel = if (state.filters.isActive) "Clear filters" else null,
+                            onAction = if (state.filters.isActive) {
+                                { viewModel.clearFilters() }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        )
+                    }
+                }
+
+                state.results.isNotEmpty() -> {
+                    item(key = "results_header") {
+                        Column(modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "RESULTS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    letterSpacing = 1.6.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = "${state.results.size}${if (state.hasNextPage) "+" else ""} on ${state.provider.displayName}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = "Sorted by ${state.filters.sort.label.lowercase()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                            )
+                            if (state.provider != Provider.ANILIST && state.filters.isActive) {
+                                Text(
+                                    text = "${state.provider.displayName} applies text search only; some filters may be ignored by this catalog.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    itemsIndexed(
+                        items = state.results,
+                        key = { index, anime -> "result_${anime.id}_${anime.title}_$index" },
+                    ) { _, anime ->
+                        SearchResultRow(
+                            anime = anime,
+                            status = state.statusFor(anime),
+                            onClick = { onOpenAnime(anime.id) },
+                        )
+                    }
+
+                    item(key = "results_footer") {
+                        ResultsFooter(
+                            page = state.page,
+                            hasNextPage = state.hasNextPage,
+                            isLoadingMore = state.isLoadingMore,
+                            errorMessage = state.errorMessage,
+                            onLoadMore = { viewModel.loadNextPage() },
+                        )
+                    }
+                }
+
+                !hasCriteria && state.history.isEmpty() -> {
+                    item(key = "idle") {
+                        EmptyStateView(
+                            title = "Search every catalog",
+                            message = "Type at least two letters to look through AniList, MyAnimeList or Kitsu, or pick a genre above.",
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 30.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showFilterSheet) {
+        FilterSheet(
+            initial = state.filters,
+            genres = state.genres,
+            provider = state.provider,
+            onApply = { filters ->
+                viewModel.applyFilters(filters)
+                showFilterSheet = false
+                keyboard?.hide()
+            },
+            onReset = {
+                viewModel.clearFilters()
+                showFilterSheet = false
+            },
+            onDismiss = { showFilterSheet = false },
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Search field
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onClear: () -> Unit,
+    filterCount: Int,
+    onOpenFilters: () -> Unit,
+) {
+    val active = filterCount > 0
+    val surfaces = LocalAniSurfaces.current
+    val shape = RoundedCornerShape(AniRadius.control)
+    var focused by remember { mutableStateOf(false) }
+    val highlight = active || focused
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clip(shape)
+            .background(surfaces.card, shape)
+            .border(
+                width = if (highlight) 1.5.dp else 1.dp,
+                color = if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f) else surfaces.cardBorder,
+                shape = shape,
+            )
+            .padding(start = 16.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(21.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(
+                    text = "Search titles, genres, seasons\u2026",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused },
+            )
+        }
+        if (query.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(AniShapes.pill)
+                    .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = onClear),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Clear search",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        } else {
+            Spacer(Modifier.width(4.dp))
+        }
+        Row(
+            modifier = Modifier
+                .height(42.dp)
+                .clip(AniShapes.pill)
+                .background(
+                    if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else surfaces.cardBorder,
+                    shape = AniShapes.pill,
+                )
+                .clickable(role = Role.Button, onClickLabel = "Open filters", onClick = onOpenFilters)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.FilterList,
+                contentDescription = if (active) "Filters, $filterCount active" else "Filters",
+                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp),
+            )
+            if (active) {
+                Text(
+                    text = filterCount.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveFilterSummary(
+    filters: SearchFilters,
+    onClearAll: () -> Unit,
+) {
+    val parts = buildList {
+        filters.genres.sorted().forEach { add(it) }
+        filters.year?.let { add(it.toString()) }
+        filters.season?.takeIf { it != AnimeSeason.UNKNOWN }?.let { add(it.label) }
+        filters.format?.takeIf { it != AnimeFormat.UNKNOWN }?.let { add(it.label) }
+        filters.airingStatus?.takeIf { it != AiringStatus.UNKNOWN }?.let { add(it.label) }
+        filters.minRating?.let { add("${formatRating(it)}+ rating") }
+        filters.sort.takeIf { it != SearchSort.RELEVANCE }?.let { add(it.label) }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AniShapes.pill)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), AniShapes.pill)
+            .padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = parts.joinToString(" \u00B7 "),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = onClearAll,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = "Clear",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Suggestion chips / searching / rows
+// ---------------------------------------------------------------------------------------------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipSection(
+    title: String,
+    terms: List<String>,
+    selectedTerms: Set<String>,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(horizontal = 20.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.6.sp,
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            terms.forEach { term ->
+                AniPill(
+                    label = term,
+                    selected = term.lowercase() in selectedTerms,
+                    onClick = { onPick(term) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchingBlock(
+    provider: Provider,
+    query: String,
+    hasFilters: Boolean,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = when {
+                query.isNotEmpty() -> "Searching ${provider.displayName} for \u201C$query\u201D\u2026"
+                hasFilters -> "Applying filters on ${provider.displayName}\u2026"
+                else -> "Searching ${provider.displayName}\u2026"
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp),
+        )
+        SearchSkeleton()
+    }
+}
+
+@Composable
+private fun SearchResultRow(
+    anime: Anime,
+    status: TrackingStatus?,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(AniRadius.compact)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = true)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(72.dp)
+                .height(102.dp)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            BetterPosterImage(
+                anime = anime,
+                contentDescription = anime.preferredTitle,
+                modifier = Modifier.fillMaxSize(),
+                sizePx = 260 to 380,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 2.dp),
+        ) {
+            Text(
+                text = anime.preferredTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            val meta = anime.metaLine()
+            val rating = anime.averageRating
+            val metaLine = buildList {
+                if (meta.isNotEmpty()) add(meta)
+                if (rating != null) add("\u2605 ${formatRating(rating)}")
+            }.joinToString("  \u00B7  ")
+            if (metaLine.isNotEmpty()) {
+                Text(
+                    text = metaLine,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (status != null) {
+                Spacer(Modifier.height(6.dp))
+                // Real library tracking only: results the viewer hasn't tracked stay unbadged.
+                StatusPill(status = status)
+            }
+            if (anime.genres.isNotEmpty()) {
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = anime.genres.take(3).joinToString("  \u00B7  "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val synopsis = remember(anime.synopsis) {
+                SynopsisParser.plainText(anime.synopsis)?.takeIf { it.isNotBlank() }
+            }
+            if (synopsis != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = synopsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultsFooter(
+    page: Int,
+    hasNextPage: Boolean,
+    isLoadingMore: Boolean,
+    errorMessage: String?,
+    onLoadMore: () -> Unit,
+) {
+    // Lazy pagination: the next page is requested only when this footer scrolls into view.
+    LaunchedEffect(hasNextPage, page, errorMessage) {
+        if (hasNextPage && !isLoadingMore && errorMessage == null) {
+            onLoadMore()
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            isLoadingMore -> SkeletonShimmer {
+                SkeletonBone(modifier = Modifier.width(150.dp).height(36.dp), shape = AniShapes.pill)
+            }
+
+            hasNextPage && errorMessage != null -> AniPill(
+                label = "Retry loading more",
+                selected = false,
+                onClick = onLoadMore,
+            )
+
+            hasNextPage -> AniPill(
+                label = "Load more results",
+                selected = false,
+                onClick = onLoadMore,
+            )
+
+            else -> Text(
+                text = "That's everything we found",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Filter bottom sheet
+// ---------------------------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun FilterSheet(
+    initial: SearchFilters,
+    genres: List<String>,
+    provider: Provider,
+    onApply: (SearchFilters) -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var draft by remember { mutableStateOf(initial) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = AniShapes.sheet,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 18.dp),
+        ) {
+            Text(
+                text = "FILTERS",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                letterSpacing = 2.sp,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Refine your search",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (provider != Provider.ANILIST) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "${provider.displayName} only supports text search in this build; filters apply on AniList.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // ---- Sort ---------------------------------------------------------------
+            FilterSectionLabel("SORT BY")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchSort.entries.forEach { sort ->
+                    AniPill(
+                        label = sort.label,
+                        selected = draft.sort == sort,
+                        onClick = { draft = draft.copy(sort = sort) },
+                    )
+                }
+            }
+
+            // ---- Genres (multi-select) ----------------------------------------------
+            if (genres.isNotEmpty()) {
+                FilterSectionLabel("GENRES  \u00B7  MULTI-SELECT")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    genres.forEach { genre ->
+                        val selected = draft.genres.any { it.equals(genre, ignoreCase = true) }
+                        AniPill(
+                            label = genre,
+                            selected = selected,
+                            onClick = { draft = draft.toggleGenre(genre) },
+                        )
+                    }
+                }
+            }
+
+            // ---- Year ---------------------------------------------------------------
+            FilterSectionLabel("YEAR")
+            val years = remember { listOf(null) + SearchFilters.selectableYears.take(40) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                years.forEach { year ->
+                    AniPill(
+                        label = year?.toString() ?: "Any",
+                        selected = draft.year == year,
+                        onClick = { draft = draft.copy(year = if (draft.year == year) null else year) },
+                    )
+                }
+            }
+
+            // ---- Season -------------------------------------------------------------
+            FilterSectionLabel("SEASON")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val seasons = listOf(null) + AnimeSeason.entries.filter { it != AnimeSeason.UNKNOWN }
+                seasons.forEach { season ->
+                    AniPill(
+                        label = season?.label ?: "Any",
+                        selected = draft.season == season,
+                        onClick = { draft = draft.copy(season = if (draft.season == season) null else season) },
+                    )
+                }
+            }
+
+            // ---- Format -------------------------------------------------------------
+            FilterSectionLabel("FORMAT")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val formats = listOf(null) + AnimeFormat.entries.filter { it != AnimeFormat.UNKNOWN }
+                formats.forEach { format ->
+                    AniPill(
+                        label = format?.label ?: "Any",
+                        selected = draft.format == format,
+                        onClick = { draft = draft.copy(format = if (draft.format == format) null else format) },
+                    )
+                }
+            }
+
+            // ---- Airing status ------------------------------------------------------
+            FilterSectionLabel("AIRING STATUS")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val statuses = listOf(null) + AiringStatus.entries.filter { it != AiringStatus.UNKNOWN }
+                statuses.forEach { status ->
+                    AniPill(
+                        label = status?.label ?: "Any",
+                        selected = draft.airingStatus == status,
+                        onClick = { draft = draft.copy(airingStatus = if (draft.airingStatus == status) null else status) },
+                    )
+                }
+            }
+
+            // ---- Minimum rating -----------------------------------------------------
+            FilterSectionLabel("MINIMUM RATING")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val ratings = listOf(null) + SearchFilters.selectableRatings
+                ratings.forEach { rating ->
+                    AniPill(
+                        label = rating?.let { "${formatRating(it)}+" } ?: "Any",
+                        selected = draft.minRating == rating,
+                        onClick = { draft = draft.copy(minRating = if (draft.minRating == rating) null else rating) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AniTonalButton(
+                    text = "Reset",
+                    onClick = onReset,
+                    enabled = draft.isActive || initial.isActive,
+                )
+                AniPrimaryButton(
+                    text = if (draft.activeCount > 0) "Show results (${draft.activeCount})" else "Show results",
+                    onClick = { onApply(draft) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun FilterSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        letterSpacing = 1.4.sp,
+        modifier = Modifier.padding(top = 20.dp, bottom = 9.dp),
+    )
+}
