@@ -30,8 +30,6 @@ import app.anibasic.android.domain.repository.LibraryRepository
 import app.anibasic.android.domain.repository.applyQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,9 +43,8 @@ class LibraryRepositoryImpl @Inject constructor(
     private val favouriteDao: FavouriteDao,
     private val connectedAccountDao: ConnectedAccountDao,
     private val syncStateDao: SyncStateDao,
+    private val coordinator: LibraryMutationCoordinator,
 ) : LibraryRepository {
-
-    private val mutationMutex = Mutex()
 
     override fun observeLibrary(query: LibraryQuery): Flow<List<LibraryItem>> =
         libraryDao.observeAllWithAnime().map { list ->
@@ -95,7 +92,7 @@ class LibraryRepositoryImpl @Inject constructor(
         isFavourite: Boolean,
     ): AppResult<LibraryEntry> = appCall {
         val cached = animeRepository.cacheAnime(anime)
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 val existing = libraryDao.getByAnimeId(cached.id)?.toDomain()
                 if (existing != null) {
@@ -144,7 +141,7 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun removeAnime(animeId: Long): AppResult<Unit> = appCall {
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 val connected = connectedDirtySet()
                 val baselines = connected.filter { provider ->
@@ -200,7 +197,7 @@ class LibraryRepositoryImpl @Inject constructor(
         }
 
     override suspend fun setProgress(animeId: Long, episode: Int, autoComplete: Boolean): AppResult<LibraryEntry> = appCall {
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 applyProgressLocked(animeId, episode, autoComplete)
             }
@@ -208,7 +205,7 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun incrementEpisode(animeId: Long): AppResult<LibraryEntry> = appCall {
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 val current = libraryDao.getByAnimeId(animeId)?.currentEpisode ?: 0
                 applyProgressLocked(animeId, current + 1, autoComplete = true)
@@ -217,7 +214,7 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun decrementEpisode(animeId: Long): AppResult<LibraryEntry> = appCall {
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 val current = libraryDao.getByAnimeId(animeId)?.currentEpisode ?: 0
                 applyProgressLocked(animeId, (current - 1).coerceAtLeast(0), autoComplete = true)
@@ -276,7 +273,7 @@ class LibraryRepositoryImpl @Inject constructor(
         }
 
     override suspend fun toggleFavourite(animeId: Long): AppResult<LibraryEntry> = appCall {
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 val existing = libraryDao.getByAnimeId(animeId)?.toDomain()
                     ?: throw ProviderException(AppError.NotFound(detail = "Library entry for anime $animeId not found"))
@@ -308,14 +305,14 @@ class LibraryRepositoryImpl @Inject constructor(
         animeId: Long,
         transform: suspend (LibraryEntry) -> LibraryEntry,
     ): AppResult<LibraryEntry> = appCall {
-        mutationMutex.withLock {
+        coordinator.withLock {
             database.withTransaction {
                 mutateEntryLocked(animeId, transform)
             }
         }
     }
 
-    /** Caller must hold [mutationMutex] and be inside a database transaction. */
+    /** Caller must hold [coordinator] and be inside a database transaction. */
     private suspend fun mutateEntryLocked(
         animeId: Long,
         transform: suspend (LibraryEntry) -> LibraryEntry,

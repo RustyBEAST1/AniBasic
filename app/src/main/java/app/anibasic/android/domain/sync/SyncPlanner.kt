@@ -118,7 +118,13 @@ class SyncPlanner {
 
         if (dirty) {
             when {
-                localFingerprint == remoteFingerprint -> actions += SyncAction.ClearDirty(provider, local.anime.id, newBaseline)
+                localFingerprint == remoteFingerprint -> actions += SyncAction.ClearDirty(
+                    provider = provider,
+                    animeId = local.anime.id,
+                    baseline = newBaseline,
+                    expectedState = TrackSnapshots.from(local.entry),
+                    expectedUpdatedAt = local.entry.updatedAt,
+                )
                 !remoteChanged -> actions += SyncAction.PushLocal(
                     provider, local.anime.id, local.anime.preferredTitle, remote.remoteAnimeId, remoteEntryId, localState, remoteExists = true,
                 )
@@ -140,7 +146,13 @@ class SyncPlanner {
 
         when {
             baseline == null && localFingerprint == remoteFingerprint ->
-                actions += SyncAction.ClearDirty(provider, local.anime.id, newBaseline)
+                actions += SyncAction.ClearDirty(
+                    provider = provider,
+                    animeId = local.anime.id,
+                    baseline = newBaseline,
+                    expectedState = TrackSnapshots.from(local.entry),
+                    expectedUpdatedAt = local.entry.updatedAt,
+                )
             baseline == null -> resolveAndAct(
                 input = input,
                 local = local,
@@ -153,7 +165,14 @@ class SyncPlanner {
                 reason = SyncConflictReason.BOTH_CHANGED,
                 actions = actions,
             )
-            remoteChanged -> actions += SyncAction.PullRemote(provider, local.anime.id, remote.copy(remoteEntryId = remoteEntryId), newBaseline)
+            remoteChanged -> actions += SyncAction.PullRemote(
+                provider = provider,
+                animeId = local.anime.id,
+                remote = remote.copy(remoteEntryId = remoteEntryId),
+                baseline = newBaseline,
+                expectedState = TrackSnapshots.from(local.entry),
+                expectedUpdatedAt = local.entry.updatedAt,
+            )
             else -> actions += SyncAction.NoOp(provider, local.anime.id, baseline)
         }
     }
@@ -230,7 +249,11 @@ class SyncPlanner {
                 }
             }
             ConflictResolution.USE_REMOTE -> actions += SyncAction.DeleteLocal(
-                provider, local.anime.id, input.connectedProviders - provider,
+                provider = provider,
+                animeId = local.anime.id,
+                otherConnectedProviders = input.connectedProviders - provider,
+                expectedState = TrackSnapshots.from(local.entry),
+                expectedUpdatedAt = local.entry.updatedAt,
             )
             null -> actions += SyncAction.Conflict(
                 provider = provider,
@@ -293,7 +316,12 @@ class SyncPlanner {
                 }
             }
             ConflictResolution.USE_REMOTE -> actions += SyncAction.PullRemote(
-                provider, local.anime.id, remote.copy(remoteEntryId = remoteEntryId), newBaseline,
+                provider = provider,
+                animeId = local.anime.id,
+                remote = remote.copy(remoteEntryId = remoteEntryId),
+                baseline = newBaseline,
+                expectedState = TrackSnapshots.from(local.entry),
+                expectedUpdatedAt = local.entry.updatedAt,
             )
             null -> actions += SyncAction.Conflict(
                 provider = provider,
