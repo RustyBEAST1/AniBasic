@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
@@ -338,15 +339,26 @@ fun AniPoster(
                 contentDescription = anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Soft bottom shade so overlays stay legible on bright posters.
+            // Soft top and bottom shades keep badges and rank numerals legible on bright posters.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(76.dp)
+                    .height(40.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.34f), Color.Transparent),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)),
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.74f)),
                         ),
                     ),
             )
@@ -422,7 +434,7 @@ fun AniPoster(
             )
         }
         if (showTitle) {
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = anime.preferredTitle,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -432,7 +444,7 @@ fun AniPoster(
             )
             val meta = anime.metaLine()
             if (meta.isNotEmpty()) {
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.bodySmall,
@@ -494,66 +506,83 @@ fun SectionHeading(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontal),
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 if (!eyebrow.isNullOrBlank()) {
-                    Text(
-                        text = eyebrow.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.6.sp,
-                    )
-                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(2.dp)
+                                .clip(CircleShape)
+                                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = eyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.6.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
                 }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.width(10.dp))
                 val interactionSource = remember { MutableInteractionSource() }
-                Box(
+                val surfaces = LocalAniSurfaces.current
+                Row(
                     modifier = Modifier
                         .pressScale(interactionSource, 0.95f)
                         .clip(AniShapes.pill)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AniShapes.pill)
+                        .background(surfaces.card)
+                        .border(1.dp, surfaces.cardBorder, AniShapes.pill)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
                             onClick = onAction,
                         )
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
+                        .padding(start = 13.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
                         text = actionLabel,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp),
                     )
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .padding(horizontal = horizontal)
-                .width(34.dp)
-                .height(3.dp)
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
-        )
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -880,16 +909,26 @@ fun EmptyStateView(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    val gradients = LocalAniGradients.current
     Column(
         modifier = modifier
             .fillMaxWidth()
             .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = 24.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        AniBasicEmblem(size = 44.dp)
-        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(gradients.featured), CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            AniBasicEmblem(size = 40.dp)
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -903,7 +942,7 @@ fun EmptyStateView(
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             AniPrimaryButton(text = actionLabel, onClick = onAction)
         }
     }
@@ -937,7 +976,7 @@ fun ErrorStateView(
             )
         }
         Text(
-            text = "Something went wrong",
+            text = "We couldn't load this",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -948,7 +987,7 @@ fun ErrorStateView(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         AniPrimaryButton(text = "Try again", onClick = onRetry, icon = Icons.Rounded.Refresh)
     }
 }
