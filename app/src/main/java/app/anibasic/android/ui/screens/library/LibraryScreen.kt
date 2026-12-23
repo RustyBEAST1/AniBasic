@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,11 +31,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
@@ -51,35 +53,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.TrackingStatus
+import app.anibasic.android.ui.components.AniActionRow
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniProgressBar
+import app.anibasic.android.ui.components.AniScreenHeader
+import app.anibasic.android.ui.components.AniStatTile
 import app.anibasic.android.ui.components.BetterPosterImage
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.StatusPill
+import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.gridCellsFor
 import app.anibasic.android.ui.components.metaLine
-import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
@@ -122,134 +124,59 @@ fun LibraryScreen(
             contentPadding = PaddingValues(
                 start = spacing.screenHorizontal,
                 end = spacing.screenHorizontal,
-                top = 12.dp,
+                top = 4.dp,
                 bottom = dims.bottomBarClearance + 28.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(spacing.cardGap),
-            verticalArrangement = Arrangement.spacedBy(if (state.isGridView) spacing.sectionGap else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (state.isGridView) spacing.cardGap else 12.dp),
         ) {
             item(key = "lib_header", span = { GridItemSpan(maxLineSpan) }) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(18.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "YOUR COLLECTION",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                letterSpacing = 1.8.sp,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "My Library",
-                                style = MaterialTheme.typography.displayMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = if (counts != null && counts.total > 0) {
-                                    "${counts.total} titles tracked  ·  ${counts.watching} watching  ·  ${counts.completed} completed"
-                                } else {
-                                    "Nothing tracked yet — start building your shelves"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
+                AniScreenHeader(
+                    title = "My Library",
+                    eyebrow = "Your collection",
+                    subtitle = if (counts != null && counts.total > 0) {
+                        "${counts.total} titles tracked  ·  ${counts.watching} watching  ·  ${counts.completed} completed"
+                    } else {
+                        "Nothing tracked yet — start building your shelves"
+                    },
+                    statusBarsPadding = false,
+                    applyHorizontalPadding = false,
+                    trailing = {
                         AniIconButton(
                             icon = if (state.isGridView) Icons.Rounded.ViewList else Icons.Rounded.GridView,
                             contentDescription = if (state.isGridView) "Switch to list view" else "Switch to grid view",
                             onClick = { viewModel.toggleViewMode() },
                         )
-                    }
-                    if (counts != null && counts.total > 0) {
-                        Spacer(Modifier.height(16.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            LibraryStatChip(
-                                label = "Watching",
-                                value = counts.watching,
-                                color = adaptiveStatusColor(TrackingStatus.WATCHING),
-                                modifier = Modifier.weight(1f),
-                            )
-                            LibraryStatChip(
-                                label = "Completed",
-                                value = counts.completed,
-                                color = adaptiveStatusColor(TrackingStatus.COMPLETED),
-                                modifier = Modifier.weight(1f),
-                            )
-                            LibraryStatChip(
-                                label = "Planned",
-                                value = counts.planning,
-                                color = adaptiveStatusColor(TrackingStatus.PLANNING),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
+                    },
+                )
             }
 
-            item(key = "lib_collections", span = { GridItemSpan(maxLineSpan) }) {
-                val gradients = LocalAniGradients.current
-                val shortcutShape = RoundedCornerShape(AniRadius.control)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aniSurface(shape = MaterialTheme.shapes.medium, elevated = true)
-                        .clickable(role = Role.Button, onClick = onOpenCollections)
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(shortcutShape)
-                            .background(Brush.linearGradient(gradients.featured), shortcutShape)
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), shortcutShape),
-                        contentAlignment = Alignment.Center,
+            if (counts != null && counts.total > 0) {
+                item(key = "lib_stats", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bookmarks,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
+                        AniStatTile(
+                            value = counts.watching.toString(),
+                            label = "Watching",
+                            icon = Icons.Rounded.PlayArrow,
+                            accent = adaptiveStatusColor(TrackingStatus.WATCHING),
+                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Collections",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        AniStatTile(
+                            value = counts.completed.toString(),
+                            label = "Completed",
+                            icon = Icons.Rounded.Check,
+                            accent = adaptiveStatusColor(TrackingStatus.COMPLETED),
+                            modifier = Modifier.weight(1f),
                         )
-                        Text(
-                            text = "Group titles into your own curated shelves",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(AniShapes.pill)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                        AniStatTile(
+                            value = counts.planning.toString(),
+                            label = "Planned",
+                            icon = Icons.Rounded.Schedule,
+                            accent = adaptiveStatusColor(TrackingStatus.PLANNING),
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -313,6 +240,15 @@ fun LibraryScreen(
                 }
             }
 
+            item(key = "lib_collections", span = { GridItemSpan(maxLineSpan) }) {
+                AniActionRow(
+                    title = "Collections",
+                    subtitle = "Group titles into your own curated shelves",
+                    icon = Icons.Rounded.Bookmarks,
+                    onClick = onOpenCollections,
+                )
+            }
+
             if (state.items.isEmpty()) {
                 item(key = "lib_empty", span = { GridItemSpan(maxLineSpan) }) {
                     Column(modifier = Modifier.padding(top = 18.dp)) {
@@ -370,7 +306,7 @@ fun LibraryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp),
+                            .padding(top = 8.dp),
                     )
                 }
             }
@@ -587,19 +523,26 @@ private fun LibraryListRow(
 ) {
     val entry = item.entry
     val total = entry.totalEpisodes ?: item.anime.episodeCount
-    val posterShape = RoundedCornerShape(AniRadius.compact)
+    val posterShape = RoundedCornerShape(AniRadius.control)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, 0.985f)
             .aniSurface(shape = MaterialTheme.shapes.medium, elevated = true)
-            .clickable(onClick = onOpen)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onOpen,
+            )
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
             modifier = Modifier
-                .width(70.dp)
-                .height(102.dp)
+                .width(74.dp)
+                .height(108.dp)
                 .clip(posterShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
@@ -609,12 +552,29 @@ private fun LibraryListRow(
                 modifier = Modifier.fillMaxSize(),
                 sizePx = 240 to 360,
             )
+            if (entry.isFavourite) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                        .padding(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = "Favourite",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(
                     text = item.anime.preferredTitle,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -635,14 +595,6 @@ private fun LibraryListRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatusPill(status = entry.status)
-                if (entry.isFavourite) {
-                    Icon(
-                        imageVector = Icons.Rounded.Favorite,
-                        contentDescription = "Favourite",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -683,7 +635,7 @@ private fun PlusOneButton(
     onClick: () -> Unit,
     compact: Boolean,
 ) {
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .pressScale(interactionSource, 0.94f)
@@ -715,48 +667,6 @@ private fun PlusOneButton(
             style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-/** Compact translucent stat tile shown inside the My Library header panel. */
-@Composable
-private fun LibraryStatChip(
-    label: String,
-    value: Int,
-    color: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(AniRadius.control)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(color),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
-        Spacer(Modifier.height(1.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

@@ -55,14 +55,16 @@ fun AniScreenHeader(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     statusBarsPadding: Boolean = true,
+    applyHorizontalPadding: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val spacing = LocalAppSpacing.current
+    val horizontal = if (applyHorizontalPadding) spacing.screenHorizontal else 0.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
             .then(if (statusBarsPadding) Modifier.statusBarsPadding() else Modifier)
-            .padding(start = spacing.screenHorizontal, end = spacing.screenHorizontal, top = 10.dp, bottom = 8.dp),
+            .padding(start = horizontal, end = horizontal, top = 10.dp, bottom = 8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

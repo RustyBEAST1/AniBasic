@@ -127,6 +127,8 @@ import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.OverlayOnArt
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
@@ -688,10 +690,12 @@ private fun statusHint(status: TrackingStatus): String = when (status) {
 @Composable
 private fun DetailsHero(anime: Anime) {
     val bg = MaterialTheme.colorScheme.background
+    val dims = LocalAppDimensions.current
+    val heroHeight = (dims.heroHeight + 132.dp).coerceAtMost(440.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(560.dp),
+            .height(heroHeight),
     ) {
         BetterPosterImage(
             anime = anime,
@@ -763,7 +767,7 @@ private fun DetailsHero(anime: Anime) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                anime.averageRating?.let { FactChip("★ ${formatRating(it)}") }
+                anime.averageRating?.let { FactChip("★ ${formatRating(it)}", accent = true) }
                 if (anime.format.label != "Unknown") FactChip(anime.format.label)
                 anime.releaseYear?.let { FactChip(it.toString()) }
                 anime.episodeCount?.let { FactChip("$it episodes") }
@@ -774,18 +778,24 @@ private fun DetailsHero(anime: Anime) {
 }
 
 @Composable
-private fun FactChip(text: String) {
+private fun FactChip(text: String, accent: Boolean = false) {
+    val primary = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+            .background(if (accent) primary.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.45f))
+            .border(
+                width = 1.dp,
+                color = if (accent) primary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f),
+                shape = CircleShape,
+            )
             .padding(horizontal = 11.dp, vertical = 6.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = OverlayOnArt,
+            color = if (accent) primary else OverlayOnArt,
+            fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
 }
@@ -849,65 +859,78 @@ private fun ControlDeck(
         }
 
         Spacer(Modifier.height(20.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        val insetShape = RoundedCornerShape(AniRadius.control)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(insetShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f), insetShape)
+                .border(1.dp, LocalAniSurfaces.current.cardBorder, insetShape)
+                .padding(horizontal = 8.dp, vertical = 14.dp),
         ) {
-            AniIconButton(
-                icon = Icons.Rounded.Remove,
-                contentDescription = "Decrease episode count",
-                onClick = { if (canDecrease) onDecrement() },
-                tint = if (canDecrease) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                size = 46.dp,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    EpisodeNumberField(
-                        current = entry.currentEpisode,
-                        total = totalEpisodes,
-                        onCommit = onSetEpisode,
-                    )
-                    Spacer(Modifier.width(4.dp))
+                AniIconButton(
+                    icon = Icons.Rounded.Remove,
+                    contentDescription = "Decrease episode count",
+                    onClick = { if (canDecrease) onDecrement() },
+                    tint = if (canDecrease) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    size = 46.dp,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        EpisodeNumberField(
+                            current = entry.currentEpisode,
+                            total = totalEpisodes,
+                            onCommit = onSetEpisode,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "/ ${totalEpisodes?.toString() ?: "?"}",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 5.dp),
+                        )
+                    }
                     Text(
-                        text = "/ ${totalEpisodes?.toString() ?: "?"}",
-                        style = MaterialTheme.typography.headlineSmall,
+                        text = "EPISODES WATCHED  ·  TAP THE NUMBER TO EDIT",
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 5.dp),
+                        letterSpacing = 1.2.sp,
+                        textAlign = TextAlign.Center,
                     )
                 }
-                Text(
-                    text = "EPISODES WATCHED  ·  TAP THE NUMBER TO EDIT",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.2.sp,
-                    textAlign = TextAlign.Center,
+                AniIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = "Log next episode",
+                    onClick = onIncrement,
+                    filled = true,
+                    size = 50.dp,
                 )
             }
-            AniIconButton(
-                icon = Icons.Rounded.Add,
-                contentDescription = "Log next episode",
-                onClick = onIncrement,
-                filled = true,
-                size = 50.dp,
-            )
-        }
 
-        Spacer(Modifier.height(14.dp))
-        AniProgressBar(
-            progress = entry.progressFraction ?: 0f,
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (entry.progressFraction == null) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "Episode total unknown — progress is tracked by count.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Spacer(Modifier.height(14.dp))
+            AniProgressBar(
+                progress = entry.progressFraction ?: 0f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                color = MaterialTheme.colorScheme.primary,
             )
+            if (entry.progressFraction == null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Episode total unknown — progress is tracked by count.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))

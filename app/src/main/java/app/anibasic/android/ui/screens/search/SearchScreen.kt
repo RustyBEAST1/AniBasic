@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,9 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,12 +73,15 @@ import app.anibasic.android.domain.model.SearchFilters
 import app.anibasic.android.domain.model.SearchSort
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
 import app.anibasic.android.ui.components.BetterPosterImage
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.ErrorStateView
+import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.SearchSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
@@ -86,9 +91,11 @@ import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.metaLine
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.pressScale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,23 +113,16 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 14.dp, bottom = dims.bottomBarClearance + 28.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "header") {
-                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                    Text(
-                        text = "SEARCH",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 2.sp,
+                Column {
+                    AniScreenHeader(
+                        title = "Find your next story.",
+                        eyebrow = "Search",
+                        subtitle = "One search across AniList, MyAnimeList & Kitsu.",
+                        statusBarsPadding = false,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Find your next\nstory.",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Spacer(Modifier.height(16.dp))
                     SearchField(
                         query = state.query,
                         onQueryChange = { viewModel.onQueryChange(it) },
@@ -133,9 +133,18 @@ fun SearchScreen(
                         onClear = { viewModel.onQueryChange("") },
                         filterCount = state.filterCount,
                         onOpenFilters = { showFilterSheet = true },
+                        modifier = Modifier.padding(horizontal = 20.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SearchSectionLabel(
+                        text = "Catalog",
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         items(Provider.entries) { provider ->
                             AniPill(
                                 label = provider.displayName,
@@ -149,6 +158,7 @@ fun SearchScreen(
                         ActiveFilterSummary(
                             filters = state.filters,
                             onClearAll = { viewModel.clearFilters() },
+                            modifier = Modifier.padding(horizontal = 20.dp),
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -159,7 +169,7 @@ fun SearchScreen(
             if (state.trimmedQuery.isNotEmpty() && state.suggestions.isNotEmpty() && !state.isLoading && !state.hasSearched) {
                 item(key = "suggestions") {
                     ChipSection(
-                        title = "SUGGESTIONS",
+                        title = "Suggestions",
                         terms = state.suggestions,
                         selectedTerms = emptySet(),
                         onPick = { term ->
@@ -175,30 +185,27 @@ fun SearchScreen(
             if (state.trimmedQuery.isEmpty()) {
                 if (state.history.isNotEmpty()) {
                     item(key = "history") {
-                        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "RECENT SEARCHES",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    letterSpacing = 1.6.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(
-                                    onClick = { viewModel.clearHistory() },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                ) {
-                                    Text(
-                                        text = "Clear",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                        ) {
+                            SearchSectionLabel(
+                                text = "Recent searches",
+                                trailing = {
+                                    TextButton(
+                                        onClick = { viewModel.clearHistory() },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = "Clear",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                },
+                            )
+                            Spacer(Modifier.height(6.dp))
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -221,7 +228,7 @@ fun SearchScreen(
                 if (state.genreSuggestions.isNotEmpty()) {
                     item(key = "genre_ideas") {
                         ChipSection(
-                            title = if (state.genres.isEmpty()) "POPULAR GENRES" else "BROWSE ${state.provider.displayName.uppercase()} BY GENRE",
+                            title = if (state.genres.isEmpty()) "Popular genres" else "Browse ${state.provider.displayName} by genre",
                             terms = state.genreSuggestions,
                             selectedTerms = state.filters.genres.map { it.lowercase() }.toSet(),
                             onPick = { genre -> viewModel.selectGenreSuggestion(genre) },
@@ -290,38 +297,33 @@ fun SearchScreen(
 
                 state.results.isNotEmpty() -> {
                     item(key = "results_header") {
-                        Column(modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)) {
+                        Column(modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 20.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = "RESULTS",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    letterSpacing = 1.6.sp,
+                                SearchSectionLabel(
+                                    text = "Results",
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = "${state.results.size}${if (state.hasNextPage) "+" else ""} on ${state.provider.displayName}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                AniMetaChip(
+                                    label = "${state.results.size}${if (state.hasNextPage) "+" else ""} on ${state.provider.displayName}",
                                 )
                             }
                             Text(
                                 text = "Sorted by ${state.filters.sort.label.lowercase()}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
                             )
                             if (state.provider != Provider.ANILIST && state.filters.isActive) {
                                 Text(
                                     text = "${state.provider.displayName} applies text search only; some filters may be ignored by this catalog.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp),
                                 )
                             }
                         }
@@ -382,6 +384,42 @@ fun SearchScreen(
 }
 
 // ---------------------------------------------------------------------------------------------
+// Section label
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun SearchSectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val gradients = LocalAniGradients.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(18.dp)
+                .height(2.dp)
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 1.6.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        trailing?.invoke()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Search field
 // ---------------------------------------------------------------------------------------------
 
@@ -393,6 +431,7 @@ private fun SearchField(
     onClear: () -> Unit,
     filterCount: Int,
     onOpenFilters: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val active = filterCount > 0
     val surfaces = LocalAniSurfaces.current
@@ -400,7 +439,7 @@ private fun SearchField(
     var focused by remember { mutableStateOf(false) }
     val highlight = active || focused
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(54.dp)
             .clip(shape)
@@ -504,6 +543,7 @@ private fun SearchField(
 private fun ActiveFilterSummary(
     filters: SearchFilters,
     onClearAll: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val parts = buildList {
         filters.genres.sorted().forEach { add(it) }
@@ -515,14 +555,21 @@ private fun ActiveFilterSummary(
         filters.sort.takeIf { it != SearchSort.RELEVANCE }?.let { add(it.label) }
     }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(AniShapes.pill)
+            .clip(RoundedCornerShape(AniRadius.control))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), AniShapes.pill)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(AniRadius.control))
             .padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            imageVector = Icons.Rounded.FilterList,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = parts.joinToString(" \u00B7 "),
             style = MaterialTheme.typography.labelSmall,
@@ -558,13 +605,8 @@ private fun ChipSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.padding(horizontal = 20.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.6.sp,
-            modifier = Modifier.padding(bottom = 10.dp),
-        )
+        SearchSectionLabel(text = title)
+        Spacer(Modifier.height(10.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -587,6 +629,10 @@ private fun SearchingBlock(
     hasFilters: Boolean,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        SearchSectionLabel(
+            text = "Searching",
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        )
         Text(
             text = when {
                 query.isNotEmpty() -> "Searching ${provider.displayName} for \u201C$query\u201D\u2026"
@@ -595,7 +641,7 @@ private fun SearchingBlock(
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
         )
         SearchSkeleton()
     }
@@ -607,20 +653,27 @@ private fun SearchResultRow(
     status: TrackingStatus?,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(AniRadius.compact)
+    val shape = RoundedCornerShape(AniRadius.control)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 6.dp)
+            .pressScale(interactionSource, 0.985f)
             .aniSurface(shape = MaterialTheme.shapes.medium, elevated = true)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
             modifier = Modifier
-                .width(72.dp)
-                .height(102.dp)
+                .width(78.dp)
+                .height(116.dp)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
@@ -630,6 +683,14 @@ private fun SearchResultRow(
                 modifier = Modifier.fillMaxSize(),
                 sizePx = 260 to 380,
             )
+            anime.averageRating?.let { rating ->
+                RatingBadge(
+                    rating = rating,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp),
+                )
+            }
         }
         Column(
             modifier = Modifier
@@ -645,16 +706,13 @@ private fun SearchResultRow(
             )
             Spacer(Modifier.height(4.dp))
             val meta = anime.metaLine()
-            val rating = anime.averageRating
-            val metaLine = buildList {
-                if (meta.isNotEmpty()) add(meta)
-                if (rating != null) add("\u2605 ${formatRating(rating)}")
-            }.joinToString("  \u00B7  ")
-            if (metaLine.isNotEmpty()) {
+            if (meta.isNotEmpty()) {
                 Text(
-                    text = metaLine,
+                    text = meta,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (status != null) {
@@ -767,18 +825,19 @@ private fun FilterSheet(
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 18.dp),
         ) {
-            Text(
-                text = "FILTERS",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 2.sp,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Refine your search",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            SearchSectionLabel(text = "Filters")
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Refine your search",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                if (draft.activeCount > 0) {
+                    AniMetaChip(label = "${draft.activeCount} active")
+                }
+            }
             if (provider != Provider.ANILIST) {
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -928,7 +987,7 @@ private fun FilterSectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.primary,
         letterSpacing = 1.4.sp,
         modifier = Modifier.padding(top = 20.dp, bottom = 9.dp),
     )
