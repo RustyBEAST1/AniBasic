@@ -6,11 +6,11 @@
 
 AniBasic is a native Android anime discovery and tracking app built with Kotlin, Jetpack Compose and Material 3, wrapped in its own artwork-first design language ("Ink & Ember"). It brings **AniList**, **MyAnimeList** and **Kitsu** together behind one domain model and an offline-first Room database, and uses **BetterPoster** as the preferred poster source with invisible fallbacks.
 
-> Version 1.4.0 - **Floating Cinematic Interface** redesign. Every screen, dialog, sheet, loading state and the bottom navigation now share one premium cinematic system: floating translucent panels over a soft pre-blurred artwork backdrop, one shape scale (panels 24dp, cards 20dp, controls 16dp, sheets 28dp top corners, pills and a fully rounded floating navigation bar), one ember-derived gradient family, **Poppins** headings with **Roboto** body text, and layout-matched poster skeletons instead of spinners on every screen. All features, Room v5, providers and stored data are unchanged. Earlier: 1.3.0 added the cinematic launch, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications and Profile customisation; 1.2.1 added credit profiles; 1.2.0 added the details overhaul, trailer switch, status badges and search revamp; 1.1.0 rebuilt the UI. See [docs/DEV_LOG.md](docs/DEV_LOG.md).
+> Version 1.4.0 - **Floating Cinematic Interface** redesign. Every screen, dialog, sheet, loading state and the bottom navigation now share one premium cinematic system: floating translucent panels over a soft pre-blurred artwork backdrop, one shape scale (panels 24dp, cards 20dp, controls 16dp, sheets 28dp top corners, pills and a fully rounded floating navigation bar), one ember-derived gradient family, **Poppins** headings with **Roboto** body text, and layout-matched poster skeletons instead of spinners on every screen. All features, Room v5, providers and stored data are unchanged. Earlier: 1.3.0 added the cinematic launch, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications and Profile customisation; 1.2.1 added credit profiles; 1.2.0 added the details overhaul, trailer switch, status badges and search revamp; 1.1.0 rebuilt the UI.
 
 ![Discover, My Library and Details in the Floating Cinematic Interface](docs/images/showcase.png)
 
-> Both images are **design renders** built from the app's real theme tokens and bundled fonts (sources in [`docs/images/src`](docs/images/src)), not device screenshots - no emulator or device was available in the build environment.
+> Both images are **design renders** built from the app's real theme tokens and bundled fonts, not device screenshots - no emulator or device was available in the build environment.
 
 ## Design language — Floating Cinematic (Ink & Ember)
 - **Deep ink canvases** (`#08090C` / `#101217`) with warm porcelain text (`#F3EEE4`) and an ember accent (`#F0A94B`). A warm-paper light mode mirrors it.
@@ -47,14 +47,7 @@ AniBasic is a native Android anime discovery and tracking app built with Kotlin,
 `assembleDebug` automatically runs `exportVersionedDebugApk`, which copies the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refuses to overwrite an existing file (see `AGENTS.md`). Current release: `releases/v1.4.0/AniBasic-1.4.0-debug.apk`.
 
 ## Credentials
-No API secrets are bundled or hardcoded. AniList, MyAnimeList and Kitsu all work unauthenticated for catalogue browsing and search. To enable sign-in and sync, copy `secrets.properties.example` to `secrets.properties` (gitignored) or set environment variables — see [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) and [docs/API_INTEGRATION.md](docs/API_INTEGRATION.md).
+No API secrets are bundled or hardcoded. AniList, MyAnimeList and Kitsu all work unauthenticated for catalogue browsing and search. To enable sign-in and sync, copy `secrets.properties.example` to `secrets.properties` (gitignored) or set environment variables prefixed with `ANIBASIC_`.
 
 - AniList redirect URI default: `anibasic://anilist-callback`
 - MyAnimeList redirect URI default: `anibasic://mal-callback`
-
-## Documentation
-- [DEV_LOG.md](docs/DEV_LOG.md) — what changed in 1.4.0, 1.3.0, 1.2.1, 1.2.0 and 1.1.0, problems found/fixed, and what is still untested
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [DATABASE.md](docs/DATABASE.md) · [API_INTEGRATION.md](docs/API_INTEGRATION.md)
-- [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [UI_COMPONENTS.md](docs/UI_COMPONENTS.md) · [APPEARANCE_CUSTOMIZATION.md](docs/APPEARANCE_CUSTOMIZATION.md)
-- [ARTWORK_INTEGRATION.md](docs/ARTWORK_INTEGRATION.md) · [AUTHENTICATION.md](docs/AUTHENTICATION.md) · [LOADING_AND_CACHING.md](docs/LOADING_AND_CACHING.md) · [PERFORMANCE.md](docs/PERFORMANCE.md)
-- [TESTING.md](docs/TESTING.md) · [PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
