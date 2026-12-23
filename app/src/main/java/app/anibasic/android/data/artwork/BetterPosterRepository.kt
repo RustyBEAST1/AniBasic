@@ -1,8 +1,10 @@
 package app.anibasic.android.data.artwork
 
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.local.dao.AnimeDao
 import app.anibasic.android.data.local.mapper.toDomain
 import app.anibasic.android.domain.model.Anime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -27,7 +29,7 @@ class BetterPosterRepository @Inject constructor(
                 return cached.copy(primaryUrl = activePrimary)
             }
             inFlight[anime.id]?.let { pending ->
-                return runCatching { pending.await() }.getOrDefault(PosterResolution(anime.id))
+                return runSuspendCatching { pending.await() }.getOrDefault(PosterResolution(anime.id))
             }
         }
 
@@ -38,13 +40,17 @@ class BetterPosterRepository @Inject constructor(
         val deferred = CompletableDeferred<PosterResolution>()
         val existing = inFlight.putIfAbsent(anime.id, deferred)
         if (existing != null) {
-            return runCatching { existing.await() }.getOrDefault(PosterResolution(anime.id))
+            return runSuspendCatching { existing.await() }.getOrDefault(PosterResolution(anime.id))
         }
 
         return try {
             val result = posterResolver.resolve(anime, forceRefresh)
             deferred.complete(result)
             result
+        } catch (cancellation: CancellationException) {
+            // Unblock any waiters, then propagate cancellation.
+            deferred.complete(PosterResolution(anime.id))
+            throw cancellation
         } catch (t: Throwable) {
             val empty = PosterResolution(anime.id)
             deferred.complete(empty)

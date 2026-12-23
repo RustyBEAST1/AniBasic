@@ -5,6 +5,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
 import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.notifications.NotificationScheduler
@@ -37,7 +38,7 @@ class AniBasicApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         appScope.launch {
             preferencesRepository.loadExtras()
-            runCatching {
+            runSuspendCatching {
                 val entry = EntryPointAccessors.fromApplication(
                     this@AniBasicApplication,
                     ApplicationEntryPoint::class.java,

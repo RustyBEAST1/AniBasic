@@ -31,9 +31,14 @@ import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.domain.repository.AnimeRepository
 import app.anibasic.android.domain.repository.LibraryRepository
 import app.anibasic.android.domain.repository.Phase3Repository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -239,10 +244,25 @@ class Phase3RepositoryImpl @Inject constructor(
         var refreshed = 0
         var unavailable = 0
         val now = System.currentTimeMillis()
+
+        // Fetch a few schedules at a time; writes below stay sequential in list order.
+        val scheduleResults: Map<Long, AppResult<List<app.anibasic.android.domain.model.AiringEpisode>>> =
+            coroutineScope {
+                val permits = Semaphore(4)
+                watching.mapNotNull { item ->
+                    val anilistId = item.anime.anilistId ?: return@mapNotNull null
+                    async {
+                        val result = permits.withPermit {
+                            animeRepository.airingSchedule(Provider.ANILIST, anilistId.toString())
+                        }
+                        item.anime.id to result
+                    }
+                }.awaitAll().toMap()
+            }
+
         for (item in watching) {
             val animeId = item.anime.id
-            val anilistId = item.anime.anilistId
-            if (anilistId == null) {
+            if (item.anime.anilistId == null) {
                 unavailable++
                 if (dao.getScheduleCache(animeId) == null) {
                     saveSchedule(
@@ -255,7 +275,8 @@ class Phase3RepositoryImpl @Inject constructor(
                 }
                 continue
             }
-            when (val result = animeRepository.airingSchedule(Provider.ANILIST, anilistId.toString())) {
+            when (val result = scheduleResults[animeId]) {
+                null -> continue
                 is AppResult.Success -> {
                     val inWindow = result.data
                         .filter { it.airingAtEpochSeconds in fromEpochSeconds..toEpochSeconds }

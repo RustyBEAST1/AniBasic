@@ -27,12 +27,18 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -68,6 +74,8 @@ class DiscoverViewModel @Inject constructor(
 
     private val feedState = MutableStateFlow(FeedSnapshot())
     private val atmosphereState = MutableStateFlow<AnimeAtmosphere?>(null)
+    private var refreshJob: Job? = null
+    private var atmosphereJob: Job? = null
 
     private data class FeedSnapshot(
         val isLoading: Boolean = true,
@@ -144,7 +152,8 @@ class DiscoverViewModel @Inject constructor(
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val prefs = preferencesRepository.get()
             val provider = prefs.defaultCatalogProvider
             feedState.value = feedState.value.copy(isLoading = true, provider = provider, errorMessage = null)
@@ -174,9 +183,27 @@ class DiscoverViewModel @Inject constructor(
             )
 
             val hero = trendingList.firstOrNull() ?: popularList.firstOrNull()
+            // Lazily enrich top visible rail posters (including the hero) with BetterPosters.
+            // Fetch a few at a time and publish one aggregated state update instead of one per title.
+            val toEnrich = (listOfNotNull(hero) + trendingList.take(6) + seasonalList.take(6) + popularList.take(6))
+                .distinctBy { it.id }
+                .filter { it.id != 0L }
+            val posterUpdates: Map<Long, String> = coroutineScope {
+                val permits = Semaphore(4)
+                toEnrich.map { anime ->
+                    async {
+                        val newPoster = permits.withPermit { resolvePosterUrl(anime.id) } ?: return@async null
+                        if (BetterPosterUrl.isBetterPosterUrl(newPoster) && newPoster != anime.posterImage) {
+                            anime.id to newPoster
+                        } else {
+                            null
+                        }
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+
             if (hero != null) {
-                val resolvedHeroArt = (resolveArtwork(hero.id) as? AppResult.Success)?.data
-                val resolvedUrl = resolvedHeroArt?.poster?.url
+                val resolvedUrl = posterUpdates[hero.id]
                     ?: hero.posterImage
                     ?: hero.coverImage
                     ?: hero.bannerImage
@@ -185,22 +212,21 @@ class DiscoverViewModel @Inject constructor(
                 }
             }
 
-            // Lazily enrich top visible rail posters with BetterPosters in the background.
-            val toEnrich = (trendingList.take(6) + seasonalList.take(6) + popularList.take(6)).distinctBy { it.id }
-            for (anime in toEnrich) {
-                if (anime.id == 0L) continue
-                val res = (resolveArtwork(anime.id) as? AppResult.Success)?.data ?: continue
-                val newPoster = res.poster?.url ?: continue
-                if (BetterPosterUrl.isBetterPosterUrl(newPoster) && newPoster != anime.posterImage) {
-                    feedState.value = feedState.value.copy(
-                        trending = feedState.value.trending.map { if (it.id == anime.id) it.copy(posterImage = newPoster) else it },
-                        seasonal = feedState.value.seasonal.map { if (it.id == anime.id) it.copy(posterImage = newPoster) else it },
-                        popular = feedState.value.popular.map { if (it.id == anime.id) it.copy(posterImage = newPoster) else it },
-                    )
+            if (posterUpdates.isNotEmpty()) {
+                fun List<Anime>.withResolvedPosters(): List<Anime> = map { anime ->
+                    posterUpdates[anime.id]?.let { anime.copy(posterImage = it) } ?: anime
                 }
+                feedState.value = feedState.value.copy(
+                    trending = feedState.value.trending.withResolvedPosters(),
+                    seasonal = feedState.value.seasonal.withResolvedPosters(),
+                    popular = feedState.value.popular.withResolvedPosters(),
+                )
             }
         }
     }
+
+    private suspend fun resolvePosterUrl(animeId: Long): String? =
+        (resolveArtwork(animeId) as? AppResult.Success)?.data?.poster?.url
 
     fun incrementEpisode(animeId: Long) {
         viewModelScope.launch {
@@ -215,11 +241,13 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun extractAtmosphere(url: String) {
+        atmosphereJob?.cancel()
         AtmosphereExtractor.getCached(url)?.let {
             atmosphereState.value = it
             return
         }
-        viewModelScope.launch {
+        atmosphereState.value = null
+        atmosphereJob = viewModelScope.launch {
             val loader = context.imageLoader
             val request = ImageRequest.Builder(context)
                 .data(url)

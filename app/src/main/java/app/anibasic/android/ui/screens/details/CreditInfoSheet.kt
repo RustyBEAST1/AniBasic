@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,13 +48,15 @@ import app.anibasic.android.domain.model.CreditCharacter
 import app.anibasic.android.domain.model.CreditKind
 import app.anibasic.android.domain.model.CreditWork
 import app.anibasic.android.ui.components.AniBasicEmblem
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
-import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.pressScale
 
 /**
  * Everything shown in the credit sheet comes from real provider data: the person/studio/character
@@ -150,21 +154,7 @@ fun CreditInfoSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     occupations.forEach { occupation ->
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = occupation,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        AniMetaChip(label = occupation)
                     }
                 }
             }
@@ -312,9 +302,9 @@ private fun CreditProfileSkeleton() {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             SkeletonBone(modifier = Modifier.width(150.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.compact))
             Spacer(Modifier.height(2.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(6.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(6.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth(0.74f).height(12.dp), shape = RoundedCornerShape(6.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            SkeletonBone(modifier = Modifier.fillMaxWidth(0.74f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(3) {
@@ -330,12 +320,23 @@ private fun CreditProfileSkeleton() {
 
 @Composable
 private fun CreditSectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        letterSpacing = 1.6.sp,
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 16.dp, height = 2.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 1.6.sp,
+        )
+    }
 }
 
 /** Compact poster card for a top work. Tapping opens that title in AniBasic. */
@@ -346,11 +347,19 @@ private fun CreditWorkCard(
     onClick: () -> Unit,
 ) {
     val posterShape = MaterialTheme.shapes.medium
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .width(104.dp)
+            .pressScale(interactionSource, 0.96f)
             .clip(posterShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(bottom = 2.dp),
     ) {
         Box(
@@ -381,6 +390,14 @@ private fun CreditWorkCard(
                     modifier = Modifier.padding(8.dp),
                 )
             }
+            work.averageRating?.let { rating ->
+                RatingBadge(
+                    rating = rating,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(5.dp),
+                )
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -405,14 +422,6 @@ private fun CreditWorkCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        work.averageRating?.let { rating ->
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "\u2605 ${formatRating(rating)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
 
@@ -423,12 +432,20 @@ private fun CreditCharacterChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
+            .pressScale(interactionSource, 0.96f)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

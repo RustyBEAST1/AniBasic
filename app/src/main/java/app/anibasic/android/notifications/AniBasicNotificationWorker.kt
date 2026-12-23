@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.NotificationSettings
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -33,7 +34,7 @@ class AniBasicNotificationWorker(
             applicationContext,
             NotificationEntryPoint::class.java,
         ).notificationEngine()
-        return runCatching {
+        return runSuspendCatching {
             engine.createChannels()
             engine.runCheck()
             Result.success()

@@ -11,6 +11,7 @@ import app.anibasic.android.domain.repository.AnimeRepository
 import app.anibasic.android.domain.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +71,7 @@ class BrowseViewModel @Inject constructor(
     val uiState: StateFlow<BrowseUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var genresJob: Job? = null
     private var activeRequestKey: String? = null
 
     init {
@@ -118,8 +120,11 @@ class BrowseViewModel @Inject constructor(
     fun retry() = loadPage(reset = true)
 
     private fun loadGenres(provider: Provider) {
-        viewModelScope.launch {
+        genresJob?.cancel()
+        _uiState.value = _uiState.value.copy(genres = emptyList())
+        genresJob = viewModelScope.launch {
             val res = animeRepository.genres(provider)
+            if (!isActive || _uiState.value.provider != provider) return@launch
             if (res is AppResult.Success) {
                 _uiState.value = _uiState.value.copy(genres = res.data)
             }
@@ -155,6 +160,7 @@ class BrowseViewModel @Inject constructor(
                 )
             }
 
+            if (!isActive || activeRequestKey != requestKey) return@launch
             when (result) {
                 is AppResult.Success -> {
                     val combined = if (reset) {

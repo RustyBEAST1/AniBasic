@@ -2,6 +2,7 @@ package app.anibasic.android.ui.screens.collections
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,11 +50,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AnimeCollection
 import app.anibasic.android.ui.components.AccentColorPicker
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.components.ListRowsSkeleton
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniMetaChip
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.Phase3NoticeCard
 import app.anibasic.android.ui.components.RemoteArtwork
@@ -61,6 +63,7 @@ import app.anibasic.android.ui.components.phase3FieldColors
 import app.anibasic.android.ui.screens.settings.ToggleRow
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.pressScale
 
 /** Custom collections list: create, edit and delete collections without touching the library. */
 @Composable
@@ -74,56 +77,23 @@ fun CollectionsScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = dims.bottomBarClearance + 28.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "col_top") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(start = 8.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onBack,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "LIBRARY",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.8.sp,
+                AniScreenHeader(
+                    title = "Collections",
+                    eyebrow = "Library",
+                    onBack = onBack,
+                    subtitle = "Group titles your own way - by mood, era or a marathon order. Collections are saved on this device and stay separate from your tracking statuses.",
+                    trailing = {
+                        AniIconButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = "New collection",
+                            onClick = { viewModel.openCreate() },
+                            filled = true,
                         )
-                        Text(
-                            text = "Collections",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    AniIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = "New collection",
-                        onClick = { viewModel.openCreate() },
-                        filled = true,
-                    )
-                }
-            }
-
-            item(key = "col_intro") {
-                Text(
-                    text = "Group titles your own way - by mood, era or a marathon order. Collections are saved on this device and stay separate from your tracking statuses.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    },
                 )
             }
 
@@ -230,6 +200,7 @@ private fun CollectionCard(
 ) {
     val accent = Color(collection.accentColor)
     val cover = collection.coverImageUrl ?: collection.items.firstOrNull()?.posterUrl
+    val interactionSource = remember { MutableInteractionSource() }
     AniCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -238,14 +209,20 @@ private fun CollectionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .pressScale(interactionSource, 0.985f)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 62.dp, height = 86.dp)
-                    .clip(RoundedCornerShape(AniRadius.compact))
+                    .size(width = 66.dp, height = 92.dp)
+                    .clip(RoundedCornerShape(AniRadius.control))
                     .background(
                         Brush.linearGradient(
                             listOf(accent.copy(alpha = 0.75f), MaterialTheme.colorScheme.surfaceVariant),
@@ -258,7 +235,7 @@ private fun CollectionCard(
                         url = cover,
                         modifier = Modifier.fillMaxSize(),
                         contentDescription = "${collection.name} cover",
-                        sizePx = 186 to 258,
+                        sizePx = 198 to 276,
                     )
                 } else {
                     Text(
@@ -288,19 +265,18 @@ private fun CollectionCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(accent),
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AniMetaChip(
+                        label = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
+                        accent = accent,
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}  \u00B7  ${if (collection.isPublic) "Public" else "Private"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    AniMetaChip(
+                        label = if (collection.isPublic) "Public" else "Private",
+                        accent = accent,
                     )
                 }
             }

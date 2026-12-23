@@ -1,6 +1,7 @@
 package app.anibasic.android.data.artwork
 
 import android.util.Log
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.Anime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,7 +38,7 @@ class PosterResolver @Inject constructor(
             }
         }
 
-        val resolved = runCatching {
+        val resolved = runSuspendCatching {
             provider.resolvePoster(anime, forceRefresh = forceRefresh)
         }.getOrElse { err ->
             Log.w(TAG, "Poster resolution failed for '${anime.preferredTitle}': ${err.message}")

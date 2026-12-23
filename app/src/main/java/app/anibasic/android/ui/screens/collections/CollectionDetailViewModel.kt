@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.collections
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimeCollection
 import app.anibasic.android.domain.model.CollectionAnime
@@ -86,7 +87,7 @@ class CollectionDetailViewModel @Inject constructor(
 
     fun addAnime(anime: Anime) {
         viewModelScope.launch {
-            val added = runCatching {
+            val added = runSuspendCatching {
                 phase3Repository.addAnimeToCollection(collectionId, CollectionAnime.from(anime))
             }.getOrDefault(false)
             _uiState.value = _uiState.value.copy(

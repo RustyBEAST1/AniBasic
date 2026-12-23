@@ -279,6 +279,31 @@ class SearchViewModelTest {
         assertFalse(state.isLoading)
     }
 
+    @Test
+    fun `late response for previous filters is discarded when filters change`() = runTest(testDispatcher) {
+        val slowUnfiltered = CompletableDeferred<AppResult<AnimePage>>()
+        val f = newFixture {
+            handler = { call ->
+                if (call.filters.genres.isEmpty()) slowUnfiltered.await()
+                else AppResult.Success(AnimePage(listOf(anime(2, "Filtered Hit")), 1, hasNextPage = false))
+            }
+        }
+        f.vm.onQueryChange("action")
+        advanceTimeBy(400)
+        runCurrent()
+        assertEquals(1, f.repo.searchCalls.size)
+
+        f.vm.toggleGenre("Action")
+        advanceUntilIdle()
+        assertEquals(listOf("Filtered Hit"), f.vm.uiState.value.results.map { it.preferredTitle })
+
+        // The abandoned unfiltered request answering later must not replace the filtered results.
+        slowUnfiltered.complete(AppResult.Success(AnimePage(listOf(anime(1, "Stale Hit")), 1, hasNextPage = false)))
+        advanceUntilIdle()
+        assertEquals(listOf("Filtered Hit"), f.vm.uiState.value.results.map { it.preferredTitle })
+        assertNull(f.vm.uiState.value.errorMessage)
+    }
+
     // ------------------------------------------------------------------ filters & history
 
     @Test

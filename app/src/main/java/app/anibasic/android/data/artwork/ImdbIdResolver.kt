@@ -1,6 +1,7 @@
 package app.anibasic.android.data.artwork
 
 import android.util.Log
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.remote.arr
 import app.anibasic.android.data.remote.obj
 import app.anibasic.android.data.remote.objOrNull
@@ -80,7 +81,7 @@ class ImdbIdResolver @Inject constructor(
         // 2. Query BetterPosters bp-search + meta enrichment
         for (query in queries) {
             val encoded = URLEncoder.encode(query, "UTF-8").replace("+", "%20")
-            val response = runCatching { api.search(stremioType, encoded) }.getOrElse { err ->
+            val response = runSuspendCatching { api.search(stremioType, encoded) }.getOrElse { err ->
                 Log.w(TAG, "BetterPosters search failed for '${anime.title}': ${err.message}")
                 null
             } ?: continue
@@ -100,7 +101,7 @@ class ImdbIdResolver @Inject constructor(
         if (cinemeta != null) {
             for (query in queries.take(2)) {
                 val encoded = URLEncoder.encode(query, "UTF-8").replace("+", "%20")
-                val response = runCatching { cinemeta.search(stremioType, encoded) }.getOrNull() ?: continue
+                val response = runSuspendCatching { cinemeta.search(stremioType, encoded) }.getOrNull() ?: continue
                 if (!response.isSuccessful) continue
 
                 val metas = response.body()?.arr("metas").orEmpty().mapNotNull { it.objOrNull() }
@@ -119,7 +120,7 @@ class ImdbIdResolver @Inject constructor(
     private suspend fun extractImdbFromMetaOrFetch(stremioType: String, summaryMeta: JsonObject): String? {
         extractImdbDirectly(summaryMeta)?.let { return it }
         val remoteId = summaryMeta.str("id") ?: return null
-        val detailResponse = runCatching { api.meta(stremioType, remoteId) }.getOrNull() ?: return null
+        val detailResponse = runSuspendCatching { api.meta(stremioType, remoteId) }.getOrNull() ?: return null
         if (!detailResponse.isSuccessful) return null
         val fullMeta = detailResponse.body()?.obj("meta") ?: return null
         return extractImdbDirectly(fullMeta)
@@ -189,12 +190,12 @@ class ImdbIdResolver @Inject constructor(
             }
             lastCatalogAttemptAt = now
             val collected = buildList {
-                runCatching { api.topAnime() }.getOrNull()
+                runSuspendCatching { api.topAnime() }.getOrNull()
                     ?.takeIf { it.isSuccessful }
                     ?.body()?.arr("metas").orEmpty()
                     .mapNotNull { it.objOrNull() }
                     .let(::addAll)
-                runCatching { api.comingAnime() }.getOrNull()
+                runSuspendCatching { api.comingAnime() }.getOrNull()
                     ?.takeIf { it.isSuccessful }
                     ?.body()?.arr("metas").orEmpty()
                     .mapNotNull { it.objOrNull() }

@@ -190,6 +190,7 @@ class BetterPosterProviderTest {
 
         override fun observeById(id: Long): Flow<AnimeEntity?> = flowOf(null)
         override suspend fun getById(id: Long): AnimeEntity? = null
+        override suspend fun getByIds(ids: List<Long>): List<AnimeEntity> = emptyList()
         override suspend fun getAll(): List<AnimeEntity> = emptyList()
         override suspend fun findByAniListId(anilistId: Int): AnimeEntity? = null
         override suspend fun findByMalId(malId: Int): AnimeEntity? = null
@@ -198,7 +199,7 @@ class BetterPosterProviderTest {
         override suspend fun updateImdbId(animeId: Long, imdbId: String) {
             persistedImdb[animeId] = imdbId
         }
-        override suspend fun findByTitle(title: String): List<AnimeEntity> = emptyList()
+        override suspend fun findByTitleNeedle(needle: String): List<AnimeEntity> = emptyList()
         override suspend fun upsert(entity: AnimeEntity): Long = entity.id
     }
 }

@@ -30,6 +30,7 @@ import app.anibasic.android.ui.theme.AnimeAtmosphere
 import app.anibasic.android.ui.theme.AtmosphereExtractor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -96,6 +97,9 @@ class AnimeDetailsViewModel @Inject constructor(
 
     /** Session-only cache (never persisted): reopening a credit is instant while the screen lives. */
     private val creditCache = LinkedHashMap<Pair<CreditKind, Int>, CreditProfile>()
+    private var loadJob: Job? = null
+    private var atmosphereJob: Job? = null
+    private var atmosphereUrl: String? = null
 
     /** Provider profile for the credit currently open in the sheet (loading / profile / error). */
     val creditProfile: StateFlow<CreditProfileUiState> = creditState.asStateFlow()
@@ -149,7 +153,8 @@ class AnimeDetailsViewModel @Inject constructor(
     }
 
     private fun loadDetails() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             if (animeId <= 0L) {
                 loadingState.value = false
                 errorState.value = "Invalid anime identifier."
@@ -363,12 +368,17 @@ class AnimeDetailsViewModel @Inject constructor(
             ?: BetterPosterUrl.forImdb(anime.imdbId)
             ?: return
 
+        // Same artwork URL is already loaded/loading: avoid a duplicate Coil request.
+        if (url == atmosphereUrl && (atmosphereState.value != null || atmosphereJob?.isActive == true)) return
+        atmosphereUrl = url
+        atmosphereJob?.cancel()
+
         AtmosphereExtractor.getCached(url)?.let {
             atmosphereState.value = it
             return
         }
 
-        viewModelScope.launch {
+        atmosphereJob = viewModelScope.launch {
             val loader = context.imageLoader
             val request = ImageRequest.Builder(context)
                 .data(url)

@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -50,7 +49,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AccentPalette
@@ -68,11 +66,18 @@ import app.anibasic.android.domain.model.PosterAspectRatio
 import app.anibasic.android.domain.model.PosterSize
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.PreviewCanvasDark
+import app.anibasic.android.ui.theme.PreviewCanvasLight
+import app.anibasic.android.ui.theme.PreviewInkDark
+import app.anibasic.android.ui.theme.PreviewInkLight
+import app.anibasic.android.ui.theme.SwatchCheckInk
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.theme.pressScale
 import kotlin.math.roundToInt
 
 private val CustomAccentPresets: List<Pair<String, Long>> = listOf(
@@ -100,39 +105,16 @@ fun AppearanceScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 44.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 44.dp),
         ) {
             item(key = "appearance_top") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onBack,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "APPEARANCE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.8.sp,
-                        )
-                        Text(
-                            text = "Look & feel",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
+                AniScreenHeader(
+                    title = "Look & feel",
+                    eyebrow = "Appearance",
+                    onBack = onBack,
+                    subtitle = "Tune the theme, surfaces, motion, layout and Discover sections. Changes apply immediately and are stored on this device.",
+                )
             }
 
             // ---- Theme & colour -----------------------------------------------------------
@@ -607,7 +589,7 @@ private fun AccentDot(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF14110B)),
+                        .background(SwatchCheckInk),
                 )
             }
         }
@@ -634,10 +616,12 @@ private fun StyleCard(
     } else {
         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     }
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
+            .pressScale(interactionSource, 0.985f)
             .clip(RoundedCornerShape(AniRadius.control))
             .background(container)
             .border(
@@ -649,7 +633,11 @@ private fun StyleCard(
                 role = Role.RadioButton
                 this.selected = selected
             }
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -693,8 +681,8 @@ private fun StyleCard(
 
 @Composable
 private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color) {
-    val base = if (isDark) Color(0xFF14110D) else Color(0xFFF3ECE0)
-    val ink = if (isDark) Color(0xFFF5EFE4) else Color(0xFF1B1712)
+    val base = if (isDark) PreviewCanvasDark else PreviewCanvasLight
+    val ink = if (isDark) PreviewInkDark else PreviewInkLight
     val cardColor = when (style) {
         AppearanceStyle.MINIMAL -> ink.copy(alpha = if (isDark) 0.08f else 0.07f)
         AppearanceStyle.LIQUID_GLASS -> ink.copy(alpha = if (isDark) 0.14f else 0.12f)
@@ -721,12 +709,12 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .align(Alignment.BottomStart)
                 .padding(7.dp)
                 .size(width = 24.dp, height = 14.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(RoundedCornerShape(AniRadius.tiny))
                 .background(cardColor)
                 .border(
                     width = 1.dp,
                     color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.35f) else ink.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
                 ),
         )
         Box(
@@ -734,7 +722,7 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .align(Alignment.TopStart)
                 .padding(start = 8.dp, top = 9.dp)
                 .size(width = 12.dp, height = 3.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(AniShapes.pill)
                 .background(accent),
         )
     }

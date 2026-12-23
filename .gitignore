@@ -9,7 +9,6 @@
 .externalNativeBuild/
 .cxx/
 /app/build/
-/app/schemas/
 local.properties
 *.local.properties
 secrets.properties

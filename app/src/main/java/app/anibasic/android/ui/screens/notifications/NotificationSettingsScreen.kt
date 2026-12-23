@@ -21,13 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,11 +50,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.NotificationType
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.ListRowsSkeleton
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
 import app.anibasic.android.ui.screens.settings.SectionLabel
 import app.anibasic.android.ui.screens.settings.SettingsCard
@@ -95,48 +93,15 @@ fun NotificationSettingsScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = dims.bottomBarClearance + 44.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 44.dp),
         ) {
             item(key = "notif_top") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onBack,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "NOTIFICATIONS",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.8.sp,
-                        )
-                        Text(
-                            text = "Smart alerts",
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
-            }
-
-            item(key = "notif_intro") {
-                Text(
-                    text = "Alerts are generated on this device from verified airing times for titles in Watching. Nothing is estimated, and the same episode is never announced twice.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                AniScreenHeader(
+                    title = "Smart alerts",
+                    eyebrow = "Notifications",
+                    onBack = onBack,
+                    subtitle = "Alerts are generated on this device from verified airing times for titles in Watching. Nothing is estimated, and the same episode is never announced twice.",
                 )
             }
 
@@ -170,16 +135,33 @@ fun NotificationSettingsScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (permissionGranted) {
-                                "System allows AniBasic notifications"
+                            text = "SYSTEM ACCESS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            letterSpacing = 1.5.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = if (permissionGranted) "Allowed" else "Blocked",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (permissionGranted) {
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                "Notifications are blocked at system level"
+                                MaterialTheme.colorScheme.error
                             },
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = if (permissionGranted) {
+                            "Notifications are allowed"
+                        } else {
+                            "Notifications are blocked at system level"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = if (permissionGranted) {
                             "Alerts still depend on the switches below, battery optimisations and whether the device lets the background check run."

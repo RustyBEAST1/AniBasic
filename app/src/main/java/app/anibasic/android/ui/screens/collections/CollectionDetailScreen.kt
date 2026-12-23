@@ -2,6 +2,7 @@ package app.anibasic.android.ui.screens.collections
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
@@ -34,12 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,20 +50,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AnimeCollection
 import app.anibasic.android.domain.model.CollectionAnime
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.AniRadius
 import androidx.compose.foundation.lazy.grid.GridCells
 import app.anibasic.android.ui.components.GridSkeleton
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPrimaryButton
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.Phase3NoticeCard
+import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
+import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.pressScale
 
 /**
  * One custom collection rendered as an artwork-first poster list. Order is manual (move up/down),
@@ -86,42 +91,15 @@ fun CollectionDetailScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = dims.bottomBarClearance + 28.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "cd_top") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = onBack,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "COLLECTION",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.8.sp,
-                        )
-                        Text(
-                            text = collection?.name ?: "Collection",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                AniScreenHeader(
+                    title = collection?.name ?: "Collection",
+                    eyebrow = "Collection",
+                    onBack = onBack,
+                )
             }
 
             state.message?.let { message ->
@@ -185,26 +163,12 @@ fun CollectionDetailScreen(
                         }
                     } else {
                         item(key = "cd_list_label") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp)
-                                    .padding(top = 18.dp, bottom = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "IN THIS ORDER",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    letterSpacing = 1.8.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    text = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                            SectionHeading(
+                                title = "In this order",
+                                eyebrow = "Manual order",
+                                subtitle = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"} · use the arrows to reorder",
+                                modifier = Modifier.padding(top = 18.dp),
+                            )
                         }
                         itemsIndexed(
                             items = collection.items,
@@ -268,7 +232,7 @@ fun CollectionDetailScreen(
                                     url = candidate.anime.posterImage ?: candidate.anime.coverImage,
                                     modifier = Modifier
                                         .size(width = 38.dp, height = 54.dp)
-                                        .clip(RoundedCornerShape(7.dp)),
+                                        .clip(RoundedCornerShape(AniRadius.tiny)),
                                     contentDescription = null,
                                     sizePx = 114 to 162,
                                 )
@@ -413,13 +377,21 @@ private fun CollectionHeroCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
             }
-            Text(
-                text = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}  \u00B7  ${if (collection.isPublic) "Marked public" else "Private"}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AniMetaChip(
+                    label = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
+                    accent = accent,
+                )
+                AniMetaChip(
+                    label = if (collection.isPublic) "Marked public" else "Private",
+                    accent = accent,
+                )
+            }
             if (collection.isPublic) {
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -467,6 +439,7 @@ private fun CollectionItemRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     AniCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -485,15 +458,33 @@ private fun CollectionItemRow(
                 )
             }
             Spacer(Modifier.width(6.dp))
-            RemoteArtwork(
-                url = item.posterUrl,
+            Box(
                 modifier = Modifier
                     .size(width = 60.dp, height = 84.dp)
-                    .clip(RoundedCornerShape(AniRadius.compact))
-                    .clickable(onClick = onOpen),
-                contentDescription = "${item.title} poster",
-                sizePx = 180 to 252,
-            )
+                    .pressScale(interactionSource, 0.95f)
+                    .clip(RoundedCornerShape(AniRadius.control))
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onOpen,
+                    ),
+            ) {
+                RemoteArtwork(
+                    url = item.posterUrl,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "${item.title} poster",
+                    sizePx = 180 to 252,
+                )
+                item.averageRating?.let { rating ->
+                    RatingBadge(
+                        rating = rating,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(4.dp),
+                    )
+                }
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

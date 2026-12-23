@@ -94,6 +94,7 @@ import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.pressScale
 
 sealed class Route(val path: String) {
     data object Discover : Route("discover")
@@ -366,6 +367,7 @@ private fun AniBottomBar(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = if (compact) 46.dp else 50.dp)
+                    .pressScale(interactionSource, 0.94f)
                     .clip(AniShapes.pill)
                     .drawBehind {
                         if (pillAlpha > 0.001f) {
