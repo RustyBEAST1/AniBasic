@@ -37,6 +37,19 @@ data class NotificationRunResult(
     val skippedReason: String? = null,
 )
 
+/** Builds the watchlist reminder body from `(currentEpisode, preferredTitle)` pairs in priority order. */
+internal fun watchlistReminderBody(entries: List<Pair<Int, String>>): String {
+    if (entries.size == 1) {
+        val (episode, title) = entries.first()
+        return if (episode > 0) {
+            "You're on episode $episode of $title."
+        } else {
+            "$title is waiting for you in Watching."
+        }
+    }
+    return entries.joinToString(", ") { it.second } + " are waiting in Watching."
+}
+
 /**
  * Runs one notification pass against verified schedule timestamps only.
  *
@@ -164,16 +177,9 @@ class NotificationEngine @Inject constructor(
             }
             if (eligible.isNotEmpty()) {
                 val titled = eligible.sortedByDescending { it.entry.updatedAt }.take(3)
-                val body = if (titled.size == 1) {
-                    val only = titled.first()
-                    if (only.entry.currentEpisode > 0) {
-                        "You're on episode ${'$'}{only.entry.currentEpisode} of ${'$'}{only.anime.preferredTitle}."
-                    } else {
-                        "${'$'}{only.anime.preferredTitle} is waiting for you in Watching."
-                    }
-                } else {
-                    titled.joinToString(", ") { it.anime.preferredTitle } + " are waiting in Watching."
-                }
+                val body = watchlistReminderBody(
+                    titled.map { it.entry.currentEpisode to it.anime.preferredTitle },
+                )
                 deliver(
                     PlannedAlert(
                         type = NotificationType.WATCHLIST_REMINDER,

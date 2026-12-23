@@ -273,7 +273,7 @@ class CalendarViewModel @Inject constructor(
             filters = watching.map { CalendarAnimeFilter(it.anime.id, it.anime.preferredTitle) },
             selectedAnimeId = selectedAnimeId,
             hiddenTitles = if (hiddenLoaded) {
-                hiddenIds.map { it to (titleById[it] ?: "Anime #${'$'}it") }.sortedBy { it.second }
+                hiddenIds.map { it to calendarHiddenTitleLabel(it, titleById) }.sortedBy { it.second }
             } else {
                 emptyList()
             },
@@ -287,3 +287,7 @@ class CalendarViewModel @Inject constructor(
         )
     }
 }
+
+/** Display label for a hidden calendar title, falling back to the numeric id when it is no longer loaded. */
+internal fun calendarHiddenTitleLabel(animeId: Long, titleById: Map<Long, String>): String =
+    titleById[animeId] ?: "Anime #$animeId"
