@@ -1,5 +1,11 @@
 # Development Log
 
+## Repository images - 2026-12-24
+
+- Added `docs/images/hero.png` (1280x640 README banner and GitHub social preview candidate) and `docs/images/showcase.png` (1600x900 Discover / My Library / Details showcase). Both are rendered from HTML sources kept in `docs/images/src/` using the bundled Poppins/Roboto fonts and the real colour, gradient, surface and shape tokens; the artwork inside the phone frames is abstract CSS gradient art and the titles, scores and episode counts are sample data.
+- These are **design renders, not device screenshots**: no emulator or device was available (`adb` absent, no AVDs), and `docs/images/src/README.md` says so. The project was also pushed to `https://github.com/RustyBEAST1/AniBasic` (`main`, tag `v1.4.0`) the same week.
+- `README.md` now opens with the banner and shows the three-screen strip above the design-language section.
+
 ## 1.4.0 - Floating Cinematic Interface redesign
 
 AniBasic 1.4.0 (`versionCode 6`) is a whole-app UI redesign: every screen, dialog, sheet, loading state and the bottom navigation now share one "Floating Cinematic Interface" built on Ink & Ember. Functionality, ViewModels, repositories, Room v5 (no schema change), providers, navigation routes and stored data are unchanged. `rustyNEKO ORIG` was not touched, nothing was committed or pushed, and earlier APKs (`v1.3.0`, `v1.2.1`, `v1.2.0`, `v1.1.0`, `v1.0.0`) are unchanged (sizes and the 1.3.0 SHA-256 were re-checked after the build).

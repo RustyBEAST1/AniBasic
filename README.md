@@ -2,9 +2,15 @@
 
 **Your anime. Your journey.**
 
+![AniBasic 1.4.0 - Your anime. Your journey.](docs/images/hero.png)
+
 AniBasic is a native Android anime discovery and tracking app built with Kotlin, Jetpack Compose and Material 3, wrapped in its own artwork-first design language ("Ink & Ember"). It brings **AniList**, **MyAnimeList** and **Kitsu** together behind one domain model and an offline-first Room database, and uses **BetterPoster** as the preferred poster source with invisible fallbacks.
 
 > Version 1.4.0 - **Floating Cinematic Interface** redesign. Every screen, dialog, sheet, loading state and the bottom navigation now share one premium cinematic system: floating translucent panels over a soft pre-blurred artwork backdrop, one shape scale (panels 24dp, cards 20dp, controls 16dp, sheets 28dp top corners, pills and a fully rounded floating navigation bar), one ember-derived gradient family, **Poppins** headings with **Roboto** body text, and layout-matched poster skeletons instead of spinners on every screen. All features, Room v5, providers and stored data are unchanged. Earlier: 1.3.0 added the cinematic launch, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications and Profile customisation; 1.2.1 added credit profiles; 1.2.0 added the details overhaul, trailer switch, status badges and search revamp; 1.1.0 rebuilt the UI. See [docs/DEV_LOG.md](docs/DEV_LOG.md).
+
+![Discover, My Library and Details in the Floating Cinematic Interface](docs/images/showcase.png)
+
+> Both images are **design renders** built from the app's real theme tokens and bundled fonts (sources in [`docs/images/src`](docs/images/src)), not device screenshots - no emulator or device was available in the build environment.
 
 ## Design language — Floating Cinematic (Ink & Ember)
 - **Deep ink canvases** (`#08090C` / `#101217`) with warm porcelain text (`#F3EEE4`) and an ember accent (`#F0A94B`). A warm-paper light mode mirrors it.

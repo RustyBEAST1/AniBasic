@@ -1,0 +1,191 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="screen.css">
+<style>
+  .art-lib { background:
+    radial-gradient(55% 40% at 22% 16%, rgba(240,169,75,0.55) 0%, rgba(240,169,75,0) 62%),
+    radial-gradient(60% 45% at 86% 34%, #3b2f7e 0%, rgba(59,47,126,0) 70%),
+    radial-gradient(60% 45% at 60% 86%, #1f6f78 0%, rgba(31,111,120,0) 70%),
+    linear-gradient(170deg, #101433 0%, #231a3c 42%, #0e1430 72%, #0a0d16 100%); }
+  .header-panel { position: absolute; top: 50px; left: 14px; right: 14px; z-index: 10; padding: 14px 14px 12px; border-radius: 24px; }
+  .hp-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .eyebrow { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 10px; letter-spacing: 1.9px; color: #F0A94B; }
+  .hp-title { margin-top: 3px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 33px; line-height: 1.12; letter-spacing: -0.5px; color: #F3EEE4; }
+  .hp-sub { margin-top: 4px; font-family: 'Roboto', sans-serif; font-size: 12px; color: #989EAB; }
+  .view-toggle { display: flex; gap: 3px; padding: 3px; height: 34px; border-radius: 17px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
+  .view-toggle .v { width: 32px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #989EAB; }
+  .view-toggle .v.on { background: linear-gradient(180deg, #F3B361, #D89437); color: #2A1907; box-shadow: 0 3px 10px rgba(240,169,75,0.35); }
+  .stats { display: flex; gap: 8px; margin-top: 11px; }
+  .stat { flex: 1; padding: 8px 10px 7px; border-radius: 16px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); }
+  .stat b { display: block; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 16px; color: #F3EEE4; line-height: 1.2; }
+  .stat span { display: block; margin-top: 2px; font-family: 'Poppins', sans-serif; font-weight: 500; font-size: 8.6px; letter-spacing: 0.7px; color: #989EAB; text-transform: uppercase; }
+
+  .collections { position: absolute; top: 206px; left: 14px; right: 14px; height: 68px; z-index: 10; border-radius: 20px; padding: 0 12px 0 16px;
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(105deg, rgba(240,169,75,0.34) 0%, rgba(240,169,75,0.12) 48%, rgba(240,169,75,0.03) 100%), rgba(24,28,37,0.82);
+    border: 1px solid rgba(240,169,75,0.30); box-shadow: 0 12px 28px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.12); }
+  .collections .ct { flex: 1; }
+  .collections .ct b { display: block; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 15px; color: #F7EFE2; letter-spacing: -0.1px; }
+  .collections .ct span { display: block; margin-top: 1px; font-family: 'Roboto', sans-serif; font-size: 11px; color: rgba(243,238,228,0.74); }
+  .covers { display: flex; }
+  .cover { width: 30px; height: 42px; border-radius: 8px; border: 1.5px solid rgba(12,14,19,0.9); box-shadow: 0 4px 10px rgba(0,0,0,0.4); margin-left: -9px; }
+  .cover:first-child { margin-left: 0; }
+
+  .search { position: absolute; top: 286px; left: 14px; right: 14px; height: 46px; z-index: 10; border-radius: 16px; padding: 0 14px;
+    display: flex; align-items: center; gap: 9px; background: rgba(20,23,30,0.84);
+    border: 1.5px solid rgba(240,169,75,0.52); box-shadow: 0 0 0 3px rgba(240,169,75,0.10), 0 10px 24px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.08);
+    font-family: 'Roboto', sans-serif; font-size: 13px; color: #989EAB; }
+  .search svg { display: block; }
+  .search .caret { width: 1.5px; height: 16px; background: #F0A94B; margin-left: -6px; opacity: 0.9; }
+
+  .filters { position: absolute; top: 344px; left: 0; right: 0; z-index: 10; display: flex; gap: 7px; padding: 0 14px; overflow: hidden; }
+  .fchip { flex: 0 0 auto; height: 30px; padding: 0 13px; border-radius: 15px; display: flex; align-items: center; gap: 5px;
+    font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 11px; color: #D8D2C7;
+    background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015) 50%, rgba(255,255,255,0) 85%), rgba(24,28,37,0.82);
+    border: 1px solid rgba(255,255,255,0.11); }
+  .fchip.on { color: #2A1907; background: linear-gradient(180deg, #F3B361, #DD993D); border-color: rgba(255,255,255,0.30); box-shadow: 0 4px 12px rgba(240,169,75,0.32); }
+
+  .sortrow { position: absolute; top: 386px; left: 14px; right: 14px; z-index: 10; display: flex; align-items: center; justify-content: space-between; }
+  .count { font-family: 'Poppins', sans-serif; font-weight: 500; font-size: 11px; color: #989EAB; }
+  .sort { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 14px;
+    font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 10.5px; color: #F3EEE4;
+    background: rgba(24,28,37,0.82); border: 1px solid rgba(255,255,255,0.12); }
+  .sort em { font-style: normal; color: #F0A94B; }
+
+  .grid { position: absolute; top: 424px; left: 14px; right: 14px; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 9px; row-gap: 11px; }
+  .item { min-width: 0; }
+  .p { position: relative; width: 100%; aspect-ratio: 0.70; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 10px 22px rgba(0,0,0,0.42); }
+  .p .art-thumb { position: absolute; inset: -8px; }
+  .p .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.74) 100%); }
+  .p .badge { position: absolute; top: 6px; left: 6px; display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 9px;
+    background: rgba(8,9,12,0.72); font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 8px; letter-spacing: 0.2px; color: #F3EEE4; }
+  .p .badge i { width: 5px; height: 5px; border-radius: 50%; background: #3DDC97; }
+  .p .badge.plan i { background: #5AA9FF; }
+  .p .badge.done i { background: #B388FF; }
+  .p .pbar { position: absolute; left: 7px; right: 7px; bottom: 7px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  .p .pbar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #F0A94B, #FFD08A); }
+  .p .score { position: absolute; top: 6px; right: 6px; padding: 2px 5px; border-radius: 8px; background: rgba(8,9,12,0.66); font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 8.5px; color: #FFD08A; }
+  .name { margin-top: 6px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 11px; line-height: 1.25; color: #EAE5DC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { margin-top: 1px; font-family: 'Roboto', sans-serif; font-size: 9.6px; color: #989EAB; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style></head>
+<body>
+<div class="phone"><div class="screen">
+  <div class="backdrop">
+    <div class="art art-lib"></div>
+    <div class="scrim"></div>
+    <div class="glow"></div>
+  </div>
+  <div class="island"></div>
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="icons">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="#F3EEE4"><rect x="0" y="7" width="2.6" height="4" rx="0.8"/><rect x="4.2" y="5" width="2.6" height="6" rx="0.8"/><rect x="8.4" y="2.6" width="2.6" height="8.4" rx="0.8"/><rect x="12.6" y="0" width="2.6" height="11" rx="0.8"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="#F3EEE4" stroke-width="1.6" stroke-linecap="round"><path d="M1.2 3.8a9.3 9.3 0 0 1 12.6 0"/><path d="M3.7 6.6a5.8 5.8 0 0 1 7.6 0"/><circle cx="7.5" cy="9.4" r="1.1" fill="#F3EEE4" stroke="none"/></svg>
+      <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="0.7" y="0.7" width="20" height="10.6" rx="3.2" stroke="#F3EEE4" stroke-opacity="0.55" stroke-width="1.2"/><rect x="2.6" y="2.6" width="14" height="6.8" rx="1.7" fill="#F3EEE4"/><path d="M22.4 4.2v3.6a2 2 0 0 0 0-3.6z" fill="#F3EEE4" fill-opacity="0.6"/></svg>
+    </span>
+  </div>
+
+  <div class="float header-panel">
+    <div class="hp-top">
+      <div>
+        <div class="eyebrow">YOUR COLLECTION</div>
+        <div class="hp-title">My Library</div>
+        <div class="hp-sub">38 titles &nbsp;·&nbsp; 412 episodes watched</div>
+      </div>
+      <div class="view-toggle">
+        <div class="v on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></div>
+        <div class="v"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>38</b><span>Titles</span></div>
+      <div class="stat"><b>412</b><span>Episodes</span></div>
+      <div class="stat"><b>8.2</b><span>Mean score</span></div>
+    </div>
+  </div>
+
+  <div class="collections">
+    <div class="ct"><b>Collections</b><span>3 shelves &nbsp;·&nbsp; 21 titles</span></div>
+    <div class="covers">
+      <div class="cover art-ember"></div><div class="cover art-sea"></div><div class="cover art-violet"></div>
+    </div>
+    <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="#F5B35A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 1.6 6.8 5l-3.6 3.4"/></svg>
+  </div>
+
+  <div class="search">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F0A94B" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.4"/><path d="m20 20-4.3-4.3"/></svg>
+    <span class="caret"></span>
+    <span>Search your library</span>
+  </div>
+
+  <div class="filters">
+    <div class="fchip on">All</div>
+    <div class="fchip">Watching</div>
+    <div class="fchip">Completed</div>
+    <div class="fchip">Planned</div>
+    <div class="fchip">On hold</div>
+  </div>
+
+  <div class="sortrow">
+    <span class="count">38 titles</span>
+    <span class="sort">Sort: <em>Recently updated</em>
+      <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#F0A94B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.6 5 6.8l3-3.2"/></svg>
+    </span>
+  </div>
+
+  <div class="grid">
+    <div class="item">
+      <div class="p"><div class="art-thumb art-dawn"></div><div class="shade"></div>
+        <div class="badge"><i></i>Watching</div><div class="score">★ 9</div><div class="pbar"><i style="width:43%"></i></div></div>
+      <div class="name">Frieren</div><div class="meta">EP 12 / 28</div>
+    </div>
+    <div class="item">
+      <div class="p"><div class="art-thumb art-violet"></div><div class="shade"></div>
+        <div class="badge"><i></i>Watching</div><div class="score">★ 9</div><div class="pbar"><i style="width:63%"></i></div></div>
+      <div class="name">Apothecary Diaries</div><div class="meta">EP 15 / 24</div>
+    </div>
+    <div class="item">
+      <div class="p"><div class="art-thumb art-sea"></div><div class="shade"></div>
+        <div class="badge done"><i></i>Completed</div><div class="score">★ 9</div><div class="pbar"><i style="width:100%"></i></div></div>
+      <div class="name">Mob Psycho 100</div><div class="meta">EP 37 / 37</div>
+    </div>
+    <div class="item">
+      <div class="p"><div class="art-thumb art-ember"></div><div class="shade"></div>
+        <div class="badge plan"><i></i>Planned</div><div class="score">★ 8</div></div>
+      <div class="name">Dungeon Meshi</div><div class="meta">24 episodes</div>
+    </div>
+    <div class="item">
+      <div class="p"><div class="art-thumb art-rose"></div><div class="shade"></div>
+        <div class="badge"><i></i>Watching</div><div class="score">★ 8</div><div class="pbar"><i style="width:8%"></i></div></div>
+      <div class="name">Monogatari Series</div><div class="meta">EP 1 / 12</div>
+    </div>
+    <div class="item">
+      <div class="p"><div class="art-thumb art-moss"></div><div class="shade"></div>
+        <div class="badge done"><i></i>Completed</div><div class="score">★ 8</div><div class="pbar"><i style="width:100%"></i></div></div>
+      <div class="name">Mushishi</div><div class="meta">EP 26 / 26</div>
+    </div>
+  </div>
+
+  <div class="navbar">
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.4 8.6-2.1 4.7-4.7 2.1 2.1-4.7z" fill="currentColor" stroke-width="1.4"/></svg>
+      Discover
+    </div>
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.6"/><path d="m20 20-4.4-4.4"/></svg>
+      Search
+    </div>
+    <div class="tab active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-4.4L5.5 20V5a1 1 0 0 1 1-1z"/></svg>
+      Library
+    </div>
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>
+      Calendar
+    </div>
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20c1-3.7 3.8-5.6 7.2-5.6s6.2 1.9 7.2 5.6"/></svg>
+      Profile
+    </div>
+  </div>
+</div></div>
+</body></html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Poppins'; font-weight: 400; src: url('../../../app/src/main/res/font/poppins_regular.ttf'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; src: url('../../../app/src/main/res/font/poppins_medium.ttf'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; src: url('../../../app/src/main/res/font/poppins_semibold.ttf'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; src: url('../../../app/src/main/res/font/poppins_bold.ttf'); }
+@font-face { font-family: 'Roboto'; font-weight: 400; src: url('../../../app/src/main/res/font/roboto_regular.ttf'); }
+@font-face { font-family: 'Roboto'; font-weight: 500; src: url('../../../app/src/main/res/font/roboto_medium.ttf'); }
+@font-face { font-family: 'Roboto'; font-weight: 700; src: url('../../../app/src/main/res/font/roboto_bold.ttf'); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 640px; overflow: hidden; background: #08090C; }
+body { position: relative; font-family: 'Roboto', sans-serif; color: #F3EEE4; -webkit-font-smoothing: antialiased; }
+
+/* canvas */
+.bg { position: absolute; inset: 0; background:
+  radial-gradient(60% 90% at 8% 4%, rgba(240,169,75,0.20) 0%, rgba(240,169,75,0) 60%),
+  radial-gradient(52% 80% at 100% 96%, rgba(240,169,75,0.16) 0%, rgba(240,169,75,0) 62%),
+  radial-gradient(46% 70% at 76% 8%, rgba(95,70,160,0.22) 0%, rgba(95,70,160,0) 66%),
+  linear-gradient(160deg, #0b0d14 0%, #08090c 52%, #0a0c12 100%); }
+.bg .field { position: absolute; right: -120px; top: -140px; width: 760px; height: 760px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 46%, rgba(255,190,110,0.42) 0%, rgba(226,110,80,0.30) 26%, rgba(110,70,150,0.26) 48%, rgba(20,30,70,0.10) 66%, rgba(8,9,12,0) 74%);
+  filter: blur(46px); }
+.bg .field2 { position: absolute; right: 40px; bottom: -220px; width: 620px; height: 520px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(31,120,130,0.34) 0%, rgba(31,120,130,0) 70%); filter: blur(40px); }
+.vignette { position: absolute; inset: 0; background: radial-gradient(120% 120% at 40% 45%, rgba(8,9,12,0) 55%, rgba(8,9,12,0.55) 100%); }
+
+/* left copy */
+.copy { position: absolute; left: 68px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; z-index: 10; }
+.brand { display: flex; align-items: center; gap: 13px; }
+.brand .name { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.8px; color: #F3EEE4; line-height: 1; }
+.brand .name em { font-style: italic; color: #F0A94B; }
+h1 { margin-top: 26px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 80px; line-height: 1.02; letter-spacing: -2.6px; color: #F6F1E7; }
+h1 .grad { background: linear-gradient(95deg, #FFD68E 0%, #F0A94B 48%, #DE8C3B 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { margin-top: 20px; font-family: 'Roboto', sans-serif; font-size: 19.5px; line-height: 1.52; color: #BBB6AC; width: 545px; letter-spacing: 0.1px; }
+.lede b { color: #E7E2D8; font-weight: 500; }
+.chips { margin-top: 24px; display: flex; align-items: center; gap: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 18px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 12.5px; letter-spacing: 0.2px; white-space: nowrap; }
+.chip.ember { color: #291806; background: linear-gradient(180deg, #F5B767 0%, #F0A94B 48%, #CE8F37 100%); border: 1px solid rgba(255,255,255,0.34); box-shadow: 0 8px 22px rgba(240,169,75,0.30), inset 0 1px 0 rgba(255,255,255,0.40); }
+.chip.glass { color: #E4DFD5; background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.015) 55%, rgba(255,255,255,0) 90%), rgba(24,28,37,0.72); border: 1px solid rgba(255,255,255,0.14); }
+.chip.glass i { width: 7px; height: 7px; border-radius: 50%; background: #3DDC97; box-shadow: 0 0 9px rgba(61,220,151,0.8); }
+.url { margin-top: 26px; display: flex; align-items: center; gap: 9px; font-family: 'Poppins', sans-serif; font-weight: 500; font-size: 13.5px; color: #8E93A0; letter-spacing: 0.2px; }
+.url svg { opacity: 0.8; }
+
+/* phone */
+.phone { position: absolute; left: 929px; top: 24px; width: 360px; height: 760px; transform: scale(0.78); transform-origin: 0 0; z-index: 5; }
+.frame { width: 360px; height: 760px; border-radius: 52px; overflow: hidden; background: #0a0b0f;
+  box-shadow: 0 60px 110px rgba(0,0,0,0.72), 0 20px 40px rgba(0,0,0,0.55); }
+.frame iframe { display: block; width: 360px; height: 760px; border: 0; }
+
+/* floating layer sample */
+.floatcard { position: absolute; left: 706px; top: 452px; width: 204px; z-index: 20; border-radius: 22px; padding: 14px 15px 13px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 36%, rgba(255,255,255,0) 72%), rgba(22,26,35,0.88);
+  border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 24px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.10);
+  backdrop-filter: blur(10px); }
+.floatcard .eyebrow { display: flex; align-items: center; gap: 6px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 9.5px; letter-spacing: 1.8px; color: #F0A94B; }
+.floatcard .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: #3DDC97; box-shadow: 0 0 8px rgba(61,220,151,0.8); }
+.floatcard .t { margin-top: 7px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 14px; line-height: 1.28; color: #F5F0E6; letter-spacing: -0.1px; }
+.floatcard .row { margin-top: 11px; display: flex; align-items: center; gap: 9px; }
+.floatcard .bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.floatcard .bar i { display: block; height: 100%; width: 43%; border-radius: 3px; background: linear-gradient(90deg, #F0A94B, #FFD08A); }
+.floatcard .n { font-family: 'Poppins', sans-serif; font-weight: 500; font-size: 10.5px; color: #AEB3BE; }
+
+/* corner note */
+.note { position: absolute; left: 70px; bottom: 22px; z-index: 10; font-family: 'Poppins', sans-serif; font-weight: 500; font-size: 10.5px; letter-spacing: 0.6px; color: rgba(152,158,171,0.62); }
+</style></head>
+<body>
+  <div class="bg"><div class="field"></div><div class="field2"></div></div>
+  <div class="vignette"></div>
+
+  <div class="copy">
+    <div class="brand">
+      <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9.55" stroke="#F0A94B" stroke-width="1.32" stroke-linecap="round" stroke-dasharray="47.9 12.1" transform="rotate(-62 12 12)"/>
+        <path d="M7.2 16.8 L12 6.5 L16.8 16.8" stroke="#F3EEE4" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.36 13.44 L14.64 13.44" stroke="#F0A94B" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span class="name">Ani<em>Basic</em></span>
+    </div>
+    <h1>Your anime.<br><span class="grad">Your journey.</span></h1>
+    <p class="lede">Discover, track and plan anime across <b>AniList</b>, <b>MyAnimeList</b> and <b>Kitsu</b> in one offline-first Android app — library, airing calendar, smart recommendations, custom collections and notifications, wrapped in a floating cinematic interface.</p>
+    <div class="chips">
+      <span class="chip ember">v1.4.0 &nbsp;·&nbsp; Floating Cinematic</span>
+      <span class="chip glass">Kotlin · Jetpack Compose</span>
+      <span class="chip glass"><i></i>Offline-first · Room</span>
+    </div>
+    <div class="url">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="#8E93A0"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      github.com/RustyBEAST1/AniBasic
+    </div>
+  </div>
+
+  <div class="floatcard">
+    <div class="eyebrow"><i></i>NOW WATCHING</div>
+    <div class="t">Frieren: Beyond Journey's End</div>
+    <div class="row"><div class="bar"><i></i></div><span class="n">12 / 28</span></div>
+  </div>
+
+  <div class="phone">
+    <div class="frame"><iframe src="discover.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="note">DESIGN RENDER — BUILT FROM THE APP'S REAL THEME TOKENS &amp; FONTS</div>
+</body></html>
