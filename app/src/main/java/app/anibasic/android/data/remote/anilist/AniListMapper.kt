@@ -14,6 +14,7 @@ import app.anibasic.android.domain.model.AiringStatus
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimeDetailsExtras
 import app.anibasic.android.domain.model.AnimeFormat
+import app.anibasic.android.domain.model.AnimeRanking
 import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.model.CharacterCredit
 import app.anibasic.android.domain.model.CreditCharacter
@@ -169,6 +170,20 @@ internal object AniListMapper {
             name to id
         }?.toMap() ?: emptyMap()
 
+        val rankings = json.arr("rankings")?.mapNotNull { element ->
+            val entry = element.objOrNull() ?: return@mapNotNull null
+            val rank = entry.int("rank")?.takeIf { it > 0 } ?: return@mapNotNull null
+            AnimeRanking(
+                rank = rank,
+                type = entry.str("type")?.takeIf { it.isNotBlank() },
+                format = entry.str("format")?.takeIf { it.isNotBlank() },
+                year = entry.int("year"),
+                season = entry.str("season")?.takeIf { it.isNotBlank() },
+                allTime = entry.bool("allTime") == true,
+                context = entry.str("context")?.takeIf { it.isNotBlank() },
+            )
+        }?.distinctBy { listOf(it.type, it.allTime, it.year, it.season, it.rank) }?.take(24) ?: emptyList()
+
         return AnimeDetailsExtras(
             relations = relations,
             characters = characters,
@@ -177,6 +192,8 @@ internal object AniListMapper {
             sourceMaterial = mediaSourceLabel(json.str("source")),
             externalLinks = externalLinks,
             studioIds = studioIds,
+            rankings = rankings,
+            favourites = json.int("favourites")?.takeIf { it >= 0 },
         )
     }
 

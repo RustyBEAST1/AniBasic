@@ -16,6 +16,7 @@ import app.anibasic.android.domain.model.AuthFlowType
 import app.anibasic.android.domain.model.ConflictPolicy
 import app.anibasic.android.domain.model.ConnectedAccount
 import app.anibasic.android.domain.model.ExtendedThemeMode
+import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.domain.model.SyncTrigger
 import app.anibasic.android.domain.model.ThemeMode
@@ -39,6 +40,7 @@ data class SettingsUiState(
     val extendedThemeMode: ExtendedThemeMode = ExtendedThemeMode.SYSTEM,
     val accentPalette: AccentPalette = AccentPalette.MIDNIGHT,
     val accentPreset: AccentPreset = AccentPreset.MIDNIGHT,
+    val preferredTitleLanguage: PreferredTitleLanguage = PreferredTitleLanguage.ENGLISH,
     val accounts: Map<Provider, ConnectedAccount> = emptyMap(),
     val showKitsuLoginDialog: Boolean = false,
     val showAniListCallbackDialog: Boolean = false,
@@ -70,13 +72,28 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private data class TransientUiState(
+        val showKitsuLoginDialog: Boolean,
+        val showAniListCallbackDialog: Boolean,
+        val aniListAuthUrl: String?,
+        val statusMessage: String?,
+        val preferredTitleLanguage: PreferredTitleLanguage,
+    )
+
     val uiState: StateFlow<SettingsUiState> = combine(
         preferencesRepository.preferences,
         preferencesRepository.observeAppearance(),
         authRepository.observeAccounts(),
-        combine(kitsuDialogFlow, anilistDialogFlow, anilistAuthUrlFlow) { k, a, url -> Triple(k, a, url) },
-        messageFlow,
-    ) { prefs, app, accounts, (showKitsu, showAnilist, aniListAuthUrl), msg ->
+        combine(
+            kitsuDialogFlow,
+            anilistDialogFlow,
+            anilistAuthUrlFlow,
+            messageFlow,
+            preferencesRepository.observePreferredTitle(),
+        ) { showKitsu, showAnilist, url, msg, titleLanguage ->
+            TransientUiState(showKitsu, showAnilist, url, msg, titleLanguage)
+        },
+    ) { prefs, app, accounts, transient ->
         val preset = when (app.accentPalette) {
             AccentPalette.MIDNIGHT -> AccentPreset.MIDNIGHT
             AccentPalette.SILVER -> AccentPreset.SILVER
@@ -92,11 +109,12 @@ class SettingsViewModel @Inject constructor(
             extendedThemeMode = app.themeMode,
             accentPalette = app.accentPalette,
             accentPreset = preset,
+            preferredTitleLanguage = transient.preferredTitleLanguage,
             accounts = accounts.associateBy { it.provider },
-            showKitsuLoginDialog = showKitsu,
-            showAniListCallbackDialog = showAnilist,
-            aniListAuthUrl = aniListAuthUrl,
-            statusMessage = msg,
+            showKitsuLoginDialog = transient.showKitsuLoginDialog,
+            showAniListCallbackDialog = transient.showAniListCallbackDialog,
+            aniListAuthUrl = transient.aniListAuthUrl,
+            statusMessage = transient.statusMessage,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -139,6 +157,12 @@ class SettingsViewModel @Inject constructor(
                 AccentPreset.VERDANT -> AccentPalette.EMERALD
             }
             preferencesRepository.updateAppearance { it.copy(accentPalette = palette) }
+        }
+    }
+
+    fun setPreferredTitleLanguage(language: PreferredTitleLanguage) {
+        viewModelScope.launch {
+            preferencesRepository.updatePreferredTitleLanguage(language)
         }
     }
 

@@ -83,6 +83,7 @@ import app.anibasic.android.BuildConfig
 import app.anibasic.android.core.ApiConfig
 import app.anibasic.android.domain.model.ConflictPolicy
 import app.anibasic.android.domain.model.ExtendedThemeMode
+import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
@@ -199,6 +200,32 @@ fun SettingsScreen(
                             }
                         }
                         Spacer(Modifier.height(10.dp))
+                        AniDivider()
+                        Text(
+                            text = "Preferred anime title",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                        )
+                        Text(
+                            text = "Used across Discover, Search, Library, Calendar, details and reminders. Missing translations fall back to the catalog's other title.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            PreferredTitleLanguage.entries.forEach { language ->
+                                AniPill(
+                                    label = language.label,
+                                    selected = state.preferredTitleLanguage == language,
+                                    onClick = { viewModel.setPreferredTitleLanguage(language) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
                     }
                 }
             }

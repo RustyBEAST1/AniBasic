@@ -434,6 +434,8 @@ class AniListRemoteDataSource @Inject constructor(
               trailer { id site thumbnail }
               externalLinks { id url site type }
               source
+              favourites
+              rankings { rank type format year season allTime context }
             }
         """.trimIndent()
 

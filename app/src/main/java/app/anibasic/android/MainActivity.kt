@@ -19,6 +19,7 @@ import app.anibasic.android.data.repository.AniListPosterRepository
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
 import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.SyncTrigger
+import app.anibasic.android.domain.model.TitlePreference
 import app.anibasic.android.domain.repository.AuthRepository
 import app.anibasic.android.domain.usecase.SyncProviderUseCase
 import app.anibasic.android.ui.navigation.AniBasicAppShell
@@ -44,6 +45,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appearance by preferencesRepository.observeAppearance()
                 .collectAsStateWithLifecycle()
+            val titleLanguage by preferencesRepository.observePreferredTitle()
+                .collectAsStateWithLifecycle()
             // System bar icons must follow the app's own theme mode, not just the system setting,
             // so a light app theme on a dark system keeps its status icons readable (and vice versa).
             val barsDark = when (appearance.themeMode) {
@@ -52,6 +55,9 @@ class MainActivity : ComponentActivity() {
                 ExtendedThemeMode.DARK, ExtendedThemeMode.AMOLED -> true
             }
             SideEffect {
+                // Keep the global title preference in sync with the persisted DataStore flow so
+                // every composable reading Anime.preferredTitle recomposes when it changes.
+                TitlePreference.language = titleLanguage
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !barsDark
                     isAppearanceLightNavigationBars = !barsDark

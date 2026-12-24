@@ -8,7 +8,9 @@ import app.anibasic.android.data.local.mapper.toDomain
 import app.anibasic.android.data.local.mapper.toEntity
 import app.anibasic.android.domain.model.AppearanceSettings
 import app.anibasic.android.domain.model.ExtendedThemeMode
+import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.ThemeMode
+import app.anibasic.android.domain.model.TitlePreference
 import app.anibasic.android.domain.model.UserPreferences
 import app.anibasic.android.domain.repository.PreferencesRepository
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +37,7 @@ class PreferencesRepositoryImpl @Inject constructor(
     private val appearanceFlow = MutableStateFlow(AppearanceSettings())
     private val previousAppearanceFlow = MutableStateFlow<AppearanceSettings?>(null)
     private val searchHistoryFlow = MutableStateFlow<List<String>>(emptyList())
+    private val preferredTitleFlow = MutableStateFlow(PreferredTitleLanguage.ENGLISH)
 
     override val preferences: Flow<UserPreferences> =
         dao.observe().map { it?.toDomain() ?: UserPreferences() }
@@ -44,6 +47,8 @@ class PreferencesRepositoryImpl @Inject constructor(
     fun observePreviousAppearance(): StateFlow<AppearanceSettings?> = previousAppearanceFlow.asStateFlow()
 
     fun observeSearchHistory(): Flow<List<String>> = searchHistoryFlow.asStateFlow()
+
+    fun observePreferredTitle(): StateFlow<PreferredTitleLanguage> = preferredTitleFlow.asStateFlow()
 
     suspend fun loadExtras() {
         val rawAppearance = keyValueStore.get(KEY_APPEARANCE_SETTINGS)
@@ -64,6 +69,18 @@ class PreferencesRepositoryImpl @Inject constructor(
                 json.decodeFromString<List<String>>(rawHistory)
             }.getOrDefault(emptyList())
         }
+        val storedTitleLanguage = PreferredTitleLanguage.fromKey(
+            keyValueStore.get(KEY_PREFERRED_TITLE_LANGUAGE),
+        ) ?: PreferredTitleLanguage.ENGLISH
+        preferredTitleFlow.value = storedTitleLanguage
+        TitlePreference.language = storedTitleLanguage
+    }
+
+    /** Saves the display-title language in DataStore (not Room) and applies it app-wide at once. */
+    suspend fun updatePreferredTitleLanguage(language: PreferredTitleLanguage) {
+        preferredTitleFlow.value = language
+        TitlePreference.language = language
+        keyValueStore.put(KEY_PREFERRED_TITLE_LANGUAGE, language.storageKey)
     }
 
     suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) {
@@ -144,5 +161,6 @@ class PreferencesRepositoryImpl @Inject constructor(
         private const val KEY_APPEARANCE_SETTINGS = "ui.appearance_settings_v1"
         private const val KEY_PREVIOUS_APPEARANCE = "ui.previous_appearance_v1"
         private const val KEY_SEARCH_HISTORY = "ui.search_history"
+        private const val KEY_PREFERRED_TITLE_LANGUAGE = "ui.preferred_title_language"
     }
 }

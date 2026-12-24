@@ -1,5 +1,50 @@
 package app.anibasic.android.domain.model
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** How AniBasic chooses the display title for every anime surface. */
+enum class PreferredTitleLanguage(val label: String, val storageKey: String) {
+    ENGLISH("English", "en"),
+    JAPANESE("Japanese", "ja");
+
+    companion object {
+        fun fromKey(raw: String?): PreferredTitleLanguage? =
+            entries.firstOrNull { it.storageKey == raw?.trim()?.lowercase() }
+    }
+}
+
+/**
+ * Process-wide reactive title choice. Compose reads this snapshot state from [Anime.preferredTitle],
+ * so changing the setting recomposes lists, details and search results in place; non-composable
+ * callers (notifications, sync messages) read the latest value directly.
+ */
+object TitlePreference {
+    var language: PreferredTitleLanguage by mutableStateOf(PreferredTitleLanguage.ENGLISH)
+}
+
+/**
+ * Resolves the display title from real provider fields. English uses the provider's primary
+ * (romaji-friendly) title first, then the English title; Japanese uses the native title first.
+ * Every mode falls back to whatever real title exists instead of showing a blank.
+ */
+fun resolvePreferredTitle(
+    title: String?,
+    englishTitle: String?,
+    japaneseTitle: String?,
+    language: PreferredTitleLanguage,
+): String {
+    fun clean(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
+    val primary = clean(title)
+    val english = clean(englishTitle)
+    val japanese = clean(japaneseTitle)
+    return when (language) {
+        PreferredTitleLanguage.JAPANESE -> japanese ?: primary ?: english
+        PreferredTitleLanguage.ENGLISH -> primary ?: english ?: japanese
+    } ?: "Untitled"
+}
+
 enum class AnimeFormat(val label: String) {
     TV("TV"),
     TV_SHORT("TV Short"),
@@ -113,8 +158,9 @@ data class Anime(
         Provider.KITSU -> kitsuId
     }
 
-    /** A display title suitable for matching and list rows. */
-    val preferredTitle: String get() = title.ifBlank { englishTitle ?: japaneseTitle ?: "Untitled" }
+    /** A display title suitable for matching and list rows, following the user's title language. */
+    val preferredTitle: String
+        get() = resolvePreferredTitle(title, englishTitle, japaneseTitle, TitlePreference.language)
 
     val allTitles: List<String>
         get() = listOfNotNull(title, englishTitle, japaneseTitle).plus(alternativeTitles)

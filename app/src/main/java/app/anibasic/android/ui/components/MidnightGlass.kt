@@ -32,12 +32,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -910,6 +914,7 @@ fun GlassTagChip(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     dotColor: Color? = null,
+    showDot: Boolean = true,
 ) {
     val shape = AniShapes.pill
     val interactionSource = remember { MutableInteractionSource() }
@@ -958,12 +963,14 @@ fun GlassTagChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background((if (selected) onPrimary else dotColor ?: primary).copy(alpha = if (selected) 0.9f else 1f)),
-        )
+        if (showDot) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background((if (selected) onPrimary else dotColor ?: primary).copy(alpha = if (selected) 0.9f else 1f)),
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
@@ -979,6 +986,23 @@ fun GlassTagChip(
  * Nested darker panel that groups tag pills (genres, themes, demographics) inside one glass
  * container. Tags wrap in a flow row; the panel is hidden when there are no real tags.
  */
+/** Number of tags visible before the Show more toggle when a group is collapsible. */
+internal fun collapsedTagLimit(collapsedCount: Int): Int = collapsedCount.coerceAtLeast(1)
+
+/** True when a tag group has more tags than its collapsed limit can show. */
+internal fun canCollapseTags(tagCount: Int, collapsedCount: Int): Boolean =
+    tagCount > collapsedTagLimit(collapsedCount)
+
+/** Real tags to render for the current expanded/collapsed state, preserving provider order. */
+internal fun visibleTagLabels(
+    tags: List<String>,
+    collapsedCount: Int,
+    expanded: Boolean,
+): List<String> {
+    val limit = collapsedTagLimit(collapsedCount)
+    return if (expanded || tags.size <= limit) tags else tags.take(limit)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GlassTagGroup(
@@ -991,10 +1015,21 @@ fun GlassTagGroup(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     onTagClick: ((String) -> Unit)? = null,
+    collapsible: Boolean = false,
+    collapsedCount: Int = 5,
+    showDots: Boolean = true,
 ) {
     val selectedLookup = remember(selectedTags) { selectedTags.map { it.lowercase() }.toSet() }
     if (tags.isEmpty()) return
+    var expanded by remember(tags) { mutableStateOf(false) }
+    val canCollapse = collapsible && canCollapseTags(tags.size, collapsedCount)
+    val shownTags = if (canCollapse) {
+        visibleTagLabels(tags, collapsedCount, expanded)
+    } else {
+        tags
+    }
     val actionInteraction = remember { MutableInteractionSource() }
+    val toggleInteraction = remember { MutableInteractionSource() }
     GlassSurface(
         modifier = modifier.fillMaxWidth(),
         variant = GlassVariant.STANDARD,
@@ -1062,7 +1097,7 @@ fun GlassTagGroup(
                 }
             }
             val innerShape = RoundedCornerShape(18.dp)
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(innerShape)
@@ -1074,12 +1109,44 @@ fun GlassTagGroup(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    tags.forEachIndexed { index, tag ->
+                    shownTags.forEachIndexed { index, tag ->
                         GlassTagChip(
                             label = tag,
                             selected = tag.lowercase() in selectedLookup,
                             onClick = onTagClick?.let { click -> { click(tag) } },
-                            dotColor = tagDotColor(index),
+                            dotColor = if (showDots) tagDotColor(index) else null,
+                            showDot = showDots,
+                        )
+                    }
+                }
+                if (canCollapse) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .pressScale(toggleInteraction, 0.96f)
+                            .clip(AniShapes.pill)
+                            .clickable(
+                                interactionSource = toggleInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = if (expanded) "Show fewer tags" else "Show all tags",
+                                onClick = { expanded = !expanded },
+                            )
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = if (expanded) "Show less" else "Show more",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Icon(
+                            imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }

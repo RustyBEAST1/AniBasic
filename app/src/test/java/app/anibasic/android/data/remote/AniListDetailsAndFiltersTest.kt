@@ -127,6 +127,13 @@ class AniListDetailsAndFiltersTest {
                     ]
                   },
                   $trailer
+                  "favourites": 123456,
+                  "rankings": [
+                    { "rank": 2, "type": "RATED", "format": "TV", "year": 2023, "season": "FALL", "allTime": false, "context": "highest rated" },
+                    { "rank": 18, "type": "RATED", "format": "TV", "year": 2023, "season": "FALL", "allTime": true, "context": "highest rated" },
+                    { "rank": 4, "type": "POPULARITY", "format": "TV", "year": 2023, "season": "FALL", "allTime": true, "context": "most popular" },
+                    { "rank": 0, "type": "RATED", "allTime": false }
+                  ],
                   "externalLinks": [
                     { "id": 40, "url": "https://frieren.jp", "site": "Official Site", "type": "streaming" },
                     { "id": 41, "url": "javascript:alert(1)", "site": "Bad Link", "type": "streaming" },
@@ -151,6 +158,8 @@ class AniListDetailsAndFiltersTest {
         assertTrue(body.contains("characters(perPage: 12"))
         assertTrue(body.contains("externalLinks"))
         assertTrue(body.contains("studios(isMain: true) { nodes { id name } }"))
+        assertTrue(body.contains("rankings { rank type format year season allTime context }"))
+        assertTrue(body.contains("favourites"))
 
         assertEquals("Sousou no Frieren", anime.preferredTitle)
         assertEquals(52991, anime.malId)
@@ -212,6 +221,19 @@ class AniListDetailsAndFiltersTest {
         // External links keep only http(s) URLs and de-duplicate.
         assertEquals(listOf("https://frieren.jp"), extras.externalLinks.map { it.url })
         assertEquals("Official Site", extras.externalLinks.single().site)
+
+        // Rankings and favourites are real provider values; invalid rank 0 is dropped.
+        assertEquals(3, extras.rankings.size)
+        assertEquals(2, extras.rankings.first().rank)
+        assertEquals("FALL", extras.rankings.first().season)
+        assertFalse(extras.rankings.first().allTime)
+        assertTrue(extras.rankings[1].allTime)
+        assertEquals("POPULARITY", extras.rankings[2].type)
+        assertEquals(123456, extras.favourites)
+        assertEquals(
+            listOf("#2 of Fall 2023", "#18 Globally", "#4 Most Popular", "123,456 Favourites"),
+            extras.rankingChips(anime.releaseYear, anime.season).map { it.label },
+        )
     }
 
     @Test

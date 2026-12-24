@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -64,16 +63,15 @@ import app.anibasic.android.domain.model.StaffCredit
 import app.anibasic.android.domain.model.VoiceActorCredit
 import app.anibasic.android.domain.model.mediaSourceLabel
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.components.AniInitialsTile
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassIconButton
 import app.anibasic.android.ui.components.GlassSegment
 import app.anibasic.android.ui.components.GlassSegmentedControl
 import app.anibasic.android.ui.components.GlassSurface
 import app.anibasic.android.ui.components.GlassVariant
-import app.anibasic.android.ui.components.LoadingState
 import app.anibasic.android.ui.components.RemoteArtwork
-import app.anibasic.android.ui.components.ScreenHeader
+import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.ui.components.SkeletonShimmer
 import app.anibasic.android.ui.components.rememberAniListPosterUrl
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
@@ -86,8 +84,9 @@ private const val TAB_CAST = "cast"
 private const val TAB_PRODUCTION = "production"
 
 /**
- * Full Staff & Credits screen. Only shows categories that have real catalog data; the segmented
- * control offers Main Staff, Cast and Production based on what the provider actually supplied.
+ * Full Staff & Credits screen. Main Staff, Cast and Production are always offered as segments,
+ * but each one only renders real catalog data and shows its own empty state when the provider
+ * has nothing for that category.
  */
 @Composable
 fun CreditsScreen(
@@ -108,11 +107,18 @@ fun CreditsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .statusBarsPadding()
-                        .padding(horizontal = 20.dp),
+                        .statusBarsPadding(),
                 ) {
-                    ScreenHeader(title = "Staff & Credits", onBack = onBack, statusBarsPadding = false, applyHorizontalPadding = false)
-                    LoadingState(label = "Loading credits")
+                    CreditsTopBar(
+                        onBack = onBack,
+                        searchOpen = false,
+                        onToggleSearch = {},
+                        subtitle = "Loading credits\u2026",
+                        showSearch = false,
+                    )
+                    CreditsSkeleton(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
                 }
             }
 
@@ -120,15 +126,20 @@ fun CreditsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .statusBarsPadding()
-                        .padding(horizontal = 20.dp),
+                        .statusBarsPadding(),
                 ) {
-                    ScreenHeader(title = "Staff & Credits", onBack = onBack, statusBarsPadding = false, applyHorizontalPadding = false)
+                    CreditsTopBar(
+                        onBack = onBack,
+                        searchOpen = false,
+                        onToggleSearch = {},
+                        showSearch = false,
+                    )
                     EmptyState(
                         title = "Credits unavailable",
                         message = "This title isn't available right now.",
                         actionLabel = "Go back",
                         onAction = onBack,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
                     )
                 }
             }
@@ -184,18 +195,15 @@ private fun CreditsContent(
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
     val extras = anime.extras
-    val staff = remember(extras.staff) { extras.staff.distinctBy { it.name.lowercase() to it.role.lowercase() } }
+    val staffGroups = remember(extras.staff) { groupStaffCredits(extras.staff) }
     val cast = remember(extras.characters) { extras.characters }
     val studios = remember(anime.studios) { anime.studios }
-    val hasProduction = studios.isNotEmpty() || !extras.sourceMaterial.isNullOrBlank()
 
-    val tabs = buildList {
-        if (staff.isNotEmpty()) add(TAB_STAFF)
-        if (cast.isNotEmpty()) add(TAB_CAST)
-        if (hasProduction) add(TAB_PRODUCTION)
-    }
+    // All three segments always stay visible; a tab with no real provider data shows its own
+    // empty state instead of disappearing or inventing credits.
+    val tabs = listOf(TAB_STAFF, TAB_CAST, TAB_PRODUCTION)
     var selectedTab by remember { mutableStateOf<String?>(null) }
-    val activeTab = selectedTab?.takeIf { it in tabs } ?: tabs.firstOrNull()
+    val activeTab = selectedTab ?: TAB_STAFF
     var query by remember { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(false) }
 
@@ -218,50 +226,18 @@ private fun CreditsContent(
                         searchOpen = !searchOpen
                         if (!searchOpen) query = ""
                     },
+                    subtitle = "People, studios and characters behind ${anime.preferredTitle}",
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp),
-                ) {
-                    Text(
-                        text = "Staff & Credits",
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Spacer(Modifier.size(4.dp))
-                    Text(
-                        text = "The talented creators behind ${anime.preferredTitle}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 if (searchOpen) {
                     CreditsSearchField(
                         query = query,
                         onQueryChange = { query = it },
                         modifier = Modifier
                             .padding(horizontal = 20.dp)
-                            .padding(top = 12.dp),
+                            .padding(top = 8.dp),
                     )
                 }
             }
-        }
-        if (tabs.isEmpty()) {
-            item(key = "empty") {
-                EmptyState(
-                    title = "No credits listed",
-                    message = "The catalog doesn't list staff, cast or studios for this title.",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-                )
-            }
-            return@LazyColumn
         }
         item(key = "tabs") {
             val segments = tabs.map { tab ->
@@ -287,7 +263,7 @@ private fun CreditsContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (activeTab) {
-                    TAB_STAFF -> StaffTab(anime, extras, staff, query, onOpenCredit)
+                    TAB_STAFF -> StaffTab(anime, extras, staffGroups, query, onOpenCredit)
                     TAB_CAST -> CastTab(anime, cast, query, onOpenCredit)
                     TAB_PRODUCTION -> ProductionTab(anime, extras, studios, query, onOpenCredit)
                 }
@@ -296,37 +272,130 @@ private fun CreditsContent(
     }
 }
 
+/** Compact Staff & Credits top bar with the title, subtitle and optional search action. */
 @Composable
 private fun CreditsTopBar(
     onBack: () -> Unit,
     searchOpen: Boolean,
     onToggleSearch: () -> Unit,
+    subtitle: String? = null,
+    showSearch: Boolean = true,
 ) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .padding(top = 6.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         GlassIconButton(
             icon = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = "Back",
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterStart),
         )
-        Text(
-            text = "Credits",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.86f),
-            maxLines = 1,
-            modifier = Modifier.align(Alignment.Center),
-        )
-        GlassIconButton(
-            icon = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
-            contentDescription = if (searchOpen) "Close credits search" else "Search credits",
-            onClick = onToggleSearch,
-            modifier = Modifier.align(Alignment.CenterEnd),
-        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp),
+        ) {
+            Text(
+                text = "Staff & Credits",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (showSearch) {
+            GlassIconButton(
+                icon = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+                contentDescription = if (searchOpen) "Close credits search" else "Search credits",
+                onClick = onToggleSearch,
+            )
+        }
+    }
+}
+
+/** Quiet skeleton mirroring the segmented tabs, featured cards and structured credit rows. */
+@Composable
+private fun CreditsSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Spacer(Modifier.height(4.dp))
+            SkeletonBone(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = AniShapes.pill,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(2) {
+                    SkeletonBone(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(88.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                }
+            }
+            SkeletonBone(
+                modifier = Modifier
+                    .width(128.dp)
+                    .height(14.dp),
+                shape = RoundedCornerShape(AniRadius.tiny),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                repeat(4) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SkeletonBone(
+                            modifier = Modifier.size(44.dp),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.55f)
+                                    .height(13.dp),
+                                shape = RoundedCornerShape(AniRadius.tiny),
+                            )
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.36f)
+                                    .height(10.dp),
+                                shape = RoundedCornerShape(AniRadius.tiny),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -410,27 +479,112 @@ private fun NoCreditsMatch(query: String) {
     }
 }
 
-private fun originalRole(credits: List<StaffCredit>): String =
-    credits.map { it.role }.firstOrNull { role ->
-        val lower = role.lowercase()
-        "original" in lower || "creator" in lower || "story" in lower
-    } ?: credits.first().role
+/** Per-tab empty state shown when the catalog genuinely has no entries for that category. */
+@Composable
+private fun CreditsTabEmpty(
+    title: String,
+    message: String,
+) {
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        variant = GlassVariant.STANDARD,
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = 18.dp,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
 
+internal fun isOriginalOrCreatorRole(role: String): Boolean {
+    val lower = role.lowercase()
+    return "original" in lower || "creator" in lower || "story" in lower
+}
+
+/**
+ * Groups one person's multiple real staff credits by name while preserving the catalog's order
+ * and each person's role order. No synthetic people or roles are added.
+ */
+internal fun groupStaffCredits(staff: List<StaffCredit>): List<List<StaffCredit>> {
+    val grouped = LinkedHashMap<String, MutableList<StaffCredit>>()
+    staff.filter { it.name.isNotBlank() }.forEach { credit ->
+        grouped.getOrPut(credit.name.trim().lowercase()) { mutableListOf() }.add(credit)
+    }
+    return grouped.values.toList()
+}
+
+internal data class FeaturedStaffSplit(
+    val featured: List<List<StaffCredit>>,
+    val remaining: List<List<StaffCredit>>,
+)
+
+/**
+ * Picks up to [count] featured staff people, preferring an original creator/story credit first
+ * and then catalog order. Everyone else stays in the structured list so nobody is duplicated.
+ */
+internal fun splitFeaturedStaff(
+    groups: List<List<StaffCredit>>,
+    count: Int = 2,
+): FeaturedStaffSplit {
+    val limit = count.coerceAtLeast(0)
+    if (limit == 0 || groups.isEmpty()) return FeaturedStaffSplit(emptyList(), groups)
+    val picked = mutableListOf<Int>()
+    val originalIndex = groups.indexOfFirst { credits ->
+        credits.any { isOriginalOrCreatorRole(it.role) }
+    }
+    if (originalIndex >= 0) picked += originalIndex
+    var cursor = 0
+    while (picked.size < limit && cursor < groups.size) {
+        if (cursor !in picked) picked += cursor
+        cursor += 1
+    }
+    val featuredIndices = picked.toSet()
+    return FeaturedStaffSplit(
+        featured = picked.map { groups[it] },
+        remaining = groups.filterIndexed { index, _ -> index !in featuredIndices },
+    )
+}
+
+internal fun creditsInitials(name: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (words.isEmpty()) return "?"
+    return if (words.size == 1) {
+        words.first().take(2).uppercase()
+    } else {
+        (words.first().take(1) + words.last().take(1)).uppercase()
+    }
+}
+
+private fun originalRole(credits: List<StaffCredit>): String =
+    credits.map { it.role }.firstOrNull(::isOriginalOrCreatorRole) ?: credits.first().role
+
+/** Compact featured-person card with the provider portrait when available, otherwise initials. */
 @Composable
 private fun CreditsTopCard(
     name: String,
     role: String,
-    paletteIndex: Int,
+    imageUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val shape = MaterialTheme.shapes.medium
-    val roleColor = if (paletteIndex == 0) MaterialTheme.colorScheme.primary else Color(0xFF8FB4FF)
-    Column(
+    val primary = MaterialTheme.colorScheme.primary
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 152.dp)
+            .heightIn(min = 84.dp)
             .pressScale(interactionSource, 0.98f)
             .aniSurface(shape = shape, elevated = false)
             .clickable(
@@ -439,38 +593,41 @@ private fun CreditsTopCard(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(14.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        AniInitialsTile(
+        CreditsAvatar(
             name = name,
-            size = 48.dp,
-            paletteIndex = paletteIndex,
-            shape = RoundedCornerShape(15.dp),
+            imageUrl = imageUrl,
+            size = 44.dp,
+            shape = RoundedCornerShape(14.dp),
         )
-        Spacer(Modifier.size(14.dp))
-        Box(
-            modifier = Modifier
-                .clip(AniShapes.pill)
-                .background(roleColor.copy(alpha = 0.10f))
-                .border(1.dp, roleColor.copy(alpha = 0.65f), AniShapes.pill)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .clip(AniShapes.pill)
+                    .background(primary.copy(alpha = 0.12f))
+                    .border(1.dp, primary.copy(alpha = 0.55f), AniShapes.pill)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = role,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
-                text = role,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = roleColor,
-                maxLines = 1,
+                text = name,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.size(12.dp))
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -532,35 +689,34 @@ private fun AdditionalCrewFooter(
 private fun StaffTab(
     anime: Anime,
     extras: AnimeDetailsExtras,
-    staff: List<StaffCredit>,
+    staffGroups: List<List<StaffCredit>>,
     query: String,
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
+    if (staffGroups.isEmpty()) {
+        CreditsTabEmpty(
+            title = "No staff listed",
+            message = "The catalog doesn't list main staff for this title.",
+        )
+        return
+    }
     val title = anime.preferredTitle
     val staffUrl = { name: String -> "https://anilist.co/search/staff?search=${Uri.encode(name)}" }
-    // Group a person's multiple real credits onto one row instead of repeating their portrait.
-    val grouped = remember(staff) {
-        val order = LinkedHashMap<String, MutableList<StaffCredit>>()
-        staff.forEach { credit ->
-            order.getOrPut(credit.name.lowercase()) { mutableListOf() }.add(credit)
-        }
-        order.values.toList()
-    }
     val q = query.trim().lowercase()
-    val filtered = remember(grouped, q) {
+    val filtered = remember(staffGroups, q) {
         if (q.isEmpty()) {
-            grouped
+            staffGroups
         } else {
-            grouped.filter { credits ->
+            staffGroups.filter { credits ->
                 credits.any { it.name.lowercase().contains(q) || it.role.lowercase().contains(q) }
             }
         }
     }
-    var showAll by remember(q) { mutableStateOf(false) }
     if (filtered.isEmpty()) {
         NoCreditsMatch(query)
         return
     }
+    var showAll by remember(q) { mutableStateOf(false) }
 
     fun openPerson(credits: List<StaffCredit>) {
         val lead = credits.first()
@@ -581,64 +737,27 @@ private fun StaffTab(
         )
     }
 
-    fun openStudio(studio: String) {
-        onOpenCredit(
-            CreditInfo(
-                name = studio,
-                role = "Animation Production",
-                description = "Listed by the catalog as an animation studio for \"$title\".",
-                otherWorks = anime.studios
-                    .filter { it != studio }
-                    .map { "Co-credited on \"$title\" with $it" },
-                sourceUrl = "https://anilist.co/search/studio?search=${Uri.encode(studio)}",
-                sourceLabel = "Open $studio on AniList",
-                kind = CreditKind.STUDIO,
-                remoteId = extras.studioIds[studio],
-            ),
-        )
-    }
+    val split = remember(filtered) { splitFeaturedStaff(filtered, count = 2) }
+    val displayed = if (showAll) split.remaining else split.remaining.take(4)
+    val additional = (split.remaining.sumOf { it.size } - displayed.sumOf { it.size }).coerceAtLeast(0)
 
-    val originalIndex = remember(filtered) {
-        val found = filtered.indexOfFirst { credits ->
-            credits.any { credit ->
-                val role = credit.role.lowercase()
-                "original" in role || "creator" in role || "story" in role
-            }
-        }
-        if (found >= 0) found else 0
-    }
-    val originalCredits = filtered.getOrNull(originalIndex)
-    val others = filtered.filterIndexed { index, _ -> index != originalIndex }
-    val displayed = if (showAll) others else others.take(4)
-    val shownEntries = (originalCredits?.size ?: 0) + displayed.sumOf { it.size }
-    val additional = (filtered.sumOf { it.size } - shownEntries).coerceAtLeast(0)
-    val studio = anime.studios.firstOrNull()
-    val showStudioCard = studio != null && (
-        q.isEmpty() || studio.lowercase().contains(q) || "animation production".contains(q)
-    )
-
-    if (originalCredits != null || showStudioCard) {
+    if (split.featured.isNotEmpty()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (originalCredits != null) {
-                val lead = originalCredits.first()
+            split.featured.forEachIndexed { index, credits ->
+                val lead = credits.first()
                 CreditsTopCard(
                     modifier = Modifier.weight(1f),
                     name = lead.name,
-                    role = originalRole(originalCredits),
-                    paletteIndex = 0,
-                    onClick = { openPerson(originalCredits) },
-                )
-            }
-            if (showStudioCard && studio != null) {
-                CreditsTopCard(
-                    modifier = Modifier.weight(1f),
-                    name = studio,
-                    role = "Animation Production",
-                    paletteIndex = 1,
-                    onClick = { openStudio(studio) },
+                    role = if (index == 0 && credits.any { isOriginalOrCreatorRole(it.role) }) {
+                        originalRole(credits)
+                    } else {
+                        credits.joinToString(" \u00B7 ") { it.role }
+                    },
+                    imageUrl = credits.firstNotNullOfOrNull { it.imageUrl },
+                    onClick = { openPerson(credits) },
                 )
             }
         }
@@ -666,7 +785,7 @@ private fun StaffTab(
                     CreditsPersonRow(
                         name = lead.name,
                         role = credits.joinToString(" \u00B7 ") { it.role },
-                        paletteIndex = index,
+                        imageUrl = credits.firstNotNullOfOrNull { it.imageUrl },
                         onClick = { openPerson(credits) },
                     )
                 }
@@ -679,7 +798,7 @@ private fun StaffTab(
             label = if (showAll) {
                 "Show fewer crew credits"
             } else {
-                "$additional additional crew credits"
+                "$additional more crew credits"
             },
             onClick = { showAll = !showAll },
         )
@@ -693,6 +812,13 @@ private fun CastTab(
     query: String,
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
+    if (cast.isEmpty()) {
+        CreditsTabEmpty(
+            title = "No cast listed",
+            message = "The catalog doesn't list characters or voice actors for this title.",
+        )
+        return
+    }
     val title = anime.preferredTitle
     val staffUrl = { name: String -> "https://anilist.co/search/staff?search=${Uri.encode(name)}" }
     val characterUrl = { name: String -> "https://anilist.co/search/character?search=${Uri.encode(name)}" }
@@ -774,6 +900,14 @@ private fun ProductionTab(
     query: String,
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
+    val source = mediaSourceLabel(extras.sourceMaterial)
+    if (studios.isEmpty() && source == null) {
+        CreditsTabEmpty(
+            title = "No production details listed",
+            message = "The catalog doesn't list studios or source material for this title.",
+        )
+        return
+    }
     val title = anime.preferredTitle
     val studioUrl = { name: String -> "https://anilist.co/search/studio?search=${Uri.encode(name)}" }
     val q = query.trim().lowercase()
@@ -782,7 +916,6 @@ private fun ProductionTab(
     } else {
         studios.filter { it.lowercase().contains(q) || "animation studio".contains(q) }
     }
-    val source = mediaSourceLabel(extras.sourceMaterial)
     val sourceMatches = source != null && (
         q.isEmpty() || source.lowercase().contains(q) || "source material".contains(q) || "production".contains(q)
     )
@@ -792,34 +925,52 @@ private fun ProductionTab(
     }
     if (filteredStudios.isNotEmpty()) {
         SectionLabel(
-            text = "Animation studios",
-            subtitle = "Studios credited by the catalog",
+            text = "Companies",
+            subtitle = "Animation studios credited by the catalog",
         )
-        filteredStudios.forEach { studio ->
-            CreditsOrganisationRow(
-                name = studio,
-                role = "Animation studio",
-                onClick = {
-                    onOpenCredit(
-                        CreditInfo(
-                            name = studio,
-                            role = "Animation studio",
-                            description = "Listed by the catalog as an animation studio for \"$title\".",
-                            otherWorks = studios
-                                .filter { it != studio }
-                                .map { "Co-credited on \"$title\" with $it" },
-                            sourceUrl = studioUrl(studio),
-                            sourceLabel = "Open $studio on AniList",
-                            kind = CreditKind.STUDIO,
-                            remoteId = extras.studioIds[studio],
-                        ),
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            variant = GlassVariant.STANDARD,
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = 0.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                filteredStudios.forEachIndexed { index, studio ->
+                    if (index > 0) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)),
+                        )
+                    }
+                    CreditsOrganisationRow(
+                        name = studio,
+                        role = "Animation studio",
+                        onClick = {
+                            onOpenCredit(
+                                CreditInfo(
+                                    name = studio,
+                                    role = "Animation studio",
+                                    description = "Listed by the catalog as an animation studio for \"$title\".",
+                                    otherWorks = studios
+                                        .filter { it != studio }
+                                        .map { "Co-credited on \"$title\" with $it" },
+                                    sourceUrl = studioUrl(studio),
+                                    sourceLabel = "Open $studio on AniList",
+                                    kind = CreditKind.STUDIO,
+                                    remoteId = extras.studioIds[studio],
+                                ),
+                            )
+                        },
                     )
-                },
-            )
+                }
+            }
         }
     }
     if (sourceMatches && source != null) {
-        SectionLabel(text = "Production", subtitle = "Original source material")
+        SectionLabel(text = "Source", subtitle = "Original source material")
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
             variant = GlassVariant.STANDARD,
@@ -867,7 +1018,7 @@ private fun CreditsAvatar(
             )
         } else {
             Text(
-                text = name.trim().take(1).uppercase().ifEmpty { "?" },
+                text = creditsInitials(name),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = AniDisplay,
                     fontWeight = FontWeight.SemiBold,
@@ -882,14 +1033,14 @@ private fun CreditsAvatar(
 private fun CreditsPersonRow(
     name: String,
     role: String,
-    paletteIndex: Int,
+    imageUrl: String?,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp)
+            .heightIn(min = 68.dp)
             .pressScale(interactionSource, 0.985f)
             .clickable(
                 interactionSource = interactionSource,
@@ -897,16 +1048,16 @@ private fun CreditsPersonRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AniInitialsTile(
+        CreditsAvatar(
             name = name,
-            size = 48.dp,
-            paletteIndex = paletteIndex,
-            shape = RoundedCornerShape(15.dp),
+            imageUrl = imageUrl,
+            size = 44.dp,
+            shape = RoundedCornerShape(14.dp),
         )
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
@@ -943,25 +1094,24 @@ private fun CreditsOrganisationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
+            .heightIn(min = 68.dp)
             .pressScale(interactionSource, 0.985f)
-            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AniInitialsTile(
+        CreditsAvatar(
             name = name,
-            size = 48.dp,
-            paletteIndex = 1,
-            shape = RoundedCornerShape(15.dp),
+            imageUrl = null,
+            size = 44.dp,
+            shape = RoundedCornerShape(14.dp),
         )
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
@@ -1009,7 +1159,7 @@ private fun CreditsCastCard(
                 .clickable(role = Role.Button, onClick = onOpenCharacter),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CreditsAvatar(name = character.name, imageUrl = character.imageUrl, size = 58.dp, shape = CircleShape)
+            CreditsAvatar(name = character.name, imageUrl = character.imageUrl, size = 52.dp, shape = CircleShape)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1030,9 +1180,21 @@ private fun CreditsCastCard(
                     )
                 }
             }
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                modifier = Modifier.size(18.dp),
+            )
         }
         if (character.voiceActors.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Voiced by",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 2.dp),
+                )
                 character.voiceActors.forEach { va ->
                     val interactionSource = remember { MutableInteractionSource() }
                     Row(

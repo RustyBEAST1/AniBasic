@@ -117,6 +117,7 @@ import app.anibasic.android.domain.model.AnimeDetailsExtras
 import app.anibasic.android.domain.model.CharacterCredit
 import app.anibasic.android.domain.model.CreditKind
 import app.anibasic.android.domain.model.RelatedAnime
+import app.anibasic.android.domain.model.RankingChip
 import app.anibasic.android.domain.model.StaffCredit
 import app.anibasic.android.domain.model.TrailerInfo
 import app.anibasic.android.domain.model.VoiceActorCredit
@@ -170,6 +171,7 @@ fun AnimeDetailsScreen(
     onBack: () -> Unit,
     onOpenAnime: (Long) -> Unit = {},
     onOpenCredits: (Long) -> Unit = {},
+    onOpenTrailer: (String) -> Unit = {},
     viewModel: AnimeDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -262,6 +264,9 @@ fun AnimeDetailsScreen(
                         .filter { it.isNotEmpty() }
                         .distinct()
                 }
+                val rankingChips = remember(extras.rankings, extras.favourites, anime.releaseYear, anime.season) {
+                    extras.rankingChips(anime.releaseYear, anime.season)
+                }
                 val hasCredits = extras.hasCredits(anime)
                 LazyColumn(
                     modifier = Modifier
@@ -278,6 +283,15 @@ fun AnimeDetailsScreen(
                             anime = anime,
                             modifier = Modifier.padding(top = 14.dp),
                         )
+                    }
+
+                    if (rankingChips.isNotEmpty()) {
+                        item(key = "ranking_chips") {
+                            RankingChipRow(
+                                chips = rankingChips,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
                     }
 
                     if (entry == null) {
@@ -327,7 +341,9 @@ fun AnimeDetailsScreen(
                                 GlassTagGroup(
                                     title = "Tags",
                                     tags = tagList,
-                                    selectedTags = remember(tagList) { setOf(tagList.first()) },
+                                    collapsible = true,
+                                    collapsedCount = 5,
+                                    showDots = false,
                                     actionLabel = if (hasCredits) "View Staff & Cast" else null,
                                     onAction = if (hasCredits) {
                                         { onOpenCredits(anime.id) }
@@ -344,7 +360,14 @@ fun AnimeDetailsScreen(
                         item(key = "trailer") {
                             TrailerSection(
                                 trailer = trailer,
-                                onPlay = { url -> openExternalUrl(context, url) },
+                                onPlay = { url ->
+                                    val youtubeId = trailer.youtubeId
+                                    if (youtubeId != null && isSafeYoutubeVideoId(youtubeId)) {
+                                        onOpenTrailer(youtubeId)
+                                    } else {
+                                        openExternalUrl(context, url)
+                                    }
+                                },
                             )
                         }
                     }
@@ -969,6 +992,55 @@ private fun HeroMetaRow(
     }
 }
 
+/**
+ * Horizontal row of provider-supplied ranking and favourite chips. Only chips derived from real
+ * catalog numbers are passed in, so an unavailable rank simply means no chip is shown.
+ */
+@Composable
+private fun RankingChipRow(
+    chips: List<RankingChip>,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        chips.forEach { chip ->
+            GlassSurface(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = chip.description
+                },
+                variant = GlassVariant.STANDARD,
+                shape = AniShapes.pill,
+                contentPadding = 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = chip.label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AddToLibraryRow(
     onAdd: () -> Unit,
@@ -1114,19 +1186,23 @@ private fun AddToLibraryRow(
 @Composable
 private fun HeroScoreCard(
     rating: Double,
+    sourceLabel: String? = null,
+    rankLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val bars = listOf(6.dp, 9.dp, 12.dp, 16.dp, 21.dp)
+    val bars = listOf(7.dp, 10.dp, 13.dp, 17.dp, 22.dp)
     val primary = MaterialTheme.colorScheme.primary
+    // Bar fill follows the real score: each step lights up as the rating crosses it.
+    val level = (rating / 10.0).coerceIn(0.0, 1.0) * bars.size
     GlassSurface(
-        modifier = modifier.width(114.dp),
+        modifier = modifier.width(126.dp),
         variant = GlassVariant.ELEVATED,
         shape = RoundedCornerShape(18.dp),
         contentPadding = 12.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1151,17 +1227,22 @@ private fun HeroScoreCard(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 bars.forEachIndexed { index, height ->
+                    val fill = (level - index).coerceIn(0.0, 1.0).toFloat()
                     Box(
                         modifier = Modifier
                             .width(6.dp)
                             .height(height)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(primary.copy(alpha = 0.5f + index * 0.125f)),
+                            .background(primary.copy(alpha = 0.24f + fill * 0.76f)),
                     )
                 }
             }
             Text(
-                text = "SCORE SPECTRUM",
+                text = sourceLabel
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { "${it.uppercase()} SCORE" }
+                    ?: "SCORE SPECTRUM",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 8.5.sp,
                     letterSpacing = 0.6.sp,
@@ -1170,6 +1251,18 @@ private fun HeroScoreCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
+            if (!rankLabel.isNullOrBlank()) {
+                Text(
+                    text = rankLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.sp,
+                        letterSpacing = 0.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = primary,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -1178,8 +1271,15 @@ private fun HeroScoreCard(
 private fun DetailsHero(anime: Anime) {
     val bg = MaterialTheme.colorScheme.background
     val dims = LocalAppDimensions.current
-    val heroHeight = (dims.heroHeight + 132.dp).coerceAtMost(440.dp)
+    // Compact hero: the poster stays cinematic while actions, rankings and synopsis sit higher.
+    val heroHeight = (dims.heroHeight + 36.dp).coerceAtMost(340.dp)
     val primary = MaterialTheme.colorScheme.primary
+    val globalRank = remember(anime.extras.rankings) {
+        anime.extras.rankings
+            .filter { it.rank > 0 && it.type.equals("RATED", ignoreCase = true) && it.allTime }
+            .minByOrNull { it.rank }
+            ?.rank
+    }
     val metaLabel = remember(anime) {
         buildList {
             if (anime.season != AnimeSeason.UNKNOWN) {
@@ -1282,7 +1382,7 @@ private fun DetailsHero(anime: Anime) {
                 val altTitle = (listOfNotNull(anime.englishTitle) + anime.alternativeTitles)
                     .firstOrNull { candidate ->
                         candidate.isNotBlank() &&
-                            !candidate.equals(anime.title, ignoreCase = true) &&
+                            !candidate.equals(anime.preferredTitle, ignoreCase = true) &&
                             !candidate.containsJapaneseScript()
                     }
                 if (altTitle != null) {
@@ -1297,7 +1397,11 @@ private fun DetailsHero(anime: Anime) {
                 }
             }
             anime.averageRating?.let { rating ->
-                HeroScoreCard(rating = rating)
+                HeroScoreCard(
+                    rating = rating,
+                    sourceLabel = anime.sourceProvider.displayName,
+                    rankLabel = globalRank?.let { "GLOBAL #$it" },
+                )
             }
         }
     }
@@ -1683,7 +1787,7 @@ private fun TrailerSection(
     Column(modifier = Modifier.padding(top = 22.dp)) {
         SectionHeading(
             title = "Trailer",
-            subtitle = "Opens on YouTube in your browser or the YouTube app.",
+            subtitle = "Plays inside AniBasic through YouTube's official embedded player.",
         )
         Spacer(Modifier.height(2.dp))
         Box(

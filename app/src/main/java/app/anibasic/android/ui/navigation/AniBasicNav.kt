@@ -48,6 +48,7 @@ import app.anibasic.android.ui.screens.collections.CollectionDetailScreen
 import app.anibasic.android.ui.screens.collections.CollectionsScreen
 import app.anibasic.android.ui.screens.details.AnimeDetailsScreen
 import app.anibasic.android.ui.screens.details.CreditsScreen
+import app.anibasic.android.ui.screens.details.TrailerPlayerScreen
 import app.anibasic.android.ui.screens.discover.DiscoverScreen
 import app.anibasic.android.ui.screens.library.LibraryScreen
 import app.anibasic.android.ui.screens.notifications.NotificationSettingsScreen
@@ -87,6 +88,9 @@ sealed class Route(val path: String) {
     }
     data object Credits : Route("credits/{animeId}") {
         fun create(animeId: Long): String = "credits/$animeId"
+    }
+    data object Trailer : Route("trailer/{videoId}") {
+        fun create(videoId: String): String = "trailer/$videoId"
     }
 }
 
@@ -202,6 +206,7 @@ fun AniBasicAppShell(
                     onBack = { navController.popBackStack() },
                     onOpenAnime = { id -> navController.navigate(Route.AnimeDetails.create(id)) },
                     onOpenCredits = { id -> navController.navigate(Route.Credits.create(id)) },
+                    onOpenTrailer = { videoId -> navController.navigate(Route.Trailer.create(videoId)) },
                 )
             }
             composable(
@@ -209,6 +214,16 @@ fun AniBasicAppShell(
                 arguments = listOf(navArgument("animeId") { type = NavType.LongType }),
             ) {
                 CreditsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = Route.Trailer.path,
+                arguments = listOf(navArgument("videoId") { type = NavType.StringType }),
+            ) { entry ->
+                val videoId = entry.arguments?.getString("videoId").orEmpty()
+                TrailerPlayerScreen(
+                    videoId = videoId,
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable(Route.Settings.path) {
                 SettingsScreen(
