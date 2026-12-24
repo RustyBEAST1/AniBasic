@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -35,8 +34,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -76,7 +79,7 @@ import app.anibasic.android.domain.model.HomeSectionType
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.domain.model.TrackingStatus
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.domain.phase3.ProfileStatsCalculator
 import app.anibasic.android.ui.components.AniBasicEmblem
 import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniIconButton
@@ -84,11 +87,16 @@ import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniProgressBar
+import app.anibasic.android.ui.components.AppBackground
 import app.anibasic.android.ui.components.DiscoverSkeleton
-import app.anibasic.android.ui.components.EmptyStateView
-import app.anibasic.android.ui.components.ErrorStateView
+import app.anibasic.android.ui.components.EmptyState
+import app.anibasic.android.ui.components.ErrorState
+import app.anibasic.android.ui.components.GlassIconButton
+import app.anibasic.android.ui.components.LogEpisodeButton
 import app.anibasic.android.ui.components.RatingBadge
+import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SectionHeading
+import app.anibasic.android.ui.components.StatCard
 import app.anibasic.android.ui.components.StatusBadge
 import app.anibasic.android.ui.components.asSynopsis
 import app.anibasic.android.ui.components.formatRating
@@ -140,7 +148,7 @@ fun DiscoverScreen(
     val cover = state.featuredItems.firstOrNull()
     val backdropArt = rememberAniListPosterUrl(cover)
 
-    AniBackground(glowColor = glow, artworkUrl = backdropArt) {
+    AppBackground(glowColor = glow, artworkUrl = backdropArt) {
         when {
             state.isLoading && !state.hasContent -> {
                 DiscoverSkeleton(modifier = Modifier.fillMaxSize())
@@ -151,7 +159,7 @@ fun DiscoverScreen(
                     provider = state.provider,
                     onRefresh = { viewModel.refresh() },
                 ) {
-                    ErrorStateView(
+                    ErrorState(
                         message = state.errorMessage.orEmpty(),
                         onRetry = { viewModel.refresh() },
                     )
@@ -163,7 +171,7 @@ fun DiscoverScreen(
                     provider = state.provider,
                     onRefresh = { viewModel.refresh() },
                 ) {
-                    EmptyStateView(
+                    EmptyState(
                         title = "Nothing on the marquee yet",
                         message = "The catalog couldn't return trending titles right now. Pull the feed again in a moment.",
                         actionLabel = "Refresh feed",
@@ -435,60 +443,39 @@ private fun DiscoverTopBar(
     isRefreshing: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Discover",
-                style = MaterialTheme.typography.headlineLarge,
-                color = scheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        ProviderChip(provider = provider)
-        if (onRefresh != null) {
-            Spacer(Modifier.width(8.dp))
-            if (isRefreshing) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .semantics { contentDescription = "Refreshing discover feed" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = scheme.primary,
-                    )
+    ScreenHeader(
+        title = "Discover",
+        modifier = modifier,
+        subtitle = subtitle,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProviderChip(provider = provider)
+                if (onRefresh != null) {
+                    Spacer(Modifier.width(4.dp))
+                    if (isRefreshing) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = "Refreshing discover feed" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = scheme.primary,
+                            )
+                        }
+                    } else {
+                        GlassIconButton(
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = "Refresh discover feed",
+                            onClick = onRefresh,
+                        )
+                    }
                 }
-            } else {
-                AniIconButton(
-                    icon = Icons.Rounded.Refresh,
-                    contentDescription = "Refresh discover feed",
-                    onClick = onRefresh,
-                    size = 40.dp,
-                    tint = scheme.onBackground,
-                )
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -545,7 +532,12 @@ private fun DiscoverBento(
             .padding(top = 4.dp, bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WeeklyPulseCard(pulse = state.weeklyPulse)
+        val quickLogItem = state.continueWatching.firstOrNull()
+        WeeklyPulseCard(
+            pulse = state.weeklyPulse,
+            onLogEpisode = quickLogItem?.let { item -> { onIncrementEpisode(item.anime.id) } },
+            logTitle = quickLogItem?.anime?.preferredTitle,
+        )
 
         AiringStrip(
             items = state.airingItems,
@@ -588,6 +580,71 @@ private fun DiscoverBento(
                 onViewAll = { onOpenBrowse(BrowseCategory.TRENDING) },
             )
         }
+
+        PersonalSummary(
+            trackedTitles = state.trackedTitles,
+            episodesLogged = state.episodesLogged,
+            watchTimeMinutes = state.watchTimeMinutes,
+            currentlyWatching = state.currentlyWatching,
+        )
+    }
+}
+
+/** Compact personal snapshot on Discover: tracked titles, episodes logged, watch time, watching. */
+@Composable
+private fun PersonalSummary(
+    trackedTitles: Int,
+    episodesLogged: Int,
+    watchTimeMinutes: Int,
+    currentlyWatching: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Your summary",
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StatCard(
+                value = trackedTitles.toString(),
+                label = "Titles tracked",
+                icon = Icons.Rounded.Bookmarks,
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                value = currentlyWatching.toString(),
+                label = "Watching",
+                icon = Icons.Rounded.PlayArrow,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StatCard(
+                value = episodesLogged.toString(),
+                label = "Episodes logged",
+                icon = Icons.Rounded.CheckCircle,
+                modifier = Modifier.weight(1f),
+            )
+            StatCard(
+                value = ProfileStatsCalculator.formatWatchTime(watchTimeMinutes),
+                label = "Watch time",
+                icon = Icons.Rounded.Timelapse,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -595,6 +652,8 @@ private fun DiscoverBento(
 private fun WeeklyPulseCard(
     pulse: WeeklyPulse,
     modifier: Modifier = Modifier,
+    onLogEpisode: (() -> Unit)? = null,
+    logTitle: String? = null,
 ) {
     val shape = MaterialTheme.shapes.medium
     val scheme = MaterialTheme.colorScheme
@@ -748,35 +807,55 @@ private fun WeeklyPulseCard(
         }
 
         Spacer(Modifier.height(8.dp))
-        if (pulse.bestDayCount > 0 && pulse.bestDayLabel.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (pulse.bestDayCount > 0 && pulse.bestDayLabel.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Best day",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(scheme.primary.copy(alpha = 0.7f)),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = "${pulse.bestDayLabel} · ${pulse.bestDayCount} ${if (pulse.bestDayCount == 1) "ep" else "eps"}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = scheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
                 Text(
-                    text = "Best day",
+                    text = "Log an episode and your weekly pulse starts here.",
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(5.dp))
-                Box(
-                    modifier = Modifier
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(scheme.primary.copy(alpha = 0.7f)),
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = "${pulse.bestDayLabel} · ${pulse.bestDayCount} ${if (pulse.bestDayCount == 1) "ep" else "eps"}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = scheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
             }
-        } else {
-            Text(
-                text = "Log an episode and your weekly pulse starts here.",
-                style = MaterialTheme.typography.labelSmall,
-                color = scheme.onSurfaceVariant,
-            )
+            if (onLogEpisode != null) {
+                Spacer(Modifier.width(8.dp))
+                LogEpisodeButton(
+                    onClick = onLogEpisode,
+                    label = "Log +1",
+                    modifier = Modifier.semantics {
+                        contentDescription = logTitle?.let { "Log next episode of $it" }
+                            ?: "Log next episode"
+                    },
+                )
+            }
         }
     }
 }
@@ -1097,7 +1176,7 @@ private fun CoverCard(
                 text = anime.preferredTitle,
                 style = MaterialTheme.typography.titleLarge,
                 color = OverlayOnArtStrong,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
@@ -1112,6 +1191,28 @@ private fun CoverCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = OverlayOnArtMuted.copy(alpha = 0.86f),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val genresLine = anime.genres.take(3).joinToString(" · ")
+            if (genresLine.isNotEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = genresLine,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OverlayOnArt.copy(alpha = 0.88f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val synopsis = remember(anime.synopsis) { anime.synopsis.asSynopsis() }
+            if (!synopsis.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = synopsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OverlayOnArtMuted.copy(alpha = 0.84f),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1455,6 +1556,10 @@ private fun TrendingPoster(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        anime.averageRating?.let { rating ->
+            Spacer(Modifier.height(5.dp))
+            RatingBadge(rating = rating)
         }
     }
 }

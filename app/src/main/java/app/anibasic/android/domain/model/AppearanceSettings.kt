@@ -13,7 +13,9 @@ enum class ExtendedThemeMode(val label: String) {
 
 @Serializable
 enum class AccentPalette(val label: String, val darkHex: Long, val lightHex: Long) {
-    // The six V8 color worlds. Silver is the first-boot default.
+    // Midnight Glass is the first-boot default: deep navy canvas with a restrained cyan accent.
+    MIDNIGHT("Midnight", 0xFF45C5E3, 0xFF127C96),
+    // The six V8 color worlds kept for existing preferences.
     SILVER("Silver", 0xFFD2DDEE, 0xFF44536C),
     RED("Red", 0xFFFF9AA2, 0xFFC8283E),
     YELLOW("Yellow", 0xFFFFD964, 0xFFB87E05),
@@ -135,8 +137,8 @@ data class HomeSectionConfig(
 @Immutable
 data class AppearanceSettings(
     val themeMode: ExtendedThemeMode = ExtendedThemeMode.DARK,
-    val accentPalette: AccentPalette = AccentPalette.SILVER,
-    val customAccentArgb: Long = 0xFFD2DDEE,
+    val accentPalette: AccentPalette = AccentPalette.MIDNIGHT,
+    val customAccentArgb: Long = 0xFF45C5E3,
     val style: AppearanceStyle = AppearanceStyle.LIQUID_GLASS,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FLUID,
     val reducedMotionOverride: Boolean = false,

@@ -109,11 +109,11 @@ object AtmosphereExtractor {
         }
 
         if (buckets.isEmpty()) {
-            return AnimeAtmosphere.default(AccentPreset.SILVER.primaryDark)
+            return AnimeAtmosphere.default(AccentPreset.MIDNIGHT.primaryDark)
         }
 
         var bestScore = -1.0
-        var bestColor = Color(0xFFD2DDEE)
+        var bestColor = AccentPreset.MIDNIGHT.primaryDark
         var dominantFallback = bestColor
         var maxCount = -1
 

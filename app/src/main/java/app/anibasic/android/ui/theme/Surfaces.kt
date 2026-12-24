@@ -56,11 +56,11 @@ data class AniSurfaces(
 val LocalAniSurfaces = staticCompositionLocalOf {
     AniSurfaces(
         isDark = true,
-        card = Color(0xCC191F2C),
-        cardElevated = Color(0xD9262F41),
-        cardBorder = Color(0x33E6EDFA),
-        floatingBar = Color(0xDB121723),
-        floatingBorder = Color(0x4DE6EDFA),
+        card = Color(0xCC172332),
+        cardElevated = Color(0xD91C2B3B),
+        cardBorder = Color(0x339BB5CC),
+        floatingBar = Color(0xDB101722),
+        floatingBorder = Color(0x4D9BB5CC),
         useGlass = false,
         showBorder = true,
         depthShadow = true,
@@ -101,13 +101,14 @@ fun rememberAniSurfaces(
     }
     // Glass intensity sets how much of the blurred backdrop shows through; the opacity slider
     // then scales the fill inside a readable band so text stays legible at every setting.
+    // Simplified and Minimal act as reduced-effects fallbacks: opaque tonal fills, no glass wash.
     val glassBase = when (appearance.glassIntensity) {
-        GlassIntensity.SIMPLIFIED -> 0.92f
-        GlassIntensity.SUBTLE -> 0.82f
-        GlassIntensity.BALANCED -> 0.74f
-        GlassIntensity.RICH -> 0.64f
+        GlassIntensity.SIMPLIFIED -> 0.94f
+        GlassIntensity.SUBTLE -> 0.86f
+        GlassIntensity.BALANCED -> 0.80f
+        GlassIntensity.RICH -> 0.72f
     }
-    val glassAlpha = (glassBase - 0.25f + 0.25f * opacity).coerceIn(0.38f, 0.96f)
+    val glassAlpha = (glassBase - 0.25f + 0.25f * opacity).coerceIn(0.46f, 0.96f)
     val cardAlpha = when (style) {
         AppearanceStyle.MINIMAL -> 0.95f
         AppearanceStyle.LIQUID_GLASS -> if (glass) glassAlpha else 0.92f
@@ -115,7 +116,7 @@ fun rememberAniSurfaces(
     }
     val floatingAlpha = when (style) {
         AppearanceStyle.MINIMAL -> 0.97f
-        AppearanceStyle.LIQUID_GLASS -> (glassAlpha + 0.12f).coerceAtMost(0.97f)
+        AppearanceStyle.LIQUID_GLASS -> (glassAlpha + 0.14f).coerceAtMost(0.97f)
         AppearanceStyle.CINEMATIC -> 0.86f
     }
     val depth = !minimal && appearance.glassDepthShadow
@@ -180,12 +181,12 @@ fun Modifier.aniSurface(
     val world = LocalAniWorld.current
     val shadowElevation: Dp = when {
         !shadow -> 0.dp
-        floating -> 22.dp
+        floating -> 12.dp
         !tokens.depthShadow -> 0.dp
-        tokens.useGlass && elevated -> 12.dp
-        tokens.useGlass -> 8.dp
-        elevated -> 8.dp
-        else -> 4.dp
+        tokens.useGlass && elevated -> 6.dp
+        tokens.useGlass -> 4.dp
+        elevated -> 4.dp
+        else -> 2.dp
     }
     var modifier = this
     if (shadowElevation > 0.dp) {
@@ -194,12 +195,12 @@ fun Modifier.aniSurface(
             shape = shape,
             clip = false,
             ambientColor = if (tokens.isDark) {
-                Color.Black.copy(alpha = 0.46f)
+                Color.Black.copy(alpha = 0.34f)
             } else {
                 world.shadow.copy(alpha = 0.12f)
             },
             spotColor = if (tokens.isDark) {
-                world.shadow.copy(alpha = 0.52f)
+                world.shadow.copy(alpha = 0.38f)
             } else {
                 world.shadow.copy(alpha = 0.18f)
             },
@@ -232,15 +233,15 @@ fun Modifier.aniSurface(
         }
         modifier = modifier.background(Brush.verticalGradient(sheen), shape)
     }
-    // Silver Chrome refraction: a luminous top-left white sheen, an ice-blue glint catching the
-    // top-right corner and a silver-blue bounce rising from the bottom-right. Drawn after the
+    // Midnight Glass refraction: a restrained top-left light wash, a faint cyan glint catching the
+    // top-right corner and a soft blue-grey bounce rising from the bottom-right. Drawn after the
     // body fills so the glass reads as lit rather than tinted.
     if (tokens.useGlass) {
         val sheenStrength = tokens.sheenAlpha.coerceIn(0f, 1f)
         if (sheenStrength > 0.01f) {
-            val topSheen = Color.White.copy(alpha = (if (tokens.isDark) 0.40f else 0.76f) * sheenStrength)
-            val coolGlint = world.glint.copy(alpha = (if (tokens.isDark) 0.15f else 0.12f) * sheenStrength)
-            val pinkBounce = world.bounce.copy(alpha = (if (tokens.isDark) 0.18f else 0.18f) * sheenStrength)
+            val topSheen = Color.White.copy(alpha = (if (tokens.isDark) 0.14f else 0.42f) * sheenStrength)
+            val coolGlint = world.glint.copy(alpha = (if (tokens.isDark) 0.07f else 0.06f) * sheenStrength)
+            val pinkBounce = world.bounce.copy(alpha = (if (tokens.isDark) 0.075f else 0.08f) * sheenStrength)
             modifier = modifier.drawBehind {
                 drawRect(
                     brush = Brush.radialGradient(
@@ -268,9 +269,9 @@ fun Modifier.aniSurface(
     }
     if (border) {
         modifier = if (tokens.useGlass && tokens.glassBorderHighlight && gradients.glassRim.isNotEmpty()) {
-            // Specular rim: bright catch-light top-left fading to a faint accent edge bottom-right.
+            // Fine silver-blue rim: subtle catch-light top-left fading to a faint edge bottom-right.
             modifier.border(
-                width = 1.3.dp,
+                width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = gradients.glassRim,
                     start = Offset.Zero,

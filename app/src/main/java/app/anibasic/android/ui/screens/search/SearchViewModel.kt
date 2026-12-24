@@ -188,6 +188,20 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    /** Removes a single recent search term, leaving the rest untouched. */
+    fun removeHistory(term: String) {
+        viewModelScope.launch {
+            preferencesRepository.removeSearchQuery(term)
+        }
+    }
+
+    /** Clears every genre/format filter and returns to an unfiltered catalog search. */
+    fun clearGenreFilters() {
+        val current = _uiState.value.filters
+        if (current.genres.isEmpty() && current.format == null) return
+        applyFilters(current.copy(genres = emptySet(), format = null))
+    }
+
     // ------------------------------------------------------------------ filters & provider
 
     fun applyFilters(newFilters: SearchFilters) {

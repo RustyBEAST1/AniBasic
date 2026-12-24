@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,24 +51,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.phase3.CalendarEvent
 import app.anibasic.android.domain.phase3.CalendarPlanner
-import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.components.CalendarSkeleton
-import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniCard
-import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
-import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.AppBackground
+import app.anibasic.android.ui.components.CalendarSkeleton
+import app.anibasic.android.ui.components.EmptyState
+import app.anibasic.android.ui.components.GlassIconButton
+import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
+import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SectionHeading
+import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.ui.components.StatusPill
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.pressScale
 import kotlinx.coroutines.delay
@@ -85,6 +89,7 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(
     onOpenAnime: (Long) -> Unit,
+    onOpenNotifications: () -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,21 +111,28 @@ fun CalendarScreen(
         }
     }
 
-    AniBackground {
+    AppBackground {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "cal_header") {
-                AniScreenHeader(
-                    title = "What airs next.",
+                ScreenHeader(
+                    title = "Release Calendar",
                     subtitle = "New episodes for titles in Watching, shown in your local time (${zone.id}).",
                     trailing = {
-                        AniIconButton(
-                            icon = Icons.Rounded.Refresh,
-                            contentDescription = "Refresh release schedule",
-                            onClick = { viewModel.refresh() },
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            GlassIconButton(
+                                icon = Icons.Rounded.Notifications,
+                                contentDescription = "Notification settings",
+                                onClick = onOpenNotifications,
+                            )
+                            GlassIconButton(
+                                icon = Icons.Rounded.Refresh,
+                                contentDescription = "Refresh release schedule",
+                                onClick = { viewModel.refresh() },
+                            )
+                        }
                     },
                 )
             }
@@ -134,7 +146,7 @@ fun CalendarScreen(
 
             if (state.watchingCount == 0) {
                 item(key = "cal_empty") {
-                    EmptyStateView(
+                    EmptyState(
                         title = "Nothing airing yet",
                         message = "Move an anime to Watching and its release schedule will appear here. Only real provider timestamps are shown - nothing is estimated.",
                         modifier = Modifier.padding(horizontal = 20.dp),
@@ -178,6 +190,28 @@ fun CalendarScreen(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
+                    if (state.seasons.isNotEmpty()) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            item(key = "season_all") {
+                                AniPill(
+                                    label = "All seasons",
+                                    selected = state.seasonFilter == null,
+                                    onClick = { viewModel.selectSeason(null) },
+                                )
+                            }
+                            items(state.seasons, key = { "season_${it.name}" }) { season ->
+                                AniPill(
+                                    label = season.label,
+                                    selected = state.seasonFilter == season,
+                                    onClick = { viewModel.selectSeason(season) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -834,19 +868,20 @@ private fun WeekStrip(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 2.dp)
+                            .heightIn(min = 60.dp)
                             .clip(shape)
                             .background(
                                 when {
                                     selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                                    cell.isToday -> MaterialTheme.colorScheme.surfaceVariant
+                                    cell.isToday -> MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)
                                     else -> Color.Transparent
                                 },
                             )
                             .then(
-                                if (selected) {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape)
-                                } else {
-                                    Modifier
+                                when {
+                                    selected -> Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f), shape)
+                                    cell.isToday -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                                    else -> Modifier
                                 },
                             )
                             .semantics(mergeDescendants = true) {
@@ -864,6 +899,7 @@ private fun WeekStrip(
                             .clickable { onSelectDate(date) }
                             .padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
                             text = date.format(dayFormatter),
@@ -1017,6 +1053,16 @@ private fun CalendarEventRow(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(5.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        event.anime.averageRating?.let { rating ->
+                            RatingBadge(rating = rating)
+                        }
+                        StatusPill(status = TrackingStatus.WATCHING)
+                    }
                     if (countdown != null) {
                         Spacer(Modifier.height(5.dp))
                         AniMetaChip(label = countdown)
@@ -1026,7 +1072,9 @@ private fun CalendarEventRow(
             TextButton(
                 onClick = onHide,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .padding(end = 4.dp),
             ) {
                 Text(
                     text = "Hide",

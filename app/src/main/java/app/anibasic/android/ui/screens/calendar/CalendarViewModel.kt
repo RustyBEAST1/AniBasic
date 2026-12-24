@@ -6,6 +6,7 @@ import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.local.datastore.KeyValueStore
 import app.anibasic.android.domain.model.AiringEpisode
 import app.anibasic.android.domain.model.Anime
+import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.model.CachedSchedule
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibraryQuery
@@ -47,10 +48,12 @@ data class CalendarUnavailable(val anime: Anime, val state: ScheduleState)
 
 data class CalendarUiState(
     val isLoading: Boolean = true,
-    val mode: CalendarMode = CalendarMode.MONTH,
+    val mode: CalendarMode = CalendarMode.WEEK,
     val month: YearMonth = YearMonth.now(),
     val selectedDate: LocalDate = LocalDate.now(),
     val today: LocalDate = LocalDate.now(),
+    val seasonFilter: AnimeSeason? = null,
+    val seasons: List<AnimeSeason> = emptyList(),
     val events: List<CalendarEvent> = emptyList(),
     val nextEvent: CalendarEvent? = null,
     val selectedDayEvents: List<CalendarEvent> = emptyList(),
@@ -93,7 +96,8 @@ class CalendarViewModel @Inject constructor(
     private var selectedDate: LocalDate = LocalDate.now(zone)
     private var month: YearMonth = YearMonth.now(zone)
     private var weekOffset: Int = 0
-    private var mode: CalendarMode = CalendarMode.MONTH
+    private var mode: CalendarMode = CalendarMode.WEEK
+    private var seasonFilter: AnimeSeason? = null
     private var isRefreshing = false
     private var message: String? = null
 
@@ -175,6 +179,12 @@ class CalendarViewModel @Inject constructor(
         recompute()
     }
 
+    /** Season selector: narrows the schedule to titles whose provider season matches. */
+    fun selectSeason(season: AnimeSeason?) {
+        seasonFilter = season
+        recompute()
+    }
+
     fun refresh() = refreshInternal(initial = false)
 
     fun hideAnime(animeId: Long) {
@@ -230,7 +240,8 @@ class CalendarViewModel @Inject constructor(
     private fun recompute() {
         val now = System.currentTimeMillis()
         val zoneNow = LocalDate.now(zone)
-        val entries = watching.map { item ->
+        val scoped = seasonFilter?.let { season -> watching.filter { it.anime.season == season } } ?: watching
+        val entries = scoped.map { item ->
             val cached = schedules[item.anime.id]
             CalendarScheduleEntry(
                 anime = item.anime,
@@ -252,6 +263,10 @@ class CalendarViewModel @Inject constructor(
             month = month,
             selectedDate = selectedDate,
             today = zoneNow,
+            seasonFilter = seasonFilter,
+            seasons = watching.map { it.anime.season }
+                .filter { it != AnimeSeason.UNKNOWN }
+                .distinct(),
             events = filtered,
             nextEvent = CalendarPlanner.nextEvent(filtered, now),
             selectedDayEvents = CalendarPlanner.eventsOnDate(filtered, selectedDate),
@@ -270,7 +285,7 @@ class CalendarViewModel @Inject constructor(
                     isToday = date == zoneNow,
                 )
             },
-            filters = watching.map { CalendarAnimeFilter(it.anime.id, it.anime.preferredTitle) },
+            filters = scoped.map { CalendarAnimeFilter(it.anime.id, it.anime.preferredTitle) },
             selectedAnimeId = selectedAnimeId,
             hiddenTitles = if (hiddenLoaded) {
                 hiddenIds.map { it to calendarHiddenTitleLabel(it, titleById) }.sortedBy { it.second }

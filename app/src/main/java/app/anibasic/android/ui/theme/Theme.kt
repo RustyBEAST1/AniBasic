@@ -26,7 +26,7 @@ fun AniBasicTheme(
     }
     val isAmoled = appearance.themeMode == ExtendedThemeMode.AMOLED
 
-    // Silver is the base world until the user picks another color in Appearance.
+    // Midnight Glass is the base world until the user picks another colour in Appearance.
     val world = remember(appearance.accentPalette, appearance.customAccentArgb, isDark) {
         AniColorWorlds.resolve(
             palette = appearance.accentPalette,
@@ -36,7 +36,8 @@ fun AniBasicTheme(
     }
     val palettePrimary = world.accent
     val primary = if (appearance.dynamicDetailAtmosphere && atmosphere != null) atmosphere.accent else palettePrimary
-    val onPrimary = if (primary.luminance() > 0.5f) Color(0xFF14110B) else Color(0xFFFDFBF7)
+    // Cyan, silver and other bright accents take deep navy ink; deeper accents keep white ink.
+    val onPrimary = if (primary.luminance() > 0.32f) Color(0xFF08161D) else Color.White
 
     val colorScheme = if (isDark) {
         // AMOLED pins the canvas to true black and keeps surfaces neutral near-black; the
@@ -79,7 +80,7 @@ fun AniBasicTheme(
             inversePrimary = primary,
             outline = outline,
             outlineVariant = outline.copy(alpha = 0.14f),
-            error = Color(0xFFF0746E),
+            error = Color(0xFFF07178),
             onError = Color(0xFF1B0808),
             scrim = Color.Black,
         )

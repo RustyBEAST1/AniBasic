@@ -1,56 +1,63 @@
 ---
 name: AniBasic 2.0
-description: Anime tracker with a Liquid Glass interface layered over a Silver Chrome canvas.
+description: Anime tracker with a Midnight Glass interface — deep navy canvas, frosted blue-grey glass and restrained cyan accents.
 colors:
-  ink: "#0E1118"
-  ink-raised: "#121723"
-  ink-panel: "#191F2C"
-  ink-elevated: "#262F41"
-  porcelain: "#F7FAFF"
-  porcelain-soft: "#EEF3FA"
-  porcelain-muted: "#B8C2D2"
-  paper: "#F5F8FC"
-  paper-raised: "#FFFFFF"
-  paper-muted: "#5F6B7E"
-  silver: "#D2DDEE"
-  steel: "#8A99B2"
-  ice: "#C4D6F2"
-  aurora-blue: "#8FB8F0"
-  aurora-steel: "#7C96C4"
-  overlay-scrim: "#06080C"
-  watching: "#3DDC97"
-  planned: "#5AA9FF"
-  completed: "#B388FF"
-  on-hold: "#F5B04C"
-  dropped: "#F26D6D"
-  glass-fill-dark: "rgba(255,255,255,0.125)"
-  glass-rim-dark: "rgba(250,252,255,0.82)"
+  background: "#101722"
+  background-secondary: "#172332"
+  elevated: "#1C2B3B"
+  elevated-high: "#203246"
+  primary-cyan: "#45C5E3"
+  secondary-cyan: "#66D7EB"
+  cyan-deep: "#127C96"
+  text-primary: "#F3F6FA"
+  text-secondary: "#AAB7C7"
+  text-muted: "#78899B"
+  border: "rgba(155,181,204,0.30)"
+  success: "#42C99A"
+  warning: "#E9B45F"
+  error: "#F07178"
+  cta-ink: "#08161D"
+  glass-card-dark: "rgba(23,35,50,0.80)"
+  glass-elevated-dark: "rgba(28,43,59,0.85)"
+  glass-bar-dark: "rgba(16,23,34,0.86)"
+  overlay-on-art: "#F3F6FA"
+  overlay-scrim: "#080B12"
 typography:
-  display:
-    fontFamily: "Poppins"
-    fontSize: "32sp"
-    fontWeight: 700
-    lineHeight: "36sp"
-  headline:
-    fontFamily: "Poppins"
-    fontSize: "24sp"
+  screen-title:
+    fontFamily: "Roboto"
+    fontSize: "29sp"
     fontWeight: 600
-    lineHeight: "30sp"
-  title:
-    fontFamily: "Poppins"
-    fontSize: "16sp"
+    lineHeight: "35sp"
+  section-heading:
+    fontFamily: "Roboto"
+    fontSize: "18sp"
     fontWeight: 600
-    lineHeight: "22sp"
+    lineHeight: "24sp"
+  card-title:
+    fontFamily: "Roboto"
+    fontSize: "15sp"
+    fontWeight: 600
+    lineHeight: "21sp"
   body:
     fontFamily: "Roboto"
     fontSize: "14sp"
     fontWeight: 400
     lineHeight: "20sp"
-  label:
-    fontFamily: "Poppins"
+  supporting:
+    fontFamily: "Roboto"
     fontSize: "12sp"
+    fontWeight: 400
+    lineHeight: "17sp"
+  statistic:
+    fontFamily: "Roboto"
+    fontSize: "24sp"
     fontWeight: 600
-    lineHeight: "16sp"
+    lineHeight: "30sp"
+  nav-label:
+    fontFamily: "Roboto"
+    fontSize: "11sp"
+    fontWeight: 500
+    lineHeight: "13sp"
 rounded:
   tiny: "6dp"
   compact: "12dp"
@@ -68,168 +75,222 @@ spacing:
   screen: "20dp"
   section: "20dp"
 components:
-  glass-card:
-    backgroundColor: "{colors.ink-panel}"
-    textColor: "{colors.porcelain}"
+  glass-surface:
+    backgroundColor: "{colors.elevated}"
+    textColor: "{colors.text-primary}"
     rounded: "{rounded.card}"
     padding: "16dp"
-  glass-bar:
-    backgroundColor: "{colors.ink-raised}"
-    textColor: "{colors.porcelain}"
+  glass-navigation:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.text-primary}"
     rounded: "{rounded.panel}"
-    padding: "8dp"
+    padding: "7dp"
   button-primary:
-    backgroundColor: "{colors.silver}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.primary-cyan}"
+    textColor: "{colors.cta-ink}"
     rounded: "{rounded.pill}"
     height: "50dp"
-  button-tonal:
-    backgroundColor: "{colors.ink-elevated}"
-    textColor: "{colors.porcelain}"
+  filter-chip-selected:
+    backgroundColor: "rgba(69,197,227,0.16)"
+    textColor: "{colors.primary-cyan}"
     rounded: "{rounded.pill}"
-    height: "50dp"
-  chip:
-    backgroundColor: "{colors.ink-panel}"
-    textColor: "{colors.porcelain}"
-    rounded: "{rounded.pill}"
-    padding: "10dp"
+    height: "48dp"
   field:
-    backgroundColor: "{colors.ink-raised}"
-    textColor: "{colors.porcelain}"
-    rounded: "{rounded.control}"
-    height: "54dp"
+    backgroundColor: "{colors.background-secondary}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.card}"
+    height: "56dp"
 ---
 
-# AniBasic Design System
+# AniBasic Design System — Midnight Glass
 
 ## Overview
 
-AniBasic's visual world is **Silver Chrome** — a cool, precision chrome finish: a deep blue-black ink
-canvas (or cool porcelain paper in light mode), a blurred artwork/ambient backdrop washed with ice
-blue, steel and soft platinum bloom, and translucent silver glass panes that catch a top-left
-specular light and fade into a bright cool-silver rim. Every surface in the app — cards, chips,
-buttons, inputs, the floating bottom navigation and bottom-sheet chrome — belongs to this one
-material family. The **Liquid Glass** appearance style is the default; Cinematic (richer artwork
-glow, less translucent) and Minimal (flat opaque surfaces, no glass) remain opt-in presets in
-Appearance.
+AniBasic's visual world is **Midnight Glass**: a deep navy canvas (`#101722`) with a soft ambient
+blue-grey field, frosted blue-grey glass surfaces, fine silver-blue borders and restrained cyan
+accents. It replaces the earlier Silver Chrome / Liquid Glass direction with a calmer, more
+information-dense language modelled on premium mobile trackers: compact cards, clear hierarchy,
+structured statistics and minimal glow. Every surface — cards, chips, buttons, inputs, the floating
+bottom navigation and sheet chrome — belongs to one glass family. Cyan is reserved for active
+navigation, selected filters, progress, key actions and selected dates.
 
-Colour is organised into **color worlds** (`anibasic.android.ui.theme.ColorWorlds`). Six authored
-worlds come from the V8 design system — **Silver** (`#D2DDEE` dark / `#44536C` light, the
-first-boot default), **Red** (`#FF9AA2` / `#C8283E`), **Yellow** (`#FFD964` / `#B87E05`), **Brown**
-(`#E8B48A` / `#95562E`), **Gold** (`#F2CE7A` / `#9A7018`) and **Emerald** (`#8CE8B8` / `#1A7A52`).
-Each world owns its canvas, text, accents, field pools, glass fill/rim, CTA gradient, dock fill,
-glints, shadow and CTA ink, so selecting a colour in Appearance recolours the entire interface —
-without changing any layout or component. Legacy palettes (Crimson, Violet, Azure, Amber, Rose,
-Monochrome) and the custom colour stay selectable for saved preferences and receive a generated
-world around their accent. Status colours carry tracking state only. A fresh install or reset
-defaults to Silver; saved user choices are never overwritten.
+Colour is organised into **color worlds** (`anibasic.android.ui.theme.ColorWorlds`). **Midnight**
+(`#45C5E3` dark / `#127C96` light) is the first-boot default and maps to the authored
+`midnightDark` / `midnightLight` worlds. The six V8 worlds — Silver, Red, Yellow, Brown, Gold and
+Emerald — remain selectable for existing preferences, along with legacy palettes (Crimson, Violet,
+Azure, Amber, Rose, Monochrome) and a custom accent, which receive a generated world around their
+accent. Status colours carry tracking state only. A fresh install or reset defaults to Midnight;
+saved user choices are never overwritten.
 
 ## Colors
 
-- **Canvas:** taken from the active world's tokens (Silver dark: ink `#0E1118` / surface `#191F2C` /
-  variant `#262F41` / elevated `#2A3448` / bar `#121723`; light: paper `#F5F8FC` / surface
-  `#FFFFFF` / variant `#E8EEF7` / bar `#F7FAFE`). **AMOLED** pins the canvas to true black
-  `#000000` with neutral near-black surfaces (`#07080A` / `#0D0F13` / `#0C1016` / `#141A24` /
-  `#080B11`); the cinematic colour field, glows, pools and artwork backdrop are skipped entirely so
-  nothing washes over the black, while the selected world still drives accents, buttons and chrome.
-  The full Material `surfaceContainer*` family is pinned to these tones so sheets, dialogs and menus
-  never fall back to baseline greys.
-- **Text:** porcelain `#F7FAFF` primary, `#1B2333`-inverted light side `#151C2A`, muted `#B8C2D2`
-  dark / `#5F6B7E` light secondary. Secondary text is always the palette's muted tone, never pure
-  grey.
-- **Accent:** `MaterialTheme.colorScheme.primary`, resolved from the active world
-  (`LocalAniWorld`); `onPrimary` flips automatically for light accents. World-aware surfaces and
-  components read `LocalAniWorld` (`accent`, `accentSecondary`, `accentDeep`, `glowWarm`,
-  `glowCool`, `ctaInk`, …) rather than hard-coded hues; `AniInk` is `#06080C` and `AniPorcelain`
-  is `#F7FAFF`. Accent gradients come only from `LocalAniGradients` (`primary`, `selectedNav`,
-  `focus`, `featured`, `glassRim`, `glassFill`, `glassCta`, `glassDockFill`, `glassCtaInk`), which
-  `AniGradientTokens.from(..., world)` fills from the active world.
-- **Over artwork:** fixed tokens `OverlayOnArt` (`#F7FAFF`), `OverlayOnArtStrong` (`#EEF3FA`),
-  `OverlayOnArtMuted` (`#DCE5F2`), `OverlayScrim` (`#080B12`) so hero text stays legible over any
-  poster in either theme.
-- **Status:** Watching green, Planned blue, Completed purple, On Hold amber, Dropped red; each has
-  a darker light-theme variant chosen via `adaptiveStatusColor`.
+- **Canvas:** `#101722` background; secondary background `#172332`; elevated surfaces `#1C2B3B`
+  and `#203246` (Midnight dark world). Light mode uses cool porcelain tones with a deep cyan
+  accent (`#127C96`). **AMOLED** pins the canvas to true black `#000000` with neutral near-black
+  surfaces and skips the colour field, glows, pools and artwork backdrop; the active world still
+  drives accents and chrome. The full Material `surfaceContainer*` family is pinned to these tones
+  so sheets, dialogs and menus never fall back to baseline greys.
+- **Text:** primary `#F3F6FA`, secondary `#AAB7C7`, muted `#78899B`. Secondary text is always the
+  palette's muted tone, never pure grey.
+- **Accents:** primary cyan `#45C5E3`, secondary cyan `#66D7EB`, deep cyan `#127C96`. CTA ink on
+  bright accents is deep navy `#08161D` (chosen when the resolved primary's luminance exceeds
+  `0.32f`). Accent gradients come only from `LocalAniGradients` (`AniGradientTokens.from(...,
+  world)`); `LocalAniWorld` exposes `accent`, `accentSecondary`, `accentDeep`, `ctaInk`, etc.
+- **Border:** `#9BB5CC` at low opacity (`0x4D9BB5CC` strong / `0x339BB5CC` subtle dark; glass rim
+  fades from a light `#DCE9F5` catch-light to `#9BB5CC` edges with a faint cyan glint).
+- **Semantic:** success `#42C99A`, warning `#E9B45F`, error `#F07178`; status tokens Watching,
+  Planned, Completed, On Hold and Dropped keep their own hues with adaptive light-theme variants
+  via `adaptiveStatusColor`.
+- **Over artwork:** fixed tokens `OverlayOnArt` (`#F3F6FA`), `OverlayOnArtStrong` (`#EEF3FA`),
+  `OverlayOnArtMuted` (`#DCE5F2`), `OverlayScrim` (`#080B12`) keep hero text legible on posters.
 
 ## Typography
 
-Poppins for display/titles/labels; Roboto for body copy. `AppTypography.from(settings)` scales every
-role by the user's font scale and line-height density, and adjusts weights per font preset. Section
-headings use `headlineMedium` and are marked with `semantics { heading() }`; screen titles use
-`headlineLarge`. Do not put kicker/eyebrow labels above headings — the heading names the section.
+One neutral grotesque family across every role: **Roboto** (regular/medium/bold), with the platform
+sans as fallback. No proprietary SF Pro font is bundled and Inter is not shipped; the reference's
+San Francisco feel is reproduced by tuning weight, size, line height and tight negative tracking on
+titles. Scale: screen titles 28–30sp semibold (`headlineLarge` 29sp), section headings 16–18sp
+semibold (shared `SectionHeading`/`SectionHeader` 18sp), card titles 15–17sp semibold
+(`titleLarge` 17sp, `titleMedium` 15sp), body 14–15sp regular, supporting text 12–13sp,
+statistics 22–28sp semibold and navigation labels 11–12sp medium. `AppTypography.from(settings)`
+scales every role by the user's font scale and line-height density while Android's system font
+scale applies on top. Section headings and screen titles carry `semantics { heading() }`. Do not
+put kicker/eyebrow labels above headings — the heading names the section.
 
 ## Layout
 
-Spacing comes from `LocalAppSpacing` (`xs` 4, `sm` 8, `md` 14, `lg` 20, `xl` 28; `screenHorizontal`
-20, `sectionGap` 20, `cardGap` 14), with Compact/Comfortable/Spacious density presets. Screen
-content is edge-to-edge: screens handle `statusBarsPadding()` at the top and leave
-`LocalAppDimensions.current.bottomBarClearance` at the bottom for the floating bar. Touch targets are
-at least 48dp even when the painted control is smaller. Posters use the user's aspect ratio and width
-(default 140dp) through `AniPoster`.
+Spacing comes from `LocalAppSpacing` (`xs` 4, `sm` 8, `md` 14, `lg` 20, `xl` 28;
+`screenHorizontal` 20, `sectionGap` 20, `cardGap` 14), with Compact/Comfortable/Spacious presets;
+Midnight screens compose on a 4dp/8dp rhythm. Screen content is edge-to-edge: screens handle
+`statusBarsPadding()` at the top and leave `LocalAppDimensions.current.bottomBarClearance` at the
+bottom for the floating bar. Touch targets are at least 48dp even when the painted control is
+smaller. Posters use the user's aspect ratio and width (default 140dp) through `AniPoster`.
 
-## Elevation & Depth
+## Frosted glass material system
 
-- **Backdrop:** `AniBackground` + `CinematicBackdrop` draw the canvas, a layered ice-blue halo
-  top-left, a platinum/silver bloom top-right, a steel-blue falloff bottom-right and a pre-blurred,
-  downsampled artwork bitmap with a tonal scrim. Glass panes are translucent over this blur, so
-  depth comes from refraction rather than heavy drop shadows.
-- **Glass pane (`Modifier.aniSurface`):** translucent tonal fill, a diagonal `glassFill` light wash
-  (top-left bright to bottom-right shaded), a vertical `panelSheen`, a 1dp specular `glassRim`
-  border (bright top-left highlight fading into an accent catch-light bottom-right) and a soft shadow
-  with offset/ambient/spot colours. `useGlass` is true only for Liquid Glass; Cinematic keeps a
-  simpler sheen; Minimal drops glass, sheen and shadows.
-- **Glass controls:** intensity (`SIMPLIFIED`/`SUBTLE`/`BALANCED`/`RICH`) sets base translucency,
-  the "Floating chrome opacity" slider scales it inside a readable band, and the "Edge highlight" /
-  "Depth shadow" toggles map to `glassBorderHighlight` and `depthShadow`.
+- **Backdrop:** `AppBackground` (delegating to `AniBackground` + `CinematicBackdrop`) draws the
+  navy canvas, a soft blue-grey ambient field and a pre-blurred, downsampled artwork bitmap with a
+  tonal scrim. Ordinary cards never call `Modifier.blur()`; depth comes from the shared backdrop
+  and translucent fills.
+- **Glass surfaces (`GlassSurface` / `Modifier.aniSurface`):** translucent blue-grey tonal fill
+  (raised readability: glass fill alpha clamps to 0.46..0.96, balanced `0.80f` base, floating bar
+  `+0.14f` capped at `0.97f`), a restrained top-left light wash (dark sheen strengths 0.14 / 0.07 /
+  0.075), a 1dp silver-blue rim and low ambient shadows (floating 12dp, elevated 6dp, standard
+  4dp, flat 2dp; dark ambient 0.34, spot 0.38).
+- **Four variants (`GlassVariant`):** `STANDARD` for normal cards and grouped information,
+  `ELEVATED` for important cards and floating controls, `NAVIGATION` for the translucent bottom
+  bar, and `INTERACTIVE` for buttons, selected filters and active controls (adds a restrained cyan
+  edge). Buttons, chips and pill actions use `aniSurface(shadow = false)` so they carry the same
+  rim without a shadow per element.
+- **Reduced-effects fallback:** `GlassIntensity.SIMPLIFIED`, `AppearanceStyle.MINIMAL` and
+  inaccessible/disabled glass preferences automatically fall back to opaque tonal fills with no
+  glass wash, sheen or rim lighting; animations respect reduced-motion settings via `AppMotion`
+  and `pressScale`.
 
-## Shapes
+## Shared components
 
-Five radius roles from `AniRadius`: tiny 6dp, compact 12dp, control 16dp, card 16–24dp (user
-preference, default 20dp, Liquid Glass preset 22dp), panel 24dp, sheet 28dp. Pills, chips, buttons
-and the floating nav bar are fully rounded (`AniShapes.pill` / `AniShapes.nav`); bottom sheets use
-28dp top corners (`AniShapes.sheet`).
+`ui/components/MidnightGlass.kt` is the shared vocabulary; screens compose these instead of styling
+cards, chips, rows and navigation locally:
 
-## Components
+- `AppBackground` — full-screen canvas + backdrop for every screen.
+- `GlassSurface` (with `GlassVariant`) — frosted pane for cards, grouped information and active
+  controls.
+- `GlassButton` — primary/tonal pill action, 48dp+ target (delegates to `AniPrimaryButton` /
+  `AniTonalButton`).
+- `GlassIconButton` — circular glass icon action with a 48dp click target (delegates to
+  `AniIconButton`).
+- `GlassChip` — filter chip; selected = cyan-tinted glass fill (`alpha 0.16`), cyan rim (`0.42`)
+  and cyan semibold label; unselected = quiet glass pill; `Role.Tab` + selected semantics.
+- `GlassNavigationBar` (with `GlassNavDestination`) — floating translucent bar: outline icons,
+  cyan selected icon and label, subtle cyan-tinted active capsule, smooth selection animation,
+  48dp targets, caller-supplied safe-area padding.
+- `ScreenHeader` — shared title/subtitle/back/trailing header (`AniScreenHeader`); screen titles
+  use the 28–30sp semibold role.
+- `SectionHeader` — 18sp semibold section title with optional subtitle and see-all action.
+- `AnimePoster` — genuine catalogue poster tile with rating, favourite, rank and status badges
+  (delegates to `AniPoster`, Coil/AniList artwork only).
+- `AnimeListItem` — dense library/search row: 74×108dp poster, title, rating, status pill, meta
+  line, progress bar and 48dp log action.
+- `RatingBadge` — dark frosted rating pill (`#0B111A` @0.72) with a silver-blue rim and 10-scale
+  rating text.
+- `EpisodeProgressBar` — cyan progress bar for episode/completion progress (delegates to
+  `AniProgressBar`).
+- `StatCard` — compact statistic tile: value, label and optional accent icon (delegates to
+  `AniStatTile`).
+- `EmptyState`, `LoadingState`, `ErrorState` — shared empty, shimmer-loading and retry states
+  (delegating to `EmptyStateView`, the skeleton shimmer and `ErrorStateView`).
+- `LogEpisodeButton` — 48dp cyan-tinted pill that logs the next episode (`+1`).
 
-- `AniBackground` — full-screen canvas + backdrop for every screen.
-- `AniPoster` / `AniListPosterImage` / `RemoteArtwork` — poster card with rating badge, status badge,
-  rank numeral, favourite marker and glass rim; one press target per card.
-- `AniCard`, `AniStatTile`, `AniActionRow`, `AniMetaChip`, `SectionHeading` — shared glass containers
-  and editorial building blocks. Chips and pill actions use `aniSurface(shadow = false)` so they
-  carry the same rim without a shadow per element.
-- `AniPrimaryButton` (accent gradient + rim), `AniTonalButton`, `AniIconButton`, `AniPill`
-  (selected = accent gradient capsule with specular rim; unselected = glass pill).
-- `AniScreenHeader` — shared title/back/trailing header for secondary routes.
-- `AniBasicEmblem` / `AniBasicWordmark` — the authored five-petal sakura blossom vector mark paired
-  with a plain semibold wordmark; also used by the launch overlay.
-- `AniBottomBar` — floating glass capsule (`Floating Pill`, `Docked Bar`, `Compact` styles) with a
-  specular-rimmed selected capsule, a soft accent halo behind the active destination, an adaptive
-  top-edge wash, 48dp targets and selected-state animation.
-- Screen compositions: every tab uses the shared silver bento language — `aniSurface` cards with
-  sentence-case `titleMedium`/`titleSmall` semibold headings (never uppercase kickers or leading
-  accent bars), muted supporting labels, `AniMetaChip`/`AniPill` chips at 48dp. Discover pairs an
-  artwork hero with a weekly pulse, Up next and bento sections; Search leads with a filter sheet and
-  sentence-case filter groups; Library shows tracking stats and sort/filter pills with icons instead
-  of glyphs; Calendar uses icon chevrons for month/week navigation and neutral status cards; Profile
-  summarises identity, tracking stats and sync status; Collections uses tall art covers with an ink
-  scrim, title overlay and accent hairline; the launch overlay blooms ice/silver behind the emblem
-  and the “Track. Organise. Enjoy.” line.
-- Inputs: `phase3FieldColors()` / `settingsFieldColors()` and the Search/Library search fields use
-  the glass card fill with a primary focus border. Bottom sheets use `AniShapes.sheet` and the
-  pinned `surfaceContainerHigh` tone.
-- States: skeletons (`Skeletons.kt`, shared shimmer clock, flat under reduced motion), empty/error
-  states (`EmptyStateView`, `ErrorStateView` with a real Material icon), loading spinners in place of
-  refresh actions.
+Existing `AniComponents` / `EditorialComponents` primitives are restyled in place: `RatingBadge`,
+`SectionHeading` (18sp semibold), `AniPill` (selected filters as cyan-tinted glass, not a solid CTA
+gradient), `AniStatTile`, `AniScreenHeader`, `AniCard`, `AniPrimaryButton`, `AniTonalButton`,
+`AniIconButton`, `AniPoster`, `StatusPill`, `adaptiveStatusColor`, `AniBasicEmblem` and
+`AniBasicWordmark`.
+
+## Screens & navigation
+
+- **Navigation:** `AniBasicAppShell` renders a shared floating glass bar with five destinations —
+  Discover, Search, Library, Calendar, Profile — using `Icons.Outlined.*`, cyan selected state,
+  labels, safe-area handling and the existing `NavHost` architecture. `AniBottomBar` is a thin
+  wrapper around `GlassNavigationBar` that keeps the `NavBarStyle` pill/docked/compact variants.
+- **Discover:** `ScreenHeader` ("Discover", subtitle, provider chip, refresh action), weekly pulse
+  card with 7-day activity chart, streak and quick "Log +1" action, Spotlight hero (artwork, title,
+  rating, format/year, genres line, 2-line synopsis, tracking progress), Up Next cards, seasonal
+  strip, trending shelf with `RatingBadge`, personal summary (titles tracked, episodes logged,
+  watch time, watching — computed from real library/activity data) and shared loading/empty/error
+  states. No streaming or watch-now entry points.
+- **Library:** `ScreenHeader` with tracked/watching/completed counts and grid/list toggle, 3-up
+  `StatCard` summary, status filter pills, search field, favourites + sort controls, Collections
+  shortcut, and `AnimeListItem` rows with poster, title, progress, rating and 48dp +1 action; grid
+  mode keeps `AniPoster` cells.
+- **Calendar:** "Release Calendar" header with subtitle, notifications action and refresh; default
+  week mode with a 7-day strip (cyan selected date, clear today indicator), chronological day
+  groups with time, artwork, episode, `RatingBadge`, `StatusPill(WATCHING)`, hide action and 48dp
+  targets; month and upcoming modes, season selector chips and filters preserved.
+- **Search:** "Search" header, 56dp frosted search field with search/filter actions, always-visible
+  genre/format quick filters (All, Action, Romance, Drama, Sci-Fi, Comedy, Fantasy, Movies), catalog
+  selector, AniList browse categories (Top rated, Seasonal airing, Popular movies, Upcoming
+  titles), recent searches with per-entry remove and clear, suggestions, and real catalogue results
+  with `RatingBadge`/`StatusPill`. No fake trending searches.
+- **Profile:** `ScreenHeader` ("Profile", subtitle, Appearance and Settings icon actions), identity
+  banner, Overall progress card (`GlassSurface` ELEVATED with `EpisodeProgressBar` and Activity
+  action), 2×2 `StatCard` grid (Titles, Completed, Episodes, Favourites), Statistics section with
+  Watch time / Avg rating / Busiest year / Collections-or-Planned cards, Status distribution and
+  Genre distribution bars built from real stored data, favourites poster rail, connected accounts,
+  sync/conflict/history actions and footer.
+- **Other routes** (Details, Collections, Recommendations, Settings, Appearance, Activity, Browse,
+  Notifications, Profile customize) inherit the Midnight Glass theme tokens and shared primitives;
+  alert dialogs, sheets and menus use the pinned surface roles, `AniShapes.sheet` and
+  `phase3FieldColors()` / `settingsFieldColors()`.
+
+## Artwork
+
+All production posters, banners and backdrops use genuine catalogue artwork from the supported
+providers (AniList and Kitsu where integrated), loaded through Coil with cached AniList poster
+resolution and error fallbacks. No generated or AI substitute posters, placeholder art, fake demo
+data or example statistics are used.
 
 ## Do's and Don'ts
 
-- Do build new surfaces from `Modifier.aniSurface` and the shared components; do not hand-roll
-  `.background(surfaces.card).border(...)` panes.
-- Do keep glass as the app's material language, with the blurred backdrop behind it; don't stack
-  glass on glass as decoration or put it on poster artwork itself.
-- Do use 48dp minimum touch targets, content descriptions, heading semantics and reduced-motion-aware
-  animation.
-- Don't add kicker/eyebrow labels above headings, gradient text, unicode-glyph icons, one-sided
-  accent bars on cards, hard offset shadows, or nested cards.
+- Do compose new surfaces from `GlassSurface` and the shared Midnight Glass components; do not
+  hand-roll `.background(surfaces.card).border(...)` panes or separate per-screen chip/button
+  styles.
+- Do keep glass as the app's material language over the blurred backdrop; don't stack glass on
+  glass as decoration, apply `Modifier.blur()` to ordinary cards, or put glass over poster artwork
+  itself.
+- Do use cyan only for active navigation, selected filters, progress, key actions and selected
+  dates; keep everything else blue-grey and neutral.
+- Do use 48dp minimum touch targets, content descriptions, heading semantics, reduced-motion-aware
+  animation and readable text contrast over translucent backgrounds.
+- Do use a 4dp/8dp spacing rhythm, consistent corner radii and 1dp low-opacity silver-blue borders.
+- Don't add excessive glow, purple/pink gradients, thick white borders, heavy shadows on every
+  card, low-contrast text, kicker/eyebrow labels above headings, gradient text, unicode-glyph
+  icons, one-sided accent bars on cards, hard offset shadows or nested cards.
+- Don't add streaming, video playback or watch-now functionality; AniBasic is strictly an anime
+  tracker.
+- Don't use fabricated demo values, fake "trending" lists or example statistics; derive every
+  number from stored library, activity and schedule data.
 - Don't introduce raw hex colours in screens; extend the tokens in `theme/Color.kt`,
-  `theme/Gradients.kt` and `theme/Surfaces.kt` instead.
-- Don't show factual copy changes or remove actions/information without owner approval.
+  `theme/ColorWorlds.kt`, `theme/Gradients.kt` and `theme/Surfaces.kt` instead.
+- Don't show factual copy changes, remove actions/information, change database schemas or add
+  dependencies without owner approval.

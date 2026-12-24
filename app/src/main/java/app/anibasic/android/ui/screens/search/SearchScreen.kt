@@ -21,12 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -64,7 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AiringStatus
@@ -75,16 +73,18 @@ import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.domain.model.SearchFilters
 import app.anibasic.android.domain.model.SearchSort
 import app.anibasic.android.domain.model.TrackingStatus
-import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
-import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.components.EmptyStateView
-import app.anibasic.android.ui.components.ErrorStateView
+import app.anibasic.android.ui.components.AppBackground
+import app.anibasic.android.ui.components.EmptyState
+import app.anibasic.android.ui.components.ErrorState
+import app.anibasic.android.ui.components.GlassChip
+import app.anibasic.android.ui.components.GlassSurface
 import app.anibasic.android.ui.components.RatingBadge
+import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SearchSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
@@ -94,7 +94,6 @@ import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.metaLine
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.aniSurface
@@ -111,7 +110,7 @@ fun SearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     var showFilterSheet by remember { mutableStateOf(false) }
 
-    AniBackground {
+    AppBackground {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -120,8 +119,8 @@ fun SearchScreen(
         ) {
             item(key = "header") {
                 Column {
-                    AniScreenHeader(
-                        title = "Find your next story.",
+                    ScreenHeader(
+                        title = "Search",
                         subtitle = "One search across AniList, MyAnimeList & Kitsu.",
                         statusBarsPadding = false,
                     )
@@ -137,6 +136,40 @@ fun SearchScreen(
                         onOpenFilters = { showFilterSheet = true },
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
+                    Spacer(Modifier.height(12.dp))
+                    // Quick genre/format filters stay visible above results.
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item(key = "quick_all") {
+                            GlassChip(
+                                label = "All",
+                                selected = state.filters.genres.isEmpty() && state.filters.format == null,
+                                onClick = { viewModel.clearGenreFilters() },
+                            )
+                        }
+                        val quickGenres = listOf("Action", "Romance", "Drama", "Sci-Fi", "Comedy", "Fantasy")
+                        items(quickGenres, key = { "quick_$it" }) { genre ->
+                            GlassChip(
+                                label = genre,
+                                selected = state.filters.genres.any { it.equals(genre, ignoreCase = true) },
+                                onClick = { viewModel.toggleGenre(genre) },
+                            )
+                        }
+                        item(key = "quick_movies") {
+                            val movies = state.filters.format == AnimeFormat.MOVIE
+                            GlassChip(
+                                label = "Movies",
+                                selected = movies,
+                                onClick = {
+                                    viewModel.applyFilters(
+                                        state.filters.copy(format = if (movies) null else AnimeFormat.MOVIE),
+                                    )
+                                },
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(12.dp))
                     SearchSectionLabel(
                         text = "Catalog",
@@ -183,8 +216,50 @@ fun SearchScreen(
                 }
             }
 
-            // ---- Idle content: recent searches + genre ideas --------------------------------
+            // ---- Idle content: browse categories, recent searches + genre ideas ---------------
             if (state.trimmedQuery.isEmpty()) {
+                if (state.provider == Provider.ANILIST) {
+                    item(key = "browse_categories") {
+                        val currentSeason = remember { AnimeSeason.fromMonth(java.time.LocalDate.now().monthValue) }
+                        val categories = remember(currentSeason) {
+                            listOf(
+                                "Top rated" to SearchFilters(sort = SearchSort.RATING),
+                                "Seasonal airing" to SearchFilters(
+                                    season = currentSeason,
+                                    airingStatus = AiringStatus.AIRING,
+                                    sort = SearchSort.POPULARITY,
+                                ),
+                                "Popular movies" to SearchFilters(
+                                    format = AnimeFormat.MOVIE,
+                                    sort = SearchSort.POPULARITY,
+                                ),
+                                "Upcoming titles" to SearchFilters(
+                                    airingStatus = AiringStatus.NOT_YET_AIRED,
+                                    sort = SearchSort.POPULARITY,
+                                ),
+                            )
+                        }
+                        Column(modifier = Modifier.padding(top = 10.dp)) {
+                            SearchSectionLabel(
+                                text = "Browse categories",
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(categories, key = { it.first }) { (label, filters) ->
+                                    GlassChip(
+                                        label = label,
+                                        selected = state.filters.normalized() == filters.normalized(),
+                                        onClick = { viewModel.applyFilters(filters) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 if (state.history.isNotEmpty()) {
                     item(key = "history") {
                         Column(
@@ -213,13 +288,13 @@ fun SearchScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 state.history.forEach { term ->
-                                    AniPill(
-                                        label = term,
-                                        selected = false,
+                                    RecentSearchChip(
+                                        term = term,
                                         onClick = {
                                             viewModel.selectHistory(term)
                                             keyboard?.hide()
                                         },
+                                        onRemove = { viewModel.removeHistory(term) },
                                     )
                                 }
                             }
@@ -254,7 +329,7 @@ fun SearchScreen(
 
                 state.errorMessage != null && state.results.isEmpty() -> {
                     item(key = "error") {
-                        ErrorStateView(
+                        ErrorState(
                             message = state.errorMessage.orEmpty(),
                             onRetry = { viewModel.submitSearch() },
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
@@ -275,7 +350,7 @@ fun SearchScreen(
 
                 state.hasSearched && state.results.isEmpty() -> {
                     item(key = "empty") {
-                        EmptyStateView(
+                        EmptyState(
                             title = when {
                                 state.trimmedQuery.isNotEmpty() -> "No matches for \u201C${state.trimmedQuery}\u201D"
                                 state.filters.genres.size == 1 -> "No ${state.filters.genres.first()} titles found"
@@ -355,7 +430,7 @@ fun SearchScreen(
 
                 !hasCriteria && state.history.isEmpty() -> {
                     item(key = "idle") {
-                        EmptyStateView(
+                        EmptyState(
                             title = "Search every catalog",
                             message = "Type at least two letters to look through AniList, MyAnimeList or Kitsu, or pick a genre above.",
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 30.dp),
@@ -430,13 +505,13 @@ private fun SearchField(
 ) {
     val active = filterCount > 0
     val surfaces = LocalAniSurfaces.current
-    val shape = RoundedCornerShape(AniRadius.control)
+    val shape = RoundedCornerShape(AniRadius.card)
     var focused by remember { mutableStateOf(false) }
     val highlight = active || focused
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(56.dp)
             .aniSurface(shape = shape, floating = true, shadow = false)
             .then(
                 if (highlight) {
@@ -590,6 +665,51 @@ private fun ActiveFilterSummary(
 // ---------------------------------------------------------------------------------------------
 // Suggestion chips / searching / rows
 // ---------------------------------------------------------------------------------------------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecentSearchChip(
+    term: String,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        GlassSurface(
+            shape = AniShapes.pill,
+            contentPadding = 0.dp,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = term,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClickLabel = "Search $term", onClick = onClick)
+                        .padding(start = 14.dp, end = 6.dp)
+                        .wrapContentHeight(),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(AniShapes.pill)
+                        .clickable(role = Role.Button, onClickLabel = "Remove $term", onClick = onRemove),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Remove $term",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(2.dp))
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

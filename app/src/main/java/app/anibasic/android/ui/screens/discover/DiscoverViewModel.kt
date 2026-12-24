@@ -19,6 +19,7 @@ import app.anibasic.android.domain.model.ScheduleState
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.domain.phase3.CalendarPlanner
 import app.anibasic.android.domain.phase3.CalendarScheduleEntry
+import app.anibasic.android.domain.phase3.ProfileStatsCalculator
 import app.anibasic.android.domain.repository.LibraryRepository
 import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.domain.repository.PreferencesRepository
@@ -225,6 +226,11 @@ data class DiscoverUiState(
     val airingCount: Int = 0,
     val airingIsSchedule: Boolean = false,
     val errorMessage: String? = null,
+    /** Personal summary built from the tracked library and episode history. */
+    val trackedTitles: Int = 0,
+    val episodesLogged: Int = 0,
+    val watchTimeMinutes: Int = 0,
+    val currentlyWatching: Int = 0,
 ) {
     val hasContent: Boolean
         get() = featuredItems.isNotEmpty() || trending.isNotEmpty() || popular.isNotEmpty() || seasonal.isNotEmpty()
@@ -306,6 +312,7 @@ class DiscoverViewModel @Inject constructor(
 
         val pulse = buildWeeklyPulse(activity, zone)
         val airing = buildAiringStrip(watching, schedules, feed.seasonal, zone)
+        val personal = ProfileStatsCalculator.compute(allLibrary, activity, zone)
 
         DiscoverUiState(
             isLoading = feed.isLoading,
@@ -325,6 +332,10 @@ class DiscoverViewModel @Inject constructor(
             airingCount = airing.count,
             airingIsSchedule = airing.fromSchedule,
             errorMessage = feed.errorMessage,
+            trackedTitles = allLibrary.size,
+            episodesLogged = personal.totalEpisodesWatched,
+            watchTimeMinutes = personal.estimatedWatchMinutes,
+            currentlyWatching = personal.currentlyWatching,
         )
     }.stateIn(
         scope = viewModelScope,

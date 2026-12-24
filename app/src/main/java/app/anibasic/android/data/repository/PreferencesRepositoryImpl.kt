@@ -116,6 +116,20 @@ class PreferencesRepositoryImpl @Inject constructor(
         keyValueStore.remove(KEY_SEARCH_HISTORY)
     }
 
+    /** Removes one recent search without clearing the rest of the list. */
+    suspend fun removeSearchQuery(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return
+        val updated = searchHistoryFlow.value.filterNot { it.equals(trimmed, ignoreCase = true) }
+        if (updated.size == searchHistoryFlow.value.size) return
+        searchHistoryFlow.value = updated
+        if (updated.isEmpty()) {
+            keyValueStore.remove(KEY_SEARCH_HISTORY)
+        } else {
+            keyValueStore.put(KEY_SEARCH_HISTORY, json.encodeToString(updated))
+        }
+    }
+
     override suspend fun get(): UserPreferences =
         dao.get()?.toDomain() ?: UserPreferences()
 

@@ -22,9 +22,10 @@ data class AniFieldPool(
 )
 
 /**
- * Full "color world" token set. Six authored worlds (Silver, Red, Yellow, Brown, Gold, Emerald)
- * come straight from the V8 world CSS; the remaining accent palettes and the custom accent get a
- * generated world so every selectable colour recolours the whole interface.
+ * Full "color world" token set. Midnight Glass is the first-boot default; six authored V8 worlds
+ * (Silver, Red, Yellow, Brown, Gold, Emerald) remain selectable, and the remaining accent
+ * palettes and the custom accent get a generated world so every selectable colour recolours the
+ * whole interface.
  */
 @Immutable
 data class AniColorWorld(
@@ -77,8 +78,8 @@ data class AniColorWorld(
 }
 
 /**
- * Resolves the active color world for the current theme. Silver is the first-boot default and
- * maps to the authored Silver Chrome world.
+ * Resolves the active color world for the current theme. Midnight Glass is the first-boot
+ * default; the V8 worlds stay available for existing preferences.
  */
 object AniColorWorlds {
 
@@ -87,6 +88,7 @@ object AniColorWorlds {
         customAccentArgb: Long,
         isDark: Boolean,
     ): AniColorWorld = when (palette) {
+        AccentPalette.MIDNIGHT -> if (isDark) midnightDark else midnightLight
         AccentPalette.SILVER -> if (isDark) silverDark else silverLight
         AccentPalette.RED -> if (isDark) redDark else redLight
         AccentPalette.YELLOW -> if (isDark) yellowDark else yellowLight
@@ -282,6 +284,119 @@ object AniColorWorlds {
 
     private val INK_CORE = Color(0xFF080A0F)
     private val SHADE_CORE = Color(0xFF07090E)
+
+    // ---- Midnight Glass (default) ---------------------------------------------------------
+
+    private val midnightDark = AniColorWorld(
+        key = "midnight",
+        label = "Midnight Glass",
+        isDark = true,
+        background = Color(0xFF101722),
+        surface = Color(0xFF172332),
+        surfaceVariant = Color(0xFF1C2B3B),
+        surfaceElevated = Color(0xFF203246),
+        onBackground = Color(0xFFF3F6FA),
+        muted = Color(0xFFAAB7C7),
+        accent = Color(0xFF45C5E3),
+        accentSecondary = Color(0xFF66D7EB),
+        accentDeep = Color(0xFF127C96),
+        border = Color(0x4D9BB5CC),
+        ctaInk = Color(0xFF08161D),
+        fieldBase = listOf(Color(0xFF101722), Color(0xFF0B111A), Color(0xFF13202E)),
+        pools = listOf(
+            AniFieldPool(0.86f, 0.08f, 84f, 60f, Color(0xFF2A6A86), 0.56f),
+            AniFieldPool(0.06f, 0.14f, 130f, 108f, Color(0xFF1A3A52), 0.74f),
+            AniFieldPool(1.00f, 0.34f, 138f, 120f, Color(0xFF2B7F9C), 0.44f),
+            AniFieldPool(0.46f, 0.41f, 140f, 116f, Color(0xFF1E4A62), 0.40f),
+            AniFieldPool(0.03f, 0.62f, 156f, 126f, Color(0xFF1C3D54), 0.38f),
+            AniFieldPool(0.93f, 0.72f, 172f, 148f, Color(0xFF143246), 0.52f),
+            AniFieldPool(0.44f, 1.00f, 194f, 142f, Color(0xFF226078), 0.46f),
+            AniFieldPool(0.12f, 0.88f, 40f, 20f, Color(0xFF45C5E3), 0.18f),
+            AniFieldPool(0.79f, 0.19f, 34f, 16f, Color(0xFFB9DCEA), 0.26f),
+            AniFieldPool(0.06f, 0.48f, 24f, 11f, Color(0xFF9BB5CC), 0.20f),
+            AniFieldPool(0.94f, 0.58f, 22f, 10f, Color(0xFF66D7EB), 0.22f),
+        ),
+        glassWhiteAlphas = listOf(0.07f, 0.03f, 0.045f),
+        glassTintTop = Color(0xFF20384D),
+        glassTintBottom = Color(0xFF101B28),
+        glassTintTopAlpha = 0.38f,
+        glassTintBottomAlpha = 0.24f,
+        rim = listOf(
+            Color(0xFFDCE9F5).copy(alpha = 0.55f),
+            Color(0xFF9BB5CC).copy(alpha = 0.30f),
+            Color(0xFF9BB5CC).copy(alpha = 0.16f),
+            Color.White.copy(alpha = 0.04f),
+            Color(0xFF45C5E3).copy(alpha = 0.14f),
+            Color(0xFF9BB5CC).copy(alpha = 0.28f),
+        ),
+        cta = listOf(Color(0xFF7DDDEF), Color(0xFF45C5E3), Color(0xFF2A9BB8)),
+        dockWhiteAlphas = listOf(0.06f, 0.025f, 0.045f),
+        dockTintTop = Color(0xFF1C2F42),
+        dockTintBottom = Color(0xFF0E1723),
+        dockTintTopAlpha = 0.44f,
+        dockTintBottomAlpha = 0.32f,
+        glowWarm = Color(0xFF66D7EB),
+        glowMid = Color(0xFF1C5873),
+        glowCool = Color(0xFF45C5E3),
+        glint = Color(0xFF45C5E3),
+        bounce = Color(0xFF3D9FBB),
+        shadow = Color(0xFF020509),
+    )
+
+    private val midnightLight = AniColorWorld(
+        key = "midnight",
+        label = "Midnight Glass",
+        isDark = false,
+        background = Color(0xFFF2F6FA),
+        surface = Color(0xFFFFFFFF),
+        surfaceVariant = Color(0xFFE6EDF5),
+        surfaceElevated = Color(0xFFF7FAFD),
+        onBackground = Color(0xFF101C2A),
+        muted = Color(0xFF5A6B7E),
+        accent = Color(0xFF127C96),
+        accentSecondary = Color(0xFF2A9BB8),
+        accentDeep = Color(0xFF0C5A6E),
+        border = Color(0x669BB5CC),
+        ctaInk = Color.White,
+        fieldBase = listOf(Color(0xFFF7FAFD), Color(0xFFEBF1F7), Color(0xFFEEF4F9)),
+        pools = listOf(
+            AniFieldPool(0.86f, 0.08f, 92f, 66f, Color(0xFFB6DCEB), 0.60f),
+            AniFieldPool(0.06f, 0.14f, 132f, 110f, Color(0xFF8DBBD0), 0.44f),
+            AniFieldPool(1.00f, 0.34f, 140f, 124f, Color(0xFFA8D8E8), 0.44f),
+            AniFieldPool(0.46f, 0.41f, 142f, 118f, Color(0xFFCDE2EE), 0.46f),
+            AniFieldPool(0.03f, 0.62f, 158f, 128f, Color(0xFFB6CFDF), 0.42f),
+            AniFieldPool(0.93f, 0.72f, 176f, 152f, Color(0xFF94B9CE), 0.44f),
+            AniFieldPool(0.44f, 1.00f, 196f, 142f, Color(0xFFC2DCE9), 0.48f),
+            AniFieldPool(0.62f, 0.22f, 120f, 120f, Color.White, 0.44f),
+            AniFieldPool(0.79f, 0.19f, 38f, 18f, Color.White, 0.78f),
+            AniFieldPool(0.06f, 0.48f, 26f, 12f, Color.White, 0.64f),
+        ),
+        glassWhiteAlphas = listOf(0.66f, 0.44f, 0.56f),
+        glassTintTop = Color(0xFFC8DCEB),
+        glassTintBottom = Color(0xFFB8D0E2),
+        glassTintTopAlpha = 0.12f,
+        glassTintBottomAlpha = 0.08f,
+        rim = listOf(
+            Color.White.copy(alpha = 1f),
+            Color.White.copy(alpha = 0.88f),
+            Color(0xFF9BB5CC).copy(alpha = 0.24f),
+            Color.White.copy(alpha = 0.18f),
+            Color(0xFF45C5E3).copy(alpha = 0.20f),
+            Color.White.copy(alpha = 1f),
+        ),
+        cta = listOf(Color(0xFF2A9BB8), Color(0xFF127C96), Color(0xFF0E6278)),
+        dockWhiteAlphas = listOf(0.84f, 0.52f, 0.70f),
+        dockTintTop = Color(0xFFC8DCEB),
+        dockTintBottom = Color(0xFFB8D0E2),
+        dockTintTopAlpha = 0.14f,
+        dockTintBottomAlpha = 0.11f,
+        glowWarm = Color(0xFF66D7EB),
+        glowMid = Color(0xFF127C96),
+        glowCool = Color(0xFF45C5E3),
+        glint = Color(0xFF45C5E3),
+        bounce = Color(0xFF9BB5CC),
+        shadow = Color(0xFF27405A),
+    )
 
     // ---- Authored V8 worlds ---------------------------------------------------------------
 
@@ -953,6 +1068,6 @@ object AniColorWorlds {
 }
 
 val LocalAniWorld = staticCompositionLocalOf {
-    AniColorWorlds.resolve(AccentPalette.SILVER, 0xFFD2DDEE, true)
+    AniColorWorlds.resolve(AccentPalette.MIDNIGHT, 0xFF45C5E3, true)
 }
 

@@ -20,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -46,7 +45,6 @@ import app.anibasic.android.R
 import app.anibasic.android.domain.artwork.ArtworkPolicy
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AppearanceSettings
-import app.anibasic.android.domain.model.AppearanceStyle
 import app.anibasic.android.domain.model.GridColumns
 import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.TrackingStatus
@@ -493,11 +491,13 @@ fun RatingBadge(
     rating: Double,
     modifier: Modifier = Modifier,
 ) {
+    val shape = AniShapes.pill
     Row(
         modifier = modifier
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.62f))
-            .padding(horizontal = 7.dp, vertical = 4.dp),
+            .clip(shape)
+            .background(Color(0xFF0B111A).copy(alpha = 0.72f))
+            .border(1.dp, Color(0xFF9BB5CC).copy(alpha = 0.28f), shape)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -510,8 +510,8 @@ fun RatingBadge(
         Text(
             text = formatRating(rating),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFFF3F6FA),
         )
     }
 }
@@ -540,7 +540,10 @@ fun SectionHeading(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -611,45 +614,21 @@ fun AniPill(
     leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val surfaces = LocalAniSurfaces.current
-    val gradients = LocalAniGradients.current
     val shape = AniShapes.pill
     val base = modifier
         .defaultMinSize(minHeight = 48.dp)
         .pressScale(interactionSource, 0.96f)
-    val rim = gradients.glassRim
-    val usesCta = selected && surfaces.useGlass && gradients.glassCta.isNotEmpty() &&
-        accent == MaterialTheme.colorScheme.primary
+    // Midnight Glass: selected filters are cyan-tinted glass with a fine cyan rim, never a
+    // solid call-to-action pill, so filters stay quieter than primary actions.
     val styled = if (selected) {
-        val selectedBase = base
+        base
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    when {
-                        usesCta -> gradients.glassCta
-                        accent == MaterialTheme.colorScheme.primary -> gradients.selectedNav
-                        else -> listOf(accent, accent)
-                    },
-                ),
-                shape,
-            )
-        if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
-            selectedBase.border(
-                1.dp,
-                Brush.linearGradient(rim, Offset.Zero, Offset.Infinite),
-                shape,
-            )
-        } else {
-            selectedBase.border(1.dp, Color.White.copy(alpha = 0.18f), shape)
-        }
+            .background(accent.copy(alpha = 0.16f), shape)
+            .border(1.dp, accent.copy(alpha = 0.42f), shape)
     } else {
         base.aniSurface(shape = shape, floating = true, shadow = false)
     }
-    val contentColor = if (selected) {
-        if (usesCta) gradients.glassCtaContent else MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val contentColor = if (selected) accent else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = styled
             .semantics(mergeDescendants = true) {
@@ -673,6 +652,7 @@ fun AniPill(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
