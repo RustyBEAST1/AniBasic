@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle; now `2.7.0` (versionCode 19) with the five-screen gold mockup clone (Anime Detail, Staff & Credits, Search, My Library, Airing Calendar) and stronger glass translucency; `2.6.0` (versionCode 18) with the Smoked Gold follow-up polish (launcher/fallback artwork, defaults, warm overlays); earlier `2.5.0` (versionCode 17) with the Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle; now `2.7.1` (versionCode 20) with the gold mockup polish pass (monogram initials, dynamic synopsis overflow toggle, calendar timeline line endpoints, real collection shelf names, sliders filter icons, nav capsule rim highlight); `2.7.0` (versionCode 19) with the five-screen gold mockup clone (Anime Detail, Staff & Credits, Search, My Library, Airing Calendar) and stronger glass translucency; `2.6.0` (versionCode 18) with the Smoked Gold follow-up polish (launcher/fallback artwork, defaults, warm overlays); earlier `2.5.0` (versionCode 17) with the Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -126,6 +126,15 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-25 - Gold mockup polish pass (release 2.7.1)
+
+- Task: polish the 2.7.0 gold mockup clone without changing palette colours, features, architecture, Room v5 or dependencies.
+- Changes: `initialsFor` is `internal`, strips `·`, `•`, `/`, `\`, quotes and edge punctuation so titles like "Dandadan · Season 2" render letters; unit test `InitialsForTest` added (4 cases). `SynopsisPanel` measures real `onTextLayout` overflow in addition to the length fallback so the Read more toggle appears whenever lines actually clip at large font scales. `GlassTagGroup` on Details highlights the first real tag in gold/ink. Calendar `TimelineEventRow` takes `isFirst`/`isLast` and draws the timeline with a `Canvas` line only between dots (dot with surface ring); top-bar season filter uses `Icons.Rounded.Tune`. `LibraryViewModel` injects `Phase3Repository.observeCollections()` and exposes `collectionNames`; the Collections row shows the real shelf count (`Collections · N shelves`) and up to 3 shelf names; the Library sort circle uses `Tune`. Search filter circle uses `Tune`. Floating nav selected capsule adds a hairline white rim highlight (`Stroke` inset in `MidnightGlass.kt`).
+- Version bumped to `2.7.1` / versionCode `20` because `releases/v2.7.0/AniBasic-2.7.0-debug.apk` exists (AGENTS.md APK rule).
+- Verification: local Android SDK/emulator/gradle unavailable; static `kt-balance-am.js` flagged=0, `git diff --check` clean. GitHub Actions run `51654502424` on `65444ed` - success (`:app:testDebugUnitTest` including `InitialsForTest` + `:app:assembleDebug`).
+- Artifact: `releases/v2.7.1/AniBasic-2.7.1-debug.apk` (23,613,380 bytes, SHA-256 `43a3255a959bbec3b3c02d712402e98eba498bbb68fe419490c446daf0cc008f`) plus `SHA256SUMS.txt`; earlier APKs untouched.
+- Known gaps unchanged: no on-device running-app screenshots/mockup visual QA, TalkBack/font-scale/AMOLED visual QA, performance trace or `:app:lintDebug` run.
 
 ### 2026-12-24 - Gold mockup clone follow-up (release 2.7.0)
 
