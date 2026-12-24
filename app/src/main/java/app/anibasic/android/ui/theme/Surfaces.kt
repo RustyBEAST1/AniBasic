@@ -23,7 +23,7 @@ import app.anibasic.android.domain.model.BackgroundStyle
 import app.anibasic.android.domain.model.GlassIntensity
 
 /**
- * Tonal surface tokens for AniBasic's "Floating Cinematic Interface".
+ * Tonal surface tokens for AniBasic's Smoked Liquid Glass (Warm Gold) system.
  *
  * Every card, panel and bar is a translucent floating layer above the blurred backdrop: a soft
  * tonal fill, a hairline highlight border, a top sheen from [LocalAniGradients] and a gentle

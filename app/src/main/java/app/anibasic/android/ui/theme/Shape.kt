@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Global "Floating Cinematic" shape scale.
+ * Global AniBasic shape scale used by the Smoked Gold system.
  *
  * Every surface in the app maps onto one of these five roles instead of inventing a radius:
  * - [compact] 12dp: inner bones, tiny thumbnails, nested chips

@@ -82,7 +82,7 @@ private fun rememberStandaloneSweep(): State<Float> {
  * Quiet shimmer bone used by every skeleton on AniBasic. All bones inside a [SkeletonShimmer]
  * container share one clock; otherwise the bone falls back to its own. Motion is disabled when the
  * user asks for reduced motion, and the bone then renders as a flat tonal block. Colours come from
- * the active theme so skeletons stay inside the same Ink & Ember tonal family in dark and light.
+ * the active theme so skeletons stay inside the same Smoked Gold tonal family in dark and light.
  */
 @Composable
 fun SkeletonBone(
