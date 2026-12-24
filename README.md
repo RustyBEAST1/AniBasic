@@ -12,7 +12,7 @@
 
 Track, discover, and plan anime across **AniList**, **MyAnimeList**, and **Kitsu** in one offline-first Android app — wrapped in the **Floating Cinematic (*Ink & Ember*)** interface.
 
-[Features](#features) · [Screens](#screens) · [Design System](#design-system) · [Tech Stack](#tech-stack) · [Build & Run](#build--run) · [Credentials](#credentials)
+[Download](#download--install) · [Features](#features) · [Screens](#screens) · [Design System](#design-system) · [Tech Stack](#tech-stack) · [Build & Run](#build--run) · [Credentials](#credentials)
 
 <br />
 
@@ -24,7 +24,7 @@ Track, discover, and plan anime across **AniList**, **MyAnimeList**, and **Kitsu
 
 > **Latest Release — [v1.4.0 (Floating Cinematic Interface)](https://github.com/RustyBEAST1/AniBasic/releases/tag/v1.4.0)**  
 > A unified visual redesign across every screen, dialog, sheet, skeleton state, and the floating bottom navigation bar.  
-> [Download Debug APK (`AniBasic-1.4.0-debug.apk`)](https://github.com/RustyBEAST1/AniBasic/releases/download/v1.4.0/AniBasic-1.4.0-debug.apk) · Local archive: [`releases/v1.4.0/`](releases/v1.4.0/AniBasic-1.4.0-debug.apk)
+> [Download Debug APK (`AniBasic-1.4.0-debug.apk`)](https://github.com/RustyBEAST1/AniBasic/releases/download/v1.4.0/AniBasic-1.4.0-debug.apk) · Release build (unsigned): [`AniBasic-1.4.0-release.apk`](releases/v1.4.0/AniBasic-1.4.0-release.apk) · Local archive: [`releases/v1.4.0/`](releases/v1.4.0)
 
 ---
 
@@ -34,6 +34,16 @@ Track, discover, and plan anime across **AniList**, **MyAnimeList**, and **Kitsu
   <img src="docs/images/showcase.png" alt="Discover, My Library, and Details in the Floating Cinematic Interface" width="100%" />
   <p><em>Design renders built from AniBasic's real theme tokens and bundled fonts (Poppins &amp; Roboto).</em></p>
 </div>
+
+---
+
+## Download & Install
+
+1. Download the latest APK:
+   - **Debug APK (signed, installs right away):** [`AniBasic-1.4.0-debug.apk`](https://github.com/RustyBEAST1/AniBasic/releases/download/v1.4.0/AniBasic-1.4.0-debug.apk) from [GitHub Releases v1.4.0](https://github.com/RustyBEAST1/AniBasic/releases/tag/v1.4.0) - 23.1 MB, debug-signed, installs alongside the release build as `app.anibasic.android.debug`. A copy also lives in the repo at [`releases/v1.4.0/`](releases/v1.4.0).
+   - **Release APK (R8-minified):** [`AniBasic-1.4.0-release.apk`](releases/v1.4.0/AniBasic-1.4.0-release.apk) - 3.6 MB, minified and resource-shrunk. It is **unsigned** (no release keystore is configured), so Android only installs it after you sign it with your own key.
+2. Open the `.apk` on your Android device (Android 8.0 / API 26 or newer) and allow installation from your browser or file manager if prompted.
+3. Launch **AniBasic** - track offline immediately, or connect **AniList**, **MyAnimeList**, or **Kitsu** in **Settings**.
 
 ---
 
@@ -104,7 +114,8 @@ AniBasic uses the **Floating Cinematic (*Ink & Ember*)** design language:
 
 **Windows (PowerShell):**
 ```powershell
-.\gradlew.bat :app:assembleDebug        # Builds APK -> app/build/outputs/apk/debug/
+.\gradlew.bat :app:assembleDebug        # Builds debug APK -> app/build/outputs/apk/debug/
+.\gradlew.bat :app:assembleRelease      # Builds R8-minified release APK -> app/build/outputs/apk/release/
 .\gradlew.bat :app:testDebugUnitTest    # Runs all 172 unit tests (20 test files)
 .\gradlew.bat :app:lintDebug            # Runs Android Lint
 ```
@@ -112,12 +123,13 @@ AniBasic uses the **Floating Cinematic (*Ink & Ember*)** design language:
 **macOS / Linux:**
 ```bash
 ./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 ./gradlew :app:testDebugUnitTest
 ./gradlew :app:lintDebug
 ```
 
 > [!NOTE]
-> `assembleDebug` automatically invokes `exportVersionedDebugApk`, exporting the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refusing to overwrite an existing build (see [`AGENTS.md`](AGENTS.md)).
+> `assembleDebug` and `assembleRelease` automatically invoke `exportVersionedDebugApk` / `exportVersionedReleaseApk`, exporting the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refusing to overwrite an existing build (see [`AGENTS.md`](AGENTS.md)). The release APK is unsigned because the project has no release signing config; see [`CONTRIBUTING.md`](CONTRIBUTING.md) for release-build notes.
 
 ---
 
@@ -160,5 +172,6 @@ KITSU_CLIENT_SECRET=
 ---
 
 <div align="center">
-  <sub>Bundled typography: <a href="docs/OFL_Poppins.txt">Poppins</a> &amp; <a href="docs/OFL_Roboto.txt">Roboto</a> (SIL Open Font License).</sub>
+  <sub>Bundled typography: <a href="docs/OFL_Poppins.txt">Poppins</a> &amp; <a href="docs/OFL_Roboto.txt">Roboto</a> (SIL Open Font License).</sub><br />
+  <sub>Built with ❤️ in Kotlin &amp; Jetpack Compose • <a href="CONTRIBUTING.md">Contributing</a> • <a href="https://github.com/RustyBEAST1/AniBasic/issues">Report an Issue</a></sub>
 </div>
