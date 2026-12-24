@@ -454,25 +454,6 @@ fun CalendarScreen(
                 }
             }
 
-            item(key = "cal_footnote") {
-                val lastChecked = state.lastRefreshedAt?.let { stamp ->
-                    DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.getDefault())
-                        .format(LocalDateTime.ofInstant(Instant.ofEpochMilli(stamp), zone))
-                }
-                Text(
-                    text = buildString {
-                        append("Airing times are provider-published and converted to your local zone (${zone.id}). Refresh after schedules change; cached times stay available offline.")
-                        if (lastChecked != null) append("\nLast checked $lastChecked.")
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp)
-                        .padding(top = 26.dp),
-                )
-            }
         }
     }
 }

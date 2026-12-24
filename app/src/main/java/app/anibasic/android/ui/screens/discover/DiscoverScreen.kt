@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -126,7 +127,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Discover — the artwork-first cover of AniBasic, laid out as the B3c bento feed:
+ * Discover â€” the artwork-first cover of AniBasic, laid out as the B3c bento feed:
  * weekly tracking pulse, a slim airing strip, a tall cover beside Up next, and a 3-up trending
  * shelf. Everything below the bento (recommendations entry, home-section rails, footer) follows
  * the viewer's Home Section settings, and "For You" is always computed from real library genres.
@@ -420,12 +421,12 @@ private fun discoverSubtitle(state: DiscoverUiState): String {
     val day = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
     return when {
         state.airingItems.isNotEmpty() && state.airingIsSchedule ->
-            "$day · ${state.airingCount} airing this week"
+            "$day Â· ${state.airingCount} airing this week"
         state.airingItems.isNotEmpty() ->
-            "$day · ${state.airingCount} ${if (state.airingCount == 1) "title" else "titles"} this season"
+            "$day Â· ${state.airingCount} ${if (state.airingCount == 1) "title" else "titles"} this season"
         state.weeklyPulse.episodes > 0 ->
-            "$day · ${state.weeklyPulse.episodes} eps logged this week"
-        else -> "$day · Up next, airing and trending"
+            "$day Â· ${state.weeklyPulse.episodes} eps logged this week"
+        else -> "$day Â· Up next, airing and trending"
     }
 }
 
@@ -485,9 +486,7 @@ private fun ProviderChip(
 ) {
     Row(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(OverlayScrim.copy(alpha = 0.72f))
-            .border(1.dp, dotColor.copy(alpha = 0.45f), CircleShape)
+            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
             .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -501,14 +500,14 @@ private fun ProviderChip(
         Text(
             text = provider.displayName,
             style = MaterialTheme.typography.labelSmall,
-            color = OverlayOnArt,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
     }
 }
 
 // ---------------------------------------------------------------------------------------------
-// B3c bento: pulse → airing strip → cover + Up next → 3-up trending shelf
+// B3c bento: pulse â†’ airing strip â†’ cover + Up next â†’ 3-up trending shelf
 // ---------------------------------------------------------------------------------------------
 
 @Composable
@@ -671,7 +670,7 @@ private fun WeeklyPulseCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "This week",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -830,7 +829,7 @@ private fun WeeklyPulseCard(
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "${pulse.bestDayLabel} · ${pulse.bestDayCount} ${if (pulse.bestDayCount == 1) "ep" else "eps"}",
+                        text = "${pulse.bestDayLabel} Â· ${pulse.bestDayCount} ${if (pulse.bestDayCount == 1) "ep" else "eps"}",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = scheme.primary,
                         maxLines = 1,
@@ -879,7 +878,7 @@ private fun AiringStrip(
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = if (isSchedule) "Airing this week" else "This season",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1013,7 +1012,7 @@ private fun AiringRow(
 
 /**
  * Holds the cover artwork at whatever height the row resolves to. It reports zero intrinsic size
- * so a decoded poster can never inflate the shared row height — Up next owns that measurement.
+ * so a decoded poster can never inflate the shared row height â€” Up next owns that measurement.
  */
 @Composable
 private fun CoverArtSlot(
@@ -1088,7 +1087,7 @@ private fun CoverCard(
                 AniBasicEmblem(size = 34.dp)
                 Text(
                     text = "Spotlight",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
@@ -1129,10 +1128,10 @@ private fun CoverCard(
         ) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(AniRadius.compact))
+                    .clip(AniShapes.pill)
                     .background(OverlayScrim.copy(alpha = 0.70f))
-                    .border(1.dp, OverlayOnArt.copy(alpha = 0.26f), RoundedCornerShape(AniRadius.compact))
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .border(1.dp, OverlayOnArt.copy(alpha = 0.26f), AniShapes.pill)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "Spotlight",
@@ -1144,9 +1143,9 @@ private fun CoverCard(
             anime.averageRating?.let { rating ->
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(AniRadius.compact))
+                        .clip(AniShapes.pill)
                         .background(OverlayScrim.copy(alpha = 0.70f))
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -1174,7 +1173,7 @@ private fun CoverCard(
         ) {
             Text(
                 text = anime.preferredTitle,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = OverlayOnArtStrong,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1183,7 +1182,7 @@ private fun CoverCard(
             val meta = listOfNotNull(
                 anime.format.label.takeIf { it != "Unknown" },
                 anime.releaseYear?.toString(),
-            ).joinToString(" · ")
+            ).joinToString(" Â· ")
             if (meta.isNotEmpty()) {
                 Spacer(Modifier.height(3.dp))
                 Text(
@@ -1194,7 +1193,7 @@ private fun CoverCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val genresLine = anime.genres.take(3).joinToString(" · ")
+            val genresLine = anime.genres.take(3).joinToString(" Â· ")
             if (genresLine.isNotEmpty()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -1268,17 +1267,15 @@ private fun UpNextCard(
         ) {
             Text(
                 text = "Up next",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = scheme.onSurface,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
             )
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(AniRadius.compact))
-                    .background(scheme.primary.copy(alpha = 0.14f))
-                    .border(1.dp, scheme.primary.copy(alpha = 0.30f), RoundedCornerShape(AniRadius.compact))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -1287,11 +1284,11 @@ private fun UpNextCard(
                         .clip(CircleShape)
                         .background(scheme.primary),
                 )
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = item?.let { it.entry.status.label } ?: "Empty",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.primary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = scheme.onSurface,
                     maxLines = 1,
                 )
             }
@@ -1308,7 +1305,7 @@ private fun UpNextCard(
             ) {
                 Text(
                     text = "Nothing in progress",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
@@ -1343,7 +1340,7 @@ private fun UpNextCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.anime.preferredTitle,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = scheme.onSurface,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -1413,7 +1410,7 @@ private fun TrendingShelf(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Trending now",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1425,17 +1422,23 @@ private fun TrendingShelf(
                     maxLines = 1,
                 )
             }
-            Box(
+            Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(AniRadius.compact))
-                    .background(scheme.primary.copy(alpha = 0.14f))
-                    .border(1.dp, scheme.primary.copy(alpha = 0.30f), RoundedCornerShape(AniRadius.compact))
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(scheme.primary),
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Top 3",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = scheme.primary,
+                    color = scheme.onSurface,
                     maxLines = 1,
                 )
             }
@@ -1474,12 +1477,12 @@ private fun TrendingShelf(
                 color = scheme.primary,
                 maxLines = 1,
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(2.dp))
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
                 tint = scheme.primary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -1522,10 +1525,10 @@ private fun TrendingPoster(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(AniRadius.compact))
+                    .clip(AniShapes.pill)
                     .background(OverlayScrim.copy(alpha = 0.74f))
-                    .border(1.dp, OverlayOnArt.copy(alpha = 0.24f), RoundedCornerShape(AniRadius.compact))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .border(1.dp, OverlayOnArt.copy(alpha = 0.24f), AniShapes.pill)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
             ) {
                 Text(
                     text = "#$rank",
@@ -1546,7 +1549,7 @@ private fun TrendingPoster(
         val meta = listOfNotNull(
             anime.format.label.takeIf { it != "Unknown" },
             anime.releaseYear?.toString(),
-        ).joinToString(" · ")
+        ).joinToString(" Â· ")
         if (meta.isNotEmpty()) {
             Spacer(Modifier.height(1.dp))
             Text(
@@ -1606,14 +1609,14 @@ private fun RecommendationSpotlight(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Recommended for you",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "Private picks built from your shelf — every choice explains itself.",
+                text = "Private picks built from your shelf â€” every choice explains itself.",
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
                 maxLines = 2,
@@ -1719,13 +1722,14 @@ private fun ContinueCard(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(9.dp)
-                    .clip(RoundedCornerShape(AniRadius.compact))
+                    .clip(AniShapes.pill)
                     .background(OverlayScrim.copy(alpha = 0.58f))
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .border(1.dp, OverlayOnArt.copy(alpha = 0.22f), AniShapes.pill)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "EP ${entry.currentEpisode}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = OverlayOnArt,
                 )
             }
@@ -1746,7 +1750,7 @@ private fun ContinueCard(
         Spacer(Modifier.height(10.dp))
         Text(
             text = item.anime.preferredTitle,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             minLines = 2,
@@ -1807,7 +1811,7 @@ private fun ForYouRail(
         SectionHeading(
             title = "For you",
             subtitle = if (genres.isNotEmpty()) {
-                "More of ${genres.joinToString(" · ")} — outside your library"
+                "More of ${genres.joinToString(" Â· ")} â€” outside your library"
             } else {
                 null
             },
@@ -1826,7 +1830,7 @@ private fun ForYouRail(
                     if (anime.genres.isNotEmpty()) {
                         Spacer(Modifier.height(5.dp))
                         Text(
-                            text = anime.genres.take(2).joinToString(" · "),
+                            text = anime.genres.take(2).joinToString(" Â· "),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
@@ -1960,7 +1964,7 @@ private fun DiscoverFooter() {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Catalog data from AniList, MyAnimeList & Kitsu  ·  Posters via AniList",
+            text = "Catalog data from AniList, MyAnimeList & Kitsu  Â·  Posters via AniList",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

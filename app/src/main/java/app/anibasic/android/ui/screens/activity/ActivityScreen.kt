@@ -91,7 +91,7 @@ fun ActivityScreen(
         ) {
             item(key = "activity_header") {
                 AniScreenHeader(
-                    title = "Your episode history.",
+                    title = "Your episode history",
                     subtitle = "Every number here is derived from episode progress stored on this device.",
                 )
             }
@@ -177,18 +177,6 @@ fun ActivityScreen(
                         }
                     }
 
-                    item(key = "activity_footnote") {
-                        Text(
-                            text = "Estimated watch time assumes 24 minutes per episode; providers don't expose exact episode lengths here.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 32.dp)
-                                .padding(top = 24.dp),
-                        )
-                    }
                 }
             }
         }
@@ -309,11 +297,18 @@ private fun StatsOverviewCard(stats: ActivityStats) {
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Text(
-                        text = "≈ $watchTimeText tracked · $streakText streak",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "≈ $watchTimeText tracked · $streakText streak",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "Watch time estimated at ${stats.estimatedMinutesPerEpisode} min per episode",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

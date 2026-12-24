@@ -796,7 +796,10 @@ private fun settingsFieldColors() = OutlinedTextFieldDefaults.colors(
 internal fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+        ),
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
             .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp)
@@ -923,7 +926,7 @@ internal fun SettingLinkRow(
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp),
         )
     }

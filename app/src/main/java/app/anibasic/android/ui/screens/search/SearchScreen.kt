@@ -952,16 +952,7 @@ private fun RecentQueriesCard(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .pressScale(interaction, 0.96f)
-                            .clip(AniShapes.pill)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
-                                AniShapes.pill,
-                            )
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                                AniShapes.pill,
-                            )
+                            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
                             .clickable(
                                 interactionSource = interaction,
                                 indication = null,

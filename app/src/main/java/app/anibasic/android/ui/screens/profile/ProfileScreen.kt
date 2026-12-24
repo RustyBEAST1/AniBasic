@@ -437,7 +437,10 @@ fun ProfileScreen(
 private fun ProfileSubheading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+        ),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
             .padding(bottom = 10.dp)
@@ -472,7 +475,7 @@ private fun ProfileSummarySection(
             .padding(horizontal = 20.dp)
             .padding(top = 18.dp),
     ) {
-        ProfileSubheading("Your episode history.")
+        ProfileSubheading("Your episode history")
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
             variant = GlassVariant.ELEVATED,
@@ -606,8 +609,8 @@ private fun ProgressRing(percent: Int, modifier: Modifier = Modifier) {
         animationSpec = tween(durationMillis = 700),
         label = "profileRing",
     )
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    val progressColor = MaterialTheme.colorScheme.onSurface
+    val trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+    val progressColor = MaterialTheme.colorScheme.primary
     Box(modifier = modifier.size(96.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 10.dp.toPx()
@@ -637,7 +640,7 @@ private fun ProgressRing(percent: Int, modifier: Modifier = Modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "$percent%",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -1335,7 +1338,7 @@ private fun GenreDistributionCard(genres: List<Pair<String, Int>>) {
                         AniProgressBar(
                             progress = count.toFloat() / maxCount,
                             modifier = Modifier.weight(1f),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(

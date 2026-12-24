@@ -53,6 +53,7 @@ import app.anibasic.android.ui.screens.settings.SectionLabel
 import app.anibasic.android.ui.screens.settings.SettingsCard
 import app.anibasic.android.ui.screens.settings.ToggleRow
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.aniSurface
 
 /**
  * Profile customisation: avatar, banner, display name, bio, favourite anime/genres/character/studio,
@@ -428,8 +429,7 @@ private fun ProfilePreviewCard(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .aniSurface(shape = CircleShape, floating = true, shadow = false),
                     contentAlignment = Alignment.Center,
                 ) {
                     val avatar = profile.avatarUrl?.trim().orEmpty()

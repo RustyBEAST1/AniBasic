@@ -269,7 +269,7 @@ private fun CollectionCard(
                 Text(
                     text = collection.name,
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = AniDisplay),
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     color = OverlayOnArtStrong,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -73,6 +73,7 @@ import app.anibasic.android.ui.theme.PreviewCanvasLight
 import app.anibasic.android.ui.theme.PreviewInkDark
 import app.anibasic.android.ui.theme.PreviewInkLight
 import app.anibasic.android.ui.theme.SwatchCheckInk
+import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
@@ -611,23 +612,25 @@ private fun StyleCard(
     onClick: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val container = if (selected) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-    }
+    val shape = RoundedCornerShape(AniRadius.control)
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
             .pressScale(interactionSource, 0.985f)
-            .clip(RoundedCornerShape(AniRadius.control))
-            .background(container)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(AniRadius.control),
+            .aniSurface(
+                shape = shape,
+                floating = selected,
+                elevated = selected,
+                shadow = false,
+            )
+            .then(
+                if (selected) {
+                    Modifier.border(width = 1.5.dp, color = accent, shape = shape)
+                } else {
+                    Modifier
+                },
             )
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton

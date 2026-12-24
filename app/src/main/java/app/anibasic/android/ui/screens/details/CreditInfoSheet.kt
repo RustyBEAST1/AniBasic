@@ -58,6 +58,7 @@ import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 
 /**
@@ -114,8 +115,7 @@ fun CreditInfoSheet(
                 Box(
                     modifier = Modifier
                         .size(68.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .aniSurface(shape = CircleShape, floating = true, shadow = false),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (!info.imageUrl.isNullOrBlank()) {
@@ -323,7 +323,7 @@ private fun CreditProfileSkeleton() {
 private fun CreditSectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.semantics { heading() },
     )
@@ -426,9 +426,7 @@ private fun CreditCharacterChip(
     Row(
         modifier = Modifier
             .pressScale(interactionSource, 0.96f)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .aniSurface(shape = CircleShape, floating = true, shadow = false)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

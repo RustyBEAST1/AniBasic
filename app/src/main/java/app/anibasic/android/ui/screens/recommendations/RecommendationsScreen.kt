@@ -57,6 +57,7 @@ import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.metaLine
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 
 /**
@@ -325,8 +326,11 @@ private fun RecommendationRow(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(AniRadius.compact))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        .aniSurface(
+                            shape = RoundedCornerShape(AniRadius.compact),
+                            floating = false,
+                            shadow = false,
+                        )
                         .padding(horizontal = 9.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

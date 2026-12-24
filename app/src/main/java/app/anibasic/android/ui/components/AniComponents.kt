@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
@@ -544,7 +544,7 @@ fun SectionHeading(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
@@ -565,7 +565,8 @@ fun SectionHeading(
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.width(10.dp))
                 val interactionSource = remember { MutableInteractionSource() }
-                // 48dp hit area around the compact pill keeps the "See all" action thumb-sized.
+                // Plain gold action link with a chevron, matching "View Staff & Cast >" in the mockup.
+                // The 48dp hit area keeps the compact action thumb-sized.
                 Row(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
@@ -576,29 +577,23 @@ fun SectionHeading(
                             indication = null,
                             role = Role.Button,
                             onClick = onAction,
-                        ),
+                        )
+                        .padding(start = 4.dp, end = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
-                            .padding(start = 13.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
         }

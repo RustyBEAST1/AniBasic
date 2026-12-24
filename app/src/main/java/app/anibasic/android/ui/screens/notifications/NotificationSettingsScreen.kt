@@ -100,7 +100,7 @@ fun NotificationSettingsScreen(
                 AniScreenHeader(
                     title = "Smart alerts",
                     onBack = onBack,
-                    subtitle = "Alerts are generated on this device from verified airing times for titles in Watching. Nothing is estimated, and the same episode is never announced twice.",
+                    subtitle = "Alerts are generated on this device from verified airing times for titles in Watching.",
                 )
             }
 

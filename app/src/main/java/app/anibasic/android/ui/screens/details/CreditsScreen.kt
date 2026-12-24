@@ -64,6 +64,7 @@ import app.anibasic.android.domain.model.StaffCredit
 import app.anibasic.android.domain.model.VoiceActorCredit
 import app.anibasic.android.domain.model.mediaSourceLabel
 import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniInitialsTile
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassIconButton
 import app.anibasic.android.ui.components.GlassSegment
@@ -415,48 +416,6 @@ private fun originalRole(credits: List<StaffCredit>): String =
         "original" in lower || "creator" in lower || "story" in lower
     } ?: credits.first().role
 
-private fun initialsOf(name: String): String {
-    val words = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-    if (words.isEmpty()) return "?"
-    return if (words.size == 1) {
-        words.first().take(2).uppercase()
-    } else {
-        (words[0].take(1) + words[1].take(1)).uppercase()
-    }
-}
-
-@Composable
-private fun CreditsInitialsTile(
-    name: String,
-    size: androidx.compose.ui.unit.Dp,
-    paletteIndex: Int,
-    shape: androidx.compose.ui.graphics.Shape,
-) {
-    val palettes = listOf(
-        Color(0xFFF4D488) to Color(0xFFB08334),
-        Color(0xFF6D9BFF) to Color(0xFF3152C4),
-        Color(0xFFA57BEE) to Color(0xFF6740B8),
-        Color(0xFF4CC7A2) to Color(0xFF1F8B6B),
-    )
-    val wrapped = ((paletteIndex % palettes.size) + palettes.size) % palettes.size
-    val pair = palettes[wrapped]
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(pair.first, pair.second)))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initialsOf(name),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = Color.White,
-            maxLines = 1,
-        )
-    }
-}
-
 @Composable
 private fun CreditsTopCard(
     name: String,
@@ -482,7 +441,7 @@ private fun CreditsTopCard(
             )
             .padding(14.dp),
     ) {
-        CreditsInitialsTile(
+        AniInitialsTile(
             name = name,
             size = 48.dp,
             paletteIndex = paletteIndex,
@@ -545,6 +504,13 @@ private fun AdditionalCrewFooter(
                 .background(lineColor),
         )
         Spacer(Modifier.width(10.dp))
+        Text(
+            text = "\u2726",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(6.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -713,7 +679,7 @@ private fun StaffTab(
             label = if (showAll) {
                 "Show fewer crew credits"
             } else {
-                "\u2726 $additional additional crew credits"
+                "$additional additional crew credits"
             },
             onClick = { showAll = !showAll },
         )
@@ -934,7 +900,7 @@ private fun CreditsPersonRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CreditsInitialsTile(
+        AniInitialsTile(
             name = name,
             size = 48.dp,
             paletteIndex = paletteIndex,
@@ -989,7 +955,7 @@ private fun CreditsOrganisationRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CreditsInitialsTile(
+        AniInitialsTile(
             name = name,
             size = 48.dp,
             paletteIndex = 1,

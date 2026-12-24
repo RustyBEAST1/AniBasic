@@ -65,6 +65,7 @@ import app.anibasic.android.ui.components.gridCellsFor
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.pressScale
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -319,7 +320,7 @@ fun BrowseScreen(
 private fun BrowseFilterLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.semantics { heading() },
     )
@@ -337,26 +338,24 @@ private fun SortMenu(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .pressScale(interactionSource, 0.96f)
-                .clip(RoundedCornerShape(AniRadius.compact))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(AniRadius.compact))
+                .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     role = Role.Button,
                 ) { expanded = true }
-                .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = current.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
             )
             Icon(
                 imageVector = Icons.Rounded.ArrowDropDown,
                 contentDescription = "Change sort order",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
         }

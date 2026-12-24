@@ -113,7 +113,7 @@ fun LibraryScreen(
     val spacing = LocalAppSpacing.current
     val counts = state.counts
     val query = state.query
-    val hasActiveFilters = query.status != null || query.search.isNotBlank() || query.favouritesOnly
+    var viewMenuOpen by remember { mutableStateOf(false) }
     // In-progress feature card: the first Watching title, list view only so grid posters stay unique.
     val featureItem = if (!state.isGridView) {
         state.items.firstOrNull { it.entry.status == TrackingStatus.WATCHING }
@@ -168,11 +168,54 @@ fun LibraryScreen(
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    GlassIconButton(
-                        icon = if (state.isGridView) Icons.Rounded.ViewList else Icons.Rounded.GridView,
-                        contentDescription = if (state.isGridView) "Switch to list view" else "Switch to grid view",
-                        onClick = { viewModel.toggleViewMode() },
-                    )
+                    Box {
+                        GlassIconButton(
+                            icon = Icons.Rounded.Tune,
+                            contentDescription = "Library view options",
+                            onClick = { viewMenuOpen = true },
+                        )
+                        DropdownMenu(
+                            expanded = viewMenuOpen,
+                            onDismissRequest = { viewMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("List view") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ViewList,
+                                        contentDescription = null,
+                                        tint = if (!state.isGridView) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                },
+                                onClick = {
+                                    viewMenuOpen = false
+                                    if (state.isGridView) viewModel.toggleViewMode()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Grid view") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.GridView,
+                                        contentDescription = null,
+                                        tint = if (state.isGridView) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                },
+                                onClick = {
+                                    viewMenuOpen = false
+                                    if (!state.isGridView) viewModel.toggleViewMode()
+                                },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -197,7 +240,7 @@ fun LibraryScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassSegmentedControl(
                         segments = coreStatuses.map { status ->
-                            GlassSegment(status.label, badge = countFor(status)?.toString())
+                            GlassSegment(status.label, badge = countFor(status)?.let { "\u00B7 $it" })
                         },
                         selectedIndex = coreStatuses.indexOf(query.status),
                         onSelect = { index -> viewModel.selectStatus(coreStatuses.getOrNull(index)) },
@@ -332,22 +375,6 @@ fun LibraryScreen(
                 )
             }
 
-            if (state.items.isNotEmpty()) {
-                item(key = "lib_footer", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = if (hasActiveFilters) {
-                            "${state.items.size} of ${counts?.total ?: state.items.size} titles shown"
-                        } else {
-                            "${state.items.size} titles \u00B7 tap +1 on a row to log an episode"
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp),
-                    )
-                }
-            }
         }
     }
 }
