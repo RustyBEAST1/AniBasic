@@ -51,13 +51,15 @@ data class AniGradients(
      * bottom navigation and other chrome that sits above the content.
      */
     val glassDockFill: List<Color> = emptyList(),
+    /** Ink paired with [glassCta]; filled from the active color world. */
+    val glassCtaInk: Color = if (isDark) Color(0xFF0D1320) else Color.White,
 ) {
     /**
-     * Ink colour paired with [glassCta]. Dark glass uses deep slate ink on the bright silver
-     * pill; light glass keeps white text on the deeper steel gradient.
+     * Ink colour paired with [glassCta]. Dark worlds use their deep ink on the bright CTA pill;
+     * light worlds keep white text on the deeper gradient.
      */
     val glassCtaContent: Color
-        get() = if (isDark) Color(0xFF0D1320) else Color.White
+        get() = glassCtaInk
 }
 
 object AniGradientTokens {
@@ -70,6 +72,7 @@ object AniGradientTokens {
         cinematic: Boolean,
         glassOpacity: Float,
         tintStrength: Float,
+        world: AniColorWorld? = null,
     ): AniGradients {
         val opacity = glassOpacity.coerceIn(0.4f, 1f)
         val tint = tintStrength.coerceIn(0f, 0.6f)
@@ -126,9 +129,28 @@ object AniGradientTokens {
                 primary.copy(alpha = 0.06f + tint * 0.06f),
                 Color.Transparent,
             ),
-            // Silver Chrome glass: a graphite-blue body for the dark field and a bright porcelain
-            // body for daylight, with the cool steel tint following the user's tint strength.
-            glassFill = if (isDark) {
+            // Liquid Glass body: stops and tint come from the active color world (Silver Chrome by
+            // default). The legacy formula is kept for callers that pass no world.
+            glassFill = if (world != null) {
+                if (isDark) {
+                    listOf(
+                        Color.White.copy(alpha = world.glassWhiteAlphas[0]),
+                        Color.White.copy(alpha = world.glassWhiteAlphas[1]),
+                        Color.White.copy(alpha = world.glassWhiteAlphas[2]),
+                        lerp(world.glassTintTop, primary, tint * 0.4f).copy(alpha = world.glassTintTopAlpha),
+                        world.glassTintBottom.copy(alpha = world.glassTintBottomAlpha),
+                    )
+                } else {
+                    listOf(
+                        Color.White.copy(alpha = world.glassWhiteAlphas[0]),
+                        Color.White.copy(alpha = world.glassWhiteAlphas[1]),
+                        Color.White.copy(alpha = world.glassWhiteAlphas[2]),
+                        lerp(world.glassTintTop, world.glassTintBottom, 0.4f)
+                            .copy(alpha = world.glassTintTopAlpha + tint * 0.06f),
+                        world.glassTintBottom.copy(alpha = world.glassTintBottomAlpha),
+                    )
+                }
+            } else if (isDark) {
                 listOf(
                     Color.White.copy(alpha = 0.125f),
                     Color.White.copy(alpha = 0.052f),
@@ -144,9 +166,10 @@ object AniGradientTokens {
                     lerp(Color(0xFFC8D6F0), SakuraPink, 0.4f).copy(alpha = 0.12f + tint * 0.06f),
                 )
             },
-            // Silver refraction rim: chrome-white catch-light top-left, a steel-blue mid-edge and
-            // an ice-blue catch-light bottom-right. Light mode brightens the same path.
-            glassRim = if (isDark) {
+            // Refraction rim: world-authored highlight stops, softened by the sheen boost.
+            glassRim = if (world != null) {
+                world.rim.map { it.copy(alpha = (it.alpha * sheenBoost).coerceAtMost(1f)) }
+            } else if (isDark) {
                 listOf(
                     Color(0xFFFAFCFF).copy(alpha = sheenBoost.coerceAtMost(1f)),
                     Color.White.copy(alpha = (0.82f * sheenBoost).coerceAtMost(1f)),
@@ -165,21 +188,32 @@ object AniGradientTokens {
                     Color.White.copy(alpha = sheenBoost.coerceAtMost(1f)),
                 )
             },
-            // Brushed-silver CTA in dark mode, deeper steel gradient in light mode.
-            glassCta = if (isDark) {
-                listOf(
-                    Color(0xFFF7FAFF),
-                    Color(0xFFCBD8EC),
-                    Color(0xFFA3B4D0),
-                )
-            } else {
-                listOf(
-                    Color(0xFF66758E),
-                    Color(0xFF414E66),
-                    Color(0xFF8A9AB4),
-                )
+            // World CTA gradient (brushed silver by default; cherry, saffron, cocoa, gilded or jade
+            // when another world is selected).
+            glassCta = when {
+                world != null -> world.cta
+                isDark -> listOf(Color(0xFFF7FAFF), Color(0xFFCBD8EC), Color(0xFFA3B4D0))
+                else -> listOf(Color(0xFF66758E), Color(0xFF414E66), Color(0xFF8A9AB4))
             },
-            glassDockFill = if (isDark) {
+            glassDockFill = if (world != null) {
+                if (isDark) {
+                    listOf(
+                        Color.White.copy(alpha = world.dockWhiteAlphas[0]),
+                        Color.White.copy(alpha = world.dockWhiteAlphas[1]),
+                        Color.White.copy(alpha = world.dockWhiteAlphas[2]),
+                        lerp(world.dockTintTop, primary, tint * 0.35f).copy(alpha = world.dockTintTopAlpha),
+                        world.dockTintBottom.copy(alpha = world.dockTintBottomAlpha),
+                    )
+                } else {
+                    listOf(
+                        Color.White.copy(alpha = world.dockWhiteAlphas[0]),
+                        Color.White.copy(alpha = world.dockWhiteAlphas[1]),
+                        Color.White.copy(alpha = world.dockWhiteAlphas[2]),
+                        lerp(world.dockTintTop, world.dockTintBottom, 0.4f).copy(alpha = world.dockTintTopAlpha),
+                        world.dockTintBottom.copy(alpha = world.dockTintBottomAlpha),
+                    )
+                }
+            } else if (isDark) {
                 listOf(
                     Color.White.copy(alpha = 0.115f),
                     Color.White.copy(alpha = 0.042f),
@@ -195,6 +229,7 @@ object AniGradientTokens {
                     lerp(Color(0xFFCCDAF2), SakuraPink, 0.4f).copy(alpha = 0.14f),
                 )
             },
+            glassCtaInk = world?.ctaInk ?: if (isDark) Color(0xFF0D1320) else Color.White,
         )
     }
 }

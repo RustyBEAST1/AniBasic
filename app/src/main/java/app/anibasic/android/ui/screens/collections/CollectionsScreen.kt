@@ -67,7 +67,7 @@ import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.OverlayOnArtMuted
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
-import app.anibasic.android.ui.theme.SakuraPink
+import app.anibasic.android.ui.theme.LocalAniWorld
 import app.anibasic.android.ui.theme.pressScale
 
 /** Custom collections list: create, edit and delete collections without touching the library. */
@@ -204,6 +204,7 @@ private fun CollectionCard(
 ) {
     val accent = Color(collection.accentColor)
     val cover = collection.coverImageUrl ?: collection.items.firstOrNull()?.posterUrl
+    val world = LocalAniWorld.current
     val interactionSource = remember { MutableInteractionSource() }
     AniCard(
         modifier = modifier.fillMaxWidth(),
@@ -313,7 +314,7 @@ private fun CollectionCard(
                 .height(2.dp)
                 .background(
                     Brush.horizontalGradient(
-                        listOf(accent, SakuraPink, accent.copy(alpha = 0.2f)),
+                        listOf(accent, world.accentSecondary, accent.copy(alpha = 0.2f)),
                     ),
                 ),
         )

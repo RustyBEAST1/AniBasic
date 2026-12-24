@@ -13,11 +13,17 @@ enum class ExtendedThemeMode(val label: String) {
 
 @Serializable
 enum class AccentPalette(val label: String, val darkHex: Long, val lightHex: Long) {
+    // The six V8 color worlds. Silver is the first-boot default.
     SILVER("Silver", 0xFFD2DDEE, 0xFF44536C),
+    RED("Red", 0xFFFF9AA2, 0xFFC8283E),
+    YELLOW("Yellow", 0xFFFFD964, 0xFFB87E05),
+    BROWN("Brown", 0xFFE8B48A, 0xFF95562E),
+    GOLD("Gold", 0xFFF2CE7A, 0xFF9A7018),
+    EMERALD("Emerald", 0xFF8CE8B8, 0xFF1A7A52),
+    // Legacy accents kept for stored preferences; each gets a generated world from its hex.
     CRIMSON("Crimson", 0xFFFF5A79, 0xFFC81E4A),
     VIOLET("Violet", 0xFFB794FF, 0xFF6D3FE0),
     AZURE("Azure", 0xFF63B3FF, 0xFF0B62B8),
-    EMERALD("Emerald", 0xFF4ADEA0, 0xFF0A7D53),
     AMBER("Amber", 0xFFFFBE55, 0xFFB36B00),
     ROSE("Rose", 0xFFFF7EB6, 0xFFB8266A),
     MONOCHROME("Monochrome", 0xFFE5E7EB, 0xFF1F2937),

@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.anibasic.android.domain.model.AppearanceSettings
@@ -48,6 +49,8 @@ data class AniSurfaces(
     val backdropAlpha: Float = 1f,
     /** Whether Liquid Glass draws its specular rim (the user's "Edge highlight" preference). */
     val glassBorderHighlight: Boolean = true,
+    /** True for the AMOLED theme: the canvas stays pure black and the color field is skipped. */
+    val isAmoled: Boolean = false,
 )
 
 val LocalAniSurfaces = staticCompositionLocalOf {
@@ -65,6 +68,7 @@ val LocalAniSurfaces = staticCompositionLocalOf {
         sheenAlpha = 1f,
         backdropAlpha = 1f,
         glassBorderHighlight = true,
+        isAmoled = false,
     )
 }
 
@@ -72,6 +76,7 @@ val LocalAniSurfaces = staticCompositionLocalOf {
 fun rememberAniSurfaces(
     isDark: Boolean,
     isAmoled: Boolean,
+    world: AniColorWorld,
     appearance: AppearanceSettings,
 ): AniSurfaces {
     val style = appearance.style
@@ -116,16 +121,18 @@ fun rememberAniSurfaces(
     val depth = !minimal && appearance.glassDepthShadow
     val rim = appearance.glassBorderHighlight
     return if (isDark) {
-        val cardBase = if (isAmoled) Color(0xFF0C1016) else Color(0xFF191F2C)
-        val elevatedBase = if (isAmoled) Color(0xFF141A24) else Color(0xFF262F41)
-        val barBase = if (isAmoled) Color(0xFF080B11) else Color(0xFF121723)
+        // AMOLED keeps neutral near-black panels over the true black canvas; other dark themes
+        // take their card, elevated and bar tones from the active color world.
+        val cardBase = if (isAmoled) Color(0xFF0C1016) else world.surface
+        val elevatedBase = if (isAmoled) Color(0xFF141A24) else world.surfaceElevated
+        val barBase = if (isAmoled) Color(0xFF080B11) else lerp(world.background, world.surface, 0.35f)
         AniSurfaces(
             isDark = true,
             card = cardBase.copy(alpha = cardAlpha),
             cardElevated = elevatedBase.copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
-            cardBorder = Color(0x33E6EDFA),
+            cardBorder = if (isAmoled) Color(0x33E6EDFA) else world.border.copy(alpha = 0.22f),
             floatingBar = barBase.copy(alpha = floatingAlpha),
-            floatingBorder = Color(0x4DE6EDFA),
+            floatingBorder = if (isAmoled) Color(0x4DE6EDFA) else world.border.copy(alpha = 0.32f),
             useGlass = glass,
             showBorder = true,
             depthShadow = depth,
@@ -133,15 +140,16 @@ fun rememberAniSurfaces(
             sheenAlpha = sheen,
             backdropAlpha = backdrop,
             glassBorderHighlight = rim,
+            isAmoled = isAmoled,
         )
     } else {
         AniSurfaces(
             isDark = false,
             card = Color(0xFFFFFFFF).copy(alpha = cardAlpha),
-            cardElevated = Color(0xFFF7FAFD).copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
-            cardBorder = Color(0x3344536C),
-            floatingBar = Color(0xFFF7FAFE).copy(alpha = floatingAlpha),
-            floatingBorder = Color(0x4044536C),
+            cardElevated = world.surfaceElevated.copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
+            cardBorder = world.accent.copy(alpha = 0.20f),
+            floatingBar = world.surfaceElevated.copy(alpha = floatingAlpha),
+            floatingBorder = world.accent.copy(alpha = 0.28f),
             useGlass = glass,
             showBorder = true,
             depthShadow = depth,
@@ -149,6 +157,7 @@ fun rememberAniSurfaces(
             sheenAlpha = sheen * 0.8f,
             backdropAlpha = backdrop,
             glassBorderHighlight = rim,
+            isAmoled = false,
         )
     }
 }
@@ -168,6 +177,7 @@ fun Modifier.aniSurface(
 ): Modifier {
     val tokens = LocalAniSurfaces.current
     val gradients = LocalAniGradients.current
+    val world = LocalAniWorld.current
     val shadowElevation: Dp = when {
         !shadow -> 0.dp
         floating -> 22.dp
@@ -186,12 +196,12 @@ fun Modifier.aniSurface(
             ambientColor = if (tokens.isDark) {
                 Color.Black.copy(alpha = 0.46f)
             } else {
-                Color(0xFF2C3A54).copy(alpha = 0.12f)
+                world.shadow.copy(alpha = 0.12f)
             },
             spotColor = if (tokens.isDark) {
-                Color(0xFF03050A).copy(alpha = 0.52f)
+                world.shadow.copy(alpha = 0.52f)
             } else {
-                Color(0xFF2C3A54).copy(alpha = 0.18f)
+                world.shadow.copy(alpha = 0.18f)
             },
         )
     }
@@ -229,8 +239,8 @@ fun Modifier.aniSurface(
         val sheenStrength = tokens.sheenAlpha.coerceIn(0f, 1f)
         if (sheenStrength > 0.01f) {
             val topSheen = Color.White.copy(alpha = (if (tokens.isDark) 0.40f else 0.76f) * sheenStrength)
-            val coolGlint = Color(0xFF8EBEF4).copy(alpha = (if (tokens.isDark) 0.15f else 0.12f) * sheenStrength)
-            val pinkBounce = Color(0xFFB8D4FF).copy(alpha = (if (tokens.isDark) 0.18f else 0.18f) * sheenStrength)
+            val coolGlint = world.glint.copy(alpha = (if (tokens.isDark) 0.15f else 0.12f) * sheenStrength)
+            val pinkBounce = world.bounce.copy(alpha = (if (tokens.isDark) 0.18f else 0.18f) * sheenStrength)
             modifier = modifier.drawBehind {
                 drawRect(
                     brush = Brush.radialGradient(

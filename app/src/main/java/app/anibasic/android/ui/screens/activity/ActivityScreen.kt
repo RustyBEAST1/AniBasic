@@ -70,7 +70,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.SakuraPink
+import app.anibasic.android.ui.theme.LocalAniWorld
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -216,6 +216,7 @@ private fun StatsOverviewCard(stats: ActivityStats) {
     }
     val percent = (overallProgress * 100f).let { kotlin.math.round(it).toInt() }
     val primary = MaterialTheme.colorScheme.primary
+    val world = LocalAniWorld.current
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
 
     Column(
@@ -260,7 +261,7 @@ private fun StatsOverviewCard(stats: ActivityStats) {
                         if (overallProgress > 0f) {
                             drawArc(
                                 brush = Brush.sweepGradient(
-                                    colors = listOf(primary, SakuraPink, primary),
+                                    colors = listOf(primary, world.accentSecondary, primary),
                                     center = center,
                                 ),
                                 startAngle = -90f,

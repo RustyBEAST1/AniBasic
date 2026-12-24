@@ -113,26 +113,37 @@ material family. The **Liquid Glass** appearance style is the default; Cinematic
 glow, less translucent) and Minimal (flat opaque surfaces, no glass) remain opt-in presets in
 Appearance.
 
-The single accent hue (default **Silver** `#D2DDEE` in dark / `#44536C` in light, with the
-remaining Crimson, Azure, Emerald, Amber, Rose palettes plus a custom colour) is the only chromatic
-accent; ice blue is reserved for the atmosphere. Status colours carry tracking state only. A fresh
-install or reset defaults to Silver; saved user choices are never overwritten.
+Colour is organised into **color worlds** (`anibasic.android.ui.theme.ColorWorlds`). Six authored
+worlds come from the V8 design system — **Silver** (`#D2DDEE` dark / `#44536C` light, the
+first-boot default), **Red** (`#FF9AA2` / `#C8283E`), **Yellow** (`#FFD964` / `#B87E05`), **Brown**
+(`#E8B48A` / `#95562E`), **Gold** (`#F2CE7A` / `#9A7018`) and **Emerald** (`#8CE8B8` / `#1A7A52`).
+Each world owns its canvas, text, accents, field pools, glass fill/rim, CTA gradient, dock fill,
+glints, shadow and CTA ink, so selecting a colour in Appearance recolours the entire interface —
+without changing any layout or component. Legacy palettes (Crimson, Violet, Azure, Amber, Rose,
+Monochrome) and the custom colour stay selectable for saved preferences and receive a generated
+world around their accent. Status colours carry tracking state only. A fresh install or reset
+defaults to Silver; saved user choices are never overwritten.
 
 ## Colors
 
-- **Canvas:** ink `#0E1118` / surface `#191F2C` / variant `#262F41` / elevated `#2A3448` / bar
-  `#121723` in dark (AMOLED drops to `#0C1016` / `#141A24` / `#080B11`); paper `#F5F8FC` / surface
-  `#FFFFFF` / variant `#E8EEF7` / bar `#F7FAFE` in light. The full Material `surfaceContainer*`
-  family is pinned to these tones so sheets, dialogs and menus never fall back to baseline greys.
+- **Canvas:** taken from the active world's tokens (Silver dark: ink `#0E1118` / surface `#191F2C` /
+  variant `#262F41` / elevated `#2A3448` / bar `#121723`; light: paper `#F5F8FC` / surface
+  `#FFFFFF` / variant `#E8EEF7` / bar `#F7FAFE`). **AMOLED** pins the canvas to true black
+  `#000000` with neutral near-black surfaces (`#07080A` / `#0D0F13` / `#0C1016` / `#141A24` /
+  `#080B11`); the cinematic colour field, glows, pools and artwork backdrop are skipped entirely so
+  nothing washes over the black, while the selected world still drives accents, buttons and chrome.
+  The full Material `surfaceContainer*` family is pinned to these tones so sheets, dialogs and menus
+  never fall back to baseline greys.
 - **Text:** porcelain `#F7FAFF` primary, `#1B2333`-inverted light side `#151C2A`, muted `#B8C2D2`
   dark / `#5F6B7E` light secondary. Secondary text is always the palette's muted tone, never pure
   grey.
-- **Accent:** `MaterialTheme.colorScheme.primary`; `onPrimary` flips automatically for light
-  accents. `AniViolet` (`#D2DDEE`), `AniVioletDeep` (`#8A99B2`), `SakuraPink` (`#C4D6F2`),
-  `SakuraRose` (`#B8CCEA`), `AuroraBlue` (`#8FB8F0`) and `AuroraMagenta` (`#7C96C4`) are the
-  signature chrome hues (slot names are historical; values are Silver); `AniInk` is `#06080C` and
-  `AniPorcelain` is `#F7FAFF`. Accent gradients come only from `LocalAniGradients` (`primary`,
-  `selectedNav`, `focus`, `featured`, `glassRim`, `glassFill`, `glassCta`).
+- **Accent:** `MaterialTheme.colorScheme.primary`, resolved from the active world
+  (`LocalAniWorld`); `onPrimary` flips automatically for light accents. World-aware surfaces and
+  components read `LocalAniWorld` (`accent`, `accentSecondary`, `accentDeep`, `glowWarm`,
+  `glowCool`, `ctaInk`, …) rather than hard-coded hues; `AniInk` is `#06080C` and `AniPorcelain`
+  is `#F7FAFF`. Accent gradients come only from `LocalAniGradients` (`primary`, `selectedNav`,
+  `focus`, `featured`, `glassRim`, `glassFill`, `glassCta`, `glassDockFill`, `glassCtaInk`), which
+  `AniGradientTokens.from(..., world)` fills from the active world.
 - **Over artwork:** fixed tokens `OverlayOnArt` (`#F7FAFF`), `OverlayOnArtStrong` (`#EEF3FA`),
   `OverlayOnArtMuted` (`#DCE5F2`), `OverlayScrim` (`#080B12`) so hero text stays legible over any
   poster in either theme.

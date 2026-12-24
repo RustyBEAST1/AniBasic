@@ -76,11 +76,11 @@ class SettingsViewModel @Inject constructor(
     ) { prefs, app, accounts, (showKitsu, showAnilist), msg ->
         val preset = when (app.accentPalette) {
             AccentPalette.SILVER -> AccentPreset.SILVER
-            AccentPalette.CRIMSON -> AccentPreset.CRIMSON
-            AccentPalette.AZURE -> AccentPreset.AZURE
+            AccentPalette.RED, AccentPalette.CRIMSON, AccentPalette.ROSE -> AccentPreset.RED
+            AccentPalette.YELLOW -> AccentPreset.YELLOW
+            AccentPalette.BROWN -> AccentPreset.BROWN
+            AccentPalette.GOLD, AccentPalette.AMBER -> AccentPreset.GOLD
             AccentPalette.EMERALD -> AccentPreset.VERDANT
-            AccentPalette.AMBER -> AccentPreset.AMBER
-            AccentPalette.VIOLET -> AccentPreset.VIOLET
             else -> AccentPreset.SILVER
         }
         SettingsUiState(
@@ -126,11 +126,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val palette = when (preset) {
                 AccentPreset.SILVER -> AccentPalette.SILVER
-                AccentPreset.CRIMSON -> AccentPalette.CRIMSON
-                AccentPreset.AZURE -> AccentPalette.AZURE
+                AccentPreset.RED -> AccentPalette.RED
+                AccentPreset.YELLOW -> AccentPalette.YELLOW
+                AccentPreset.BROWN -> AccentPalette.BROWN
+                AccentPreset.GOLD -> AccentPalette.GOLD
                 AccentPreset.VERDANT -> AccentPalette.EMERALD
-                AccentPreset.AMBER -> AccentPalette.AMBER
-                AccentPreset.VIOLET -> AccentPalette.VIOLET
             }
             preferencesRepository.updateAppearance { it.copy(accentPalette = palette) }
         }

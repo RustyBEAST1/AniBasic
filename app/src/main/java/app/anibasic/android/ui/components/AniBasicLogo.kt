@@ -23,8 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.lerp
 import app.anibasic.android.ui.theme.AniDisplay
-import app.anibasic.android.ui.theme.AniVioletDeep
-import app.anibasic.android.ui.theme.SakuraPink
+import app.anibasic.android.ui.theme.LocalAniWorld
 
 /**
  * AniBasic emblem: a five-petal sakura blossom drawn as an authored vector mark. Petals are lit
@@ -39,6 +38,7 @@ fun AniBasicEmblem(
     secondaryColor: Color = MaterialTheme.colorScheme.onBackground,
     contentDescription: String? = null,
 ) {
+    val world = LocalAniWorld.current
     Canvas(
         modifier = modifier
             .size(size)
@@ -71,7 +71,7 @@ fun AniBasicEmblem(
                             colors = listOf(
                                 lerp(primaryColor, Color.White, 0.58f),
                                 primaryColor,
-                                lerp(primaryColor, AniVioletDeep, 0.42f),
+                                lerp(primaryColor, world.accentDeep, 0.42f),
                             ),
                             center = Offset(0f, -r * 0.52f),
                             radius = r * 1.15f,
@@ -92,7 +92,7 @@ fun AniBasicEmblem(
             }
         }
         drawCircle(
-            color = lerp(SakuraPink, secondaryColor, 0.28f),
+            color = lerp(world.glowWarm, secondaryColor, 0.28f),
             radius = r * 0.14f,
             center = center,
         )

@@ -108,7 +108,7 @@ import app.anibasic.android.ui.theme.OverlayOnArtMuted
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.RatingGold
-import app.anibasic.android.ui.theme.SakuraPink
+import app.anibasic.android.ui.theme.LocalAniWorld
 import app.anibasic.android.ui.theme.StatusWatching
 import app.anibasic.android.ui.theme.StatusWatchingLight
 import app.anibasic.android.ui.theme.aniSurface
@@ -603,6 +603,7 @@ private fun WeeklyPulseCard(
     val shape = MaterialTheme.shapes.medium
     val scheme = MaterialTheme.colorScheme
     val surfaces = LocalAniSurfaces.current
+    val world = LocalAniWorld.current
     val streakGreen = if (surfaces.isDark) StatusWatching else StatusWatchingLight
 
     Column(
@@ -707,7 +708,7 @@ private fun WeeklyPulseCard(
                                     .fillMaxHeight((day.count.toFloat() / maxCount).coerceIn(0.26f, 1f))
                             }
                             val barBrush = when {
-                                day.isBest -> Brush.verticalGradient(listOf(SakuraPink, scheme.primary))
+                                day.isBest -> Brush.verticalGradient(listOf(world.accentSecondary, scheme.primary))
                                 day.isToday && day.count > 0 -> Brush.verticalGradient(listOf(scheme.primary, scheme.primary))
                                 else -> Brush.verticalGradient(
                                     listOf(

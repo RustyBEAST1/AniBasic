@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAniWorld
 import app.anibasic.android.ui.theme.rememberReducedMotion
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.max
@@ -87,16 +89,24 @@ fun CinematicLaunchOverlay(
     }
     val streak = if (reduced) 1f else ((p - 0.04f) / 0.46f).coerceIn(0f, 1f)
     val streakFade = if (reduced) 0f else (sin(streak * PI).toFloat()).coerceIn(0f, 1f)
-    val ink = Color(0xFF0E1118)
-    val blossom = Color(0xFFD2DDEE)
-    val sakura = Color(0xFFC4D6F2)
-    val porcelain = Color(0xFFF7FAFF)
+    val world = LocalAniWorld.current
+    val ink = world.background
+    val blossom = world.accent
+    val sakura = world.glowWarm
+    val porcelain = world.onBackground
+    val coolGlow = world.glowCool
+    val deepInk = world.accentDeep
+    val streakLight = world.accentSecondary
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF1E2636), ink, Color(0xFF06080C)),
+                    colors = listOf(
+                        lerp(world.background, world.accent, 0.10f),
+                        ink,
+                        world.fieldBase.lastOrNull() ?: ink,
+                    ),
                 ),
             )
             .clearAndSetSemantics { contentDescription = "AniBasic" },
@@ -116,7 +126,7 @@ fun CinematicLaunchOverlay(
             )
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF8FB8F0).copy(alpha = 0.12f), Color.Transparent),
+                    colors = listOf(coolGlow.copy(alpha = 0.12f), Color.Transparent),
                     center = Offset(size.width * 0.08f, size.height * 0.96f),
                     radius = size.width * 0.9f,
                 ),
@@ -126,7 +136,7 @@ fun CinematicLaunchOverlay(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             blossom.copy(alpha = 0.26f * ember),
-                            Color(0xFF8A99B2).copy(alpha = 0.10f * ember),
+                            deepInk.copy(alpha = 0.10f * ember),
                             Color.Transparent,
                         ),
                         center = center,
@@ -149,7 +159,7 @@ fun CinematicLaunchOverlay(
                 val half = size.width * 0.22f
                 drawLine(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFFEAF2FF).copy(alpha = 0.9f * streakFade), Color.Transparent),
+                        colors = listOf(Color.Transparent, streakLight.copy(alpha = 0.9f * streakFade), Color.Transparent),
                         startX = x - half,
                         endX = x + half,
                     ),
