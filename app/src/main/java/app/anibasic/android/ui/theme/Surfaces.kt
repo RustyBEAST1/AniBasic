@@ -104,20 +104,22 @@ fun rememberAniSurfaces(
     // Simplified and Minimal act as reduced-effects fallbacks: opaque tonal fills, no glass wash.
     val glassBase = when (appearance.glassIntensity) {
         GlassIntensity.SIMPLIFIED -> 0.94f
-        GlassIntensity.SUBTLE -> 0.86f
-        GlassIntensity.BALANCED -> 0.80f
-        GlassIntensity.RICH -> 0.72f
+        GlassIntensity.SUBTLE -> 0.72f
+        GlassIntensity.BALANCED -> 0.58f
+        GlassIntensity.RICH -> 0.46f
     }
-    val glassAlpha = (glassBase - 0.25f + 0.25f * opacity).coerceIn(0.46f, 0.96f)
+    // Liquid Glass stays visibly translucent: the blurred backdrop and colour field show through
+    // smoked panes. The slider still scales the fill, but inside a genuinely see-through band.
+    val glassAlpha = (glassBase - 0.25f + 0.25f * opacity).coerceIn(0.34f, 0.94f)
     val cardAlpha = when (style) {
         AppearanceStyle.MINIMAL -> 0.95f
         AppearanceStyle.LIQUID_GLASS -> if (glass) glassAlpha else 0.92f
-        AppearanceStyle.CINEMATIC -> 0.84f
+        AppearanceStyle.CINEMATIC -> 0.74f
     }
     val floatingAlpha = when (style) {
         AppearanceStyle.MINIMAL -> 0.97f
-        AppearanceStyle.LIQUID_GLASS -> (glassAlpha + 0.14f).coerceAtMost(0.97f)
-        AppearanceStyle.CINEMATIC -> 0.86f
+        AppearanceStyle.LIQUID_GLASS -> (glassAlpha + 0.12f).coerceAtMost(0.82f)
+        AppearanceStyle.CINEMATIC -> 0.78f
     }
     val depth = !minimal && appearance.glassDepthShadow
     val rim = appearance.glassBorderHighlight
@@ -130,7 +132,7 @@ fun rememberAniSurfaces(
         AniSurfaces(
             isDark = true,
             card = cardBase.copy(alpha = cardAlpha),
-            cardElevated = elevatedBase.copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
+            cardElevated = elevatedBase.copy(alpha = (cardAlpha + 0.04f).coerceAtMost(0.95f)),
             cardBorder = if (isAmoled) Color(0x33E6EDFA) else world.border.copy(alpha = 0.22f),
             floatingBar = barBase.copy(alpha = floatingAlpha),
             floatingBorder = if (isAmoled) Color(0x4DE6EDFA) else world.border.copy(alpha = 0.32f),

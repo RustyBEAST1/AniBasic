@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,6 +64,7 @@ import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.AppMotion
+import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.OverlayScrim
@@ -207,7 +210,7 @@ fun GlassChip(
     val interactionSource = remember { MutableInteractionSource() }
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val shape = RoundedCornerShape(AniRadius.compact)
+    val shape = AniShapes.pill
     val base = modifier
         .defaultMinHeight()
         .pressScale(interactionSource, 0.96f)
@@ -274,8 +277,9 @@ fun GlassNavigationBar(
 ) {
     val appearance = LocalAppearanceSettings.current
     val reducedMotion = rememberReducedMotion()
+    val gradients = LocalAniGradients.current
     val motionMillis = AppMotion.duration(220, appearance)
-    val selectedColor = MaterialTheme.colorScheme.primary
+    val selectedColors = if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(MaterialTheme.colorScheme.primary)
     val selectedInk = MaterialTheme.colorScheme.onPrimary
     val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -314,7 +318,9 @@ fun GlassNavigationBar(
                             // Soft gold capsule fill: the active state is carried by fill + shape,
                             // not by colour of the icon alone.
                             drawRoundRect(
-                                color = selectedColor.copy(alpha = activeFraction),
+                                brush = Brush.verticalGradient(
+                                    colors = selectedColors.map { it.copy(alpha = it.alpha * activeFraction) },
+                                ),
                                 cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
                             )
                         }
@@ -612,14 +618,17 @@ fun LogEpisodeButton(
     label: String = "+1",
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val gradients = LocalAniGradients.current
     val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val fill = if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(primary)
     Row(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 48.dp, max = 48.dp)
             .pressScale(interactionSource, 0.94f)
             .clip(AniShapes.pill)
-            .background(primary.copy(alpha = 0.14f))
-            .border(1.dp, primary.copy(alpha = 0.32f), AniShapes.pill)
+            .background(Brush.verticalGradient(fill), AniShapes.pill)
+            .border(1.dp, primary.copy(alpha = 0.55f), AniShapes.pill)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -629,14 +638,14 @@ fun LogEpisodeButton(
             )
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = onPrimary, modifier = Modifier.size(15.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = primary,
-            fontWeight = FontWeight.SemiBold,
+            color = onPrimary,
+            fontWeight = FontWeight.Bold,
         )
     }
 }
@@ -769,7 +778,11 @@ fun GlassSegmentedControl(
     modifier: Modifier = Modifier,
     scrollable: Boolean = false,
 ) {
-    val trackShape = RoundedCornerShape(AniRadius.control)
+    val trackShape = AniShapes.pill
+    val gradients = LocalAniGradients.current
+    val selectedFill: Brush = Brush.verticalGradient(
+        if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(MaterialTheme.colorScheme.primary)
+    )
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     val idle = MaterialTheme.colorScheme.onSurfaceVariant
@@ -804,14 +817,19 @@ fun GlassSegmentedControl(
                     animationSpec = tween(180),
                     label = "segmentTint",
                 )
-                val itemShape = RoundedCornerShape(AniRadius.compact)
+                val itemShape = AniShapes.pill
                 val base = if (scrollable) Modifier else Modifier.weight(1f)
+                val itemBackground = if (selected) {
+                    Modifier.background(selectedFill, itemShape)
+                } else {
+                    Modifier
+                }
                 Row(
                     modifier = base
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .pressScale(interactionSource, 0.97f)
                         .clip(itemShape)
-                        .background(if (selected) primary else Color.Transparent, itemShape)
+                        .then(itemBackground)
                         .semantics(mergeDescendants = true) {
                             role = Role.Tab
                             this.selected = selected
@@ -849,28 +867,53 @@ fun GlassSegmentedControl(
     }
 }
 
-/** Rectangular tag chip used inside a nested [GlassTagGroup] container. */
+/** Warm/cool accent dots used on pill tag chips, matching the Smoked Gold mockup palette. */
+fun tagDotColor(index: Int): Color {
+    val palette = listOf(
+        Color(0xFFF2CE7A),
+        Color(0xFFF5A54C),
+        Color(0xFF5AA9FF),
+        Color(0xFFF26D9E),
+        Color(0xFFB388FF),
+        Color(0xFF3DDC97),
+        Color(0xFFF26D6D),
+    )
+    if (palette.isEmpty()) return Color(0xFFF2CE7A)
+    val wrapped = ((index % palette.size) + palette.size) % palette.size
+    return palette[wrapped]
+}
+
+/** Pill tag chip with a small colour dot, used inside a nested [GlassTagGroup] container. */
 @Composable
 fun GlassTagChip(
     label: String,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
+    dotColor: Color? = null,
 ) {
-    val shape = RoundedCornerShape(AniRadius.compact)
+    val shape = AniShapes.pill
     val interactionSource = remember { MutableInteractionSource() }
+    val gradients = LocalAniGradients.current
     val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val contentColor = if (selected) onPrimary else MaterialTheme.colorScheme.onSurface
     val base = modifier
         .pressScale(interactionSource, 0.96f)
         .clip(shape)
         .then(
             if (selected) {
                 Modifier
-                    .background(primary, shape)
+                    .background(
+                        Brush.verticalGradient(
+                            if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(primary)
+                        ),
+                        shape,
+                    )
                     .border(1.dp, primary.copy(alpha = 0.9f), shape)
             } else {
                 Modifier
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f), shape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f), shape)
                     .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape)
             },
         )
@@ -889,16 +932,23 @@ fun GlassTagChip(
     } else {
         base
             .semantics(mergeDescendants = true) { this.selected = selected }
-            .heightIn(min = 36.dp)
+            .heightIn(min = 40.dp)
     }
-    Box(
-        modifier = interactive.padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier = interactive.padding(horizontal = 13.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background((if (selected) onPrimary else dotColor ?: primary).copy(alpha = if (selected) 0.9f else 1f)),
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = contentColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -907,7 +957,7 @@ fun GlassTagChip(
 }
 
 /**
- * Nested rectangular panel that groups tags (genres, themes, demographics) inside one glass
+ * Nested darker panel that groups tag pills (genres, themes, demographics) inside one glass
  * container. Tags wrap in a flow row; the panel is hidden when there are no real tags.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -917,6 +967,7 @@ fun GlassTagGroup(
     tags: List<String>,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    metaLabel: String? = null,
     selectedTags: Set<String> = emptySet(),
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
@@ -931,14 +982,14 @@ fun GlassTagGroup(
         shape = MaterialTheme.shapes.medium,
         contentPadding = 16.dp,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.semantics { heading() },
                     )
                     if (!subtitle.isNullOrBlank()) {
@@ -956,35 +1007,62 @@ fun GlassTagGroup(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .pressScale(actionInteraction, 0.95f)
-                            .clip(RoundedCornerShape(AniRadius.compact))
+                            .clip(AniShapes.pill)
                             .clickable(
                                 interactionSource = actionInteraction,
                                 indication = null,
                                 role = Role.Button,
                                 onClick = onAction,
                             )
-                            .padding(horizontal = 8.dp),
+                            .padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
                             text = actionLabel,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                         )
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
+                } else if (!metaLabel.isNullOrBlank()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = metaLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            val innerShape = RoundedCornerShape(18.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(innerShape)
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.52f), innerShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f), innerShape)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
-                tags.forEach { tag ->
-                    GlassTagChip(
-                        label = tag,
-                        selected = tag.lowercase() in selectedLookup,
-                        onClick = onTagClick?.let { click -> { click(tag) } },
-                    )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    tags.forEachIndexed { index, tag ->
+                        GlassTagChip(
+                            label = tag,
+                            selected = tag.lowercase() in selectedLookup,
+                            onClick = onTagClick?.let { click -> { click(tag) } },
+                            dotColor = tagDotColor(index),
+                        )
+                    }
                 }
             }
         }
@@ -1029,5 +1107,129 @@ fun ScoreBlock(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** Deterministic palette index for initials tiles derived from a title or name. */
+fun initialsPaletteIndex(seed: String): Int = (seed.hashCode() and 0x7fffffff) % 4
+
+private fun initialsFor(name: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (words.isEmpty()) return "?"
+    return if (words.size == 1) {
+        words.first().take(2).uppercase()
+    } else {
+        (words[0].take(1) + words[1].take(1)).uppercase()
+    }
+}
+
+/** Gradient initials tile used by library episode rows and calendar timeline cards. */
+@Composable
+fun AniInitialsTile(
+    name: String,
+    paletteIndex: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 52.dp,
+    shape: Shape = RoundedCornerShape(16.dp),
+) {
+    val palettes = listOf(
+        Color(0xFFF4D488) to Color(0xFFB08334),
+        Color(0xFF6D9BFF) to Color(0xFF3152C4),
+        Color(0xFFA57BEE) to Color(0xFF6740B8),
+        Color(0xFF4CC7A2) to Color(0xFF1F8B6B),
+    )
+    val wrapped = ((paletteIndex % palettes.size) + palettes.size) % palettes.size
+    val pair = palettes[wrapped]
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(pair.first, pair.second)))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initialsFor(name),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = Color.White,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Segmented progress bar (small rounded ticks) matching the mockup feature/up-next cards. */
+@Composable
+fun SegmentProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    segments: Int = 24,
+    activeColor: Color = MaterialTheme.colorScheme.primary,
+) {
+    val count = segments.coerceIn(1, 40)
+    val filled = (progress.coerceIn(0f, 1f) * count + 0.0001f).toInt().coerceIn(0, count)
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (index < filled) activeColor
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f),
+                    ),
+            )
+        }
+    }
+}
+
+/** Compact circular gold +1 logger used on library and calendar episode rows. */
+@Composable
+fun GoldLogButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "+1",
+    contentDescription: String = "Log next episode",
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val gradients = LocalAniGradients.current
+    val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val fill = if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(primary)
+    val shape = AniShapes.pill
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .pressScale(interactionSource, 0.92f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = contentDescription,
+                onClick = onClick,
+            )
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(shape)
+                .background(Brush.verticalGradient(fill), shape)
+                .border(1.dp, primary.copy(alpha = 0.55f), shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = onPrimary,
+                maxLines = 1,
+            )
+        }
     }
 }

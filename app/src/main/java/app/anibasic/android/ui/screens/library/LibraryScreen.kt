@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,30 +19,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Timelapse
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,22 +54,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.anibasic.android.domain.model.Anime
+import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniActionRow
+import app.anibasic.android.ui.components.AniInitialsTile
 import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniProgressBar
-import app.anibasic.android.ui.components.AnimeListItem
 import app.anibasic.android.ui.components.AppBackground
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassChip
@@ -78,16 +84,16 @@ import app.anibasic.android.ui.components.GlassSegment
 import app.anibasic.android.ui.components.GlassSegmentedControl
 import app.anibasic.android.ui.components.GlassSurface
 import app.anibasic.android.ui.components.GlassVariant
+import app.anibasic.android.ui.components.GoldLogButton
 import app.anibasic.android.ui.components.LogEpisodeButton
-import app.anibasic.android.ui.components.ScreenHeader
-import app.anibasic.android.ui.components.StatCard
-import app.anibasic.android.ui.components.StatusPill
+import app.anibasic.android.ui.components.SegmentProgressBar
 import app.anibasic.android.ui.components.adaptiveStatusColor
+import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.gridCellsFor
+import app.anibasic.android.ui.components.initialsPaletteIndex
 import app.anibasic.android.ui.components.rememberAniListPosterUrl
-import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
@@ -114,6 +120,7 @@ fun LibraryScreen(
     } else {
         null
     }
+    val listItems = if (state.isGridView) emptyList() else state.items.filter { it.anime.id != featureItem?.anime?.id }
 
     val columns: GridCells = if (state.isGridView) gridCellsFor(appearance, dims) else GridCells.Fixed(1)
 
@@ -131,60 +138,41 @@ fun LibraryScreen(
             contentPadding = PaddingValues(
                 start = spacing.screenHorizontal,
                 end = spacing.screenHorizontal,
-                top = 4.dp,
+                top = 8.dp,
                 bottom = dims.bottomBarClearance + 28.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(spacing.cardGap),
-            verticalArrangement = Arrangement.spacedBy(if (state.isGridView) spacing.cardGap else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (state.isGridView) spacing.cardGap else 14.dp),
         ) {
             item(key = "lib_header", span = { GridItemSpan(maxLineSpan) }) {
-                ScreenHeader(
-                    title = "My Library",
-                    subtitle = if (counts != null && counts.total > 0) {
-                        "${counts.total} titles tracked  ·  ${counts.watching} watching  ·  ${counts.completed} completed"
-                    } else {
-                        "Nothing tracked yet — start building your shelves"
-                    },
-                    statusBarsPadding = false,
-                    applyHorizontalPadding = false,
-                    trailing = {
-                        GlassIconButton(
-                            icon = if (state.isGridView) Icons.Rounded.ViewList else Icons.Rounded.GridView,
-                            contentDescription = if (state.isGridView) "Switch to list view" else "Switch to grid view",
-                            onClick = { viewModel.toggleViewMode() },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "My Library",
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.semantics { heading() },
                         )
-                    },
-                )
-            }
-
-            if (counts != null && counts.total > 0) {
-                item(key = "lib_stats", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        StatCard(
-                            value = counts.watching.toString(),
-                            label = "Watching",
-                            icon = Icons.Rounded.Timelapse,
-                            accent = adaptiveStatusColor(TrackingStatus.WATCHING),
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatCard(
-                            value = counts.completed.toString(),
-                            label = "Completed",
-                            icon = Icons.Rounded.Check,
-                            accent = adaptiveStatusColor(TrackingStatus.COMPLETED),
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatCard(
-                            value = counts.planning.toString(),
-                            label = "Planned",
-                            icon = Icons.Rounded.Schedule,
-                            accent = adaptiveStatusColor(TrackingStatus.PLANNING),
-                            modifier = Modifier.weight(1f),
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (counts != null && counts.total > 0) {
+                                "${counts.total} titles \u00B7 ${state.episodesWatched} episodes watched"
+                            } else {
+                                "Nothing tracked yet \u2014 start building your shelves"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    Spacer(Modifier.width(12.dp))
+                    GlassIconButton(
+                        icon = if (state.isGridView) Icons.Rounded.ViewList else Icons.Rounded.GridView,
+                        contentDescription = if (state.isGridView) "Switch to list view" else "Switch to grid view",
+                        onClick = { viewModel.toggleViewMode() },
+                    )
                 }
             }
 
@@ -192,11 +180,13 @@ fun LibraryScreen(
                 LibrarySearchField(
                     value = query.search,
                     onValueChange = { viewModel.updateSearch(it) },
+                    currentSort = query.sort,
+                    onSelectSort = { viewModel.selectSort(it) },
                 )
             }
 
             item(key = "lib_statuses", span = { GridItemSpan(maxLineSpan) }) {
-                val statuses = TrackingStatus.entries
+                val coreStatuses = listOf(TrackingStatus.WATCHING, TrackingStatus.COMPLETED, TrackingStatus.PLANNING)
                 fun countFor(status: TrackingStatus): Int? = when (status) {
                     TrackingStatus.WATCHING -> counts?.watching
                     TrackingStatus.COMPLETED -> counts?.completed
@@ -204,43 +194,47 @@ fun LibraryScreen(
                     TrackingStatus.ON_HOLD -> counts?.onHold
                     TrackingStatus.DROPPED -> counts?.dropped
                 }
-                val selectedIndex = if (query.status == null) {
-                    0
-                } else {
-                    statuses.indexOf(query.status) + 1
-                }
-                GlassSegmentedControl(
-                    segments = buildList {
-                        add(GlassSegment("All", badge = counts?.total?.toString()))
-                        statuses.forEach { status ->
-                            add(GlassSegment(status.label, badge = countFor(status)?.toString()))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassSegmentedControl(
+                        segments = coreStatuses.map { status ->
+                            GlassSegment(status.label, badge = countFor(status)?.toString())
+                        },
+                        selectedIndex = coreStatuses.indexOf(query.status),
+                        onSelect = { index -> viewModel.selectStatus(coreStatuses.getOrNull(index)) },
+                        scrollable = false,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GlassChip(
+                            label = "All${counts?.let { " ${it.total}" }.orEmpty()}",
+                            selected = query.status == null && !query.favouritesOnly,
+                            onClick = {
+                                if (query.favouritesOnly) viewModel.toggleFavouritesOnly()
+                                viewModel.selectStatus(null)
+                            },
+                        )
+                        listOf(TrackingStatus.ON_HOLD, TrackingStatus.DROPPED).forEach { status ->
+                            val count = countFor(status) ?: 0
+                            if (count > 0 || query.status == status) {
+                                GlassChip(
+                                    label = "${status.label} $count",
+                                    selected = query.status == status,
+                                    onClick = { viewModel.selectStatus(status) },
+                                )
+                            }
                         }
-                    },
-                    selectedIndex = selectedIndex,
-                    onSelect = { index ->
-                        viewModel.selectStatus(if (index == 0) null else statuses.getOrNull(index - 1))
-                    },
-                    scrollable = true,
-                )
-            }
-
-            item(key = "lib_tools", span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    GlassChip(
-                        label = "Favourites${counts?.let { " ${it.favourites}" }.orEmpty()}",
-                        selected = query.favouritesOnly,
-                        onClick = { viewModel.toggleFavouritesOnly() },
-                        leadingIcon = Icons.Rounded.Favorite,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    LibrarySortMenu(
-                        current = query.sort,
-                        onSelect = { viewModel.selectSort(it) },
-                    )
+                        GlassChip(
+                            label = "Favourites${counts?.let { " ${it.favourites}" }.orEmpty()}",
+                            selected = query.favouritesOnly,
+                            onClick = { viewModel.toggleFavouritesOnly() },
+                            leadingIcon = Icons.Rounded.Favorite,
+                        )
+                    }
                 }
             }
 
@@ -252,15 +246,6 @@ fun LibraryScreen(
                         onIncrement = { viewModel.incrementEpisode(item.anime.id) },
                     )
                 }
-            }
-
-            item(key = "lib_collections", span = { GridItemSpan(maxLineSpan) }) {
-                AniActionRow(
-                    title = "Collections",
-                    subtitle = "Group titles into your own curated shelves",
-                    icon = Icons.Rounded.Bookmarks,
-                    onClick = onOpenCollections,
-                )
             }
 
             if (state.items.isEmpty()) {
@@ -285,37 +270,54 @@ fun LibraryScreen(
                         }
                     }
                 }
-            } else {
+            } else if (state.isGridView) {
                 itemsIndexed(
                     items = state.items,
                     key = { _, item -> "lib_${item.anime.id}" },
-                    span = { _, _ -> if (state.isGridView) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
+                    span = { _, _ -> GridItemSpan(1) },
                 ) { _, item ->
-                    // The in-progress feature card already represents this title in list view.
-                    if (featureItem?.anime?.id != item.anime.id) {
-                        if (state.isGridView) {
-                            LibraryGridCell(
-                                item = item,
-                                aspectRatio = dims.posterAspectRatio,
-                                onOpen = { onOpenAnime(item.anime.id) },
-                                onIncrement = { viewModel.incrementEpisode(item.anime.id) },
-                            )
-                        } else {
-                            val entry = item.entry
-                            AnimeListItem(
-                                anime = item.anime,
-                                onClick = { onOpenAnime(item.anime.id) },
-                                status = entry.status,
-                                currentEpisode = entry.currentEpisode,
-                                totalEpisodes = entry.totalEpisodes ?: item.anime.episodeCount,
-                                progressFraction = entry.progressFraction,
-                                personalRating = entry.personalRating,
-                                isFavourite = entry.isFavourite,
-                                onLogEpisode = { viewModel.incrementEpisode(item.anime.id) },
-                            )
+                    LibraryGridCell(
+                        item = item,
+                        aspectRatio = dims.posterAspectRatio,
+                        onOpen = { onOpenAnime(item.anime.id) },
+                        onIncrement = { viewModel.incrementEpisode(item.anime.id) },
+                    )
+                }
+            } else if (listItems.isNotEmpty()) {
+                item(key = "lib_list_card", span = { GridItemSpan(maxLineSpan) }) {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = GlassVariant.STANDARD,
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = 0.dp,
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            listItems.forEachIndexed { index, item ->
+                                LibraryEpisodeRow(
+                                    item = item,
+                                    onOpen = { onOpenAnime(item.anime.id) },
+                                    onIncrement = { viewModel.incrementEpisode(item.anime.id) },
+                                )
+                                if (index != listItems.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            item(key = "lib_collections", span = { GridItemSpan(maxLineSpan) }) {
+                AniActionRow(
+                    title = "Collections",
+                    subtitle = "Group titles into your own curated shelves",
+                    icon = Icons.Rounded.Bookmarks,
+                    onClick = onOpenCollections,
+                )
             }
 
             if (state.items.isNotEmpty()) {
@@ -324,19 +326,31 @@ fun LibraryScreen(
                         text = if (hasActiveFilters) {
                             "${state.items.size} of ${counts?.total ?: state.items.size} titles shown"
                         } else {
-                            "${state.items.size} titles  ·  tap +1 on a row to log an episode"
+                            "${state.items.size} titles \u00B7 tap +1 on a row to log an episode"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
+                            .padding(top = 2.dp),
                     )
                 }
             }
         }
     }
 }
+
+private fun featureMeta(anime: Anime): String = buildList {
+    if (anime.season != AnimeSeason.UNKNOWN) add(anime.season.label)
+    anime.releaseYear?.let { add(it.toString()) }
+    val genre = anime.genres.firstOrNull()
+    if (!genre.isNullOrBlank()) add(genre)
+}.joinToString(" \u00B7 ").uppercase()
+
+private fun episodeMetaLine(item: LibraryItem): String = buildList {
+    item.anime.studios.firstOrNull()?.takeIf { it.isNotBlank() }?.let { add(it) }
+    item.anime.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { add(it) }
+}.joinToString(" \u00B7 ")
 
 /**
  * Featured "continue watching" card: poster, title, tracking status, progress bar, next episode
@@ -354,6 +368,9 @@ private fun InProgressFeatureCard(
         ?: if (total != null && total > 0) entry.currentEpisode.toFloat() / total else 0f
     val nextEpisode = entry.currentEpisode + 1
     val hasNextEpisode = total == null || nextEpisode <= total
+    val rating = entry.personalRating ?: item.anime.averageRating
+    val meta = remember(item.anime) { featureMeta(item.anime) }
+    val segments = (total ?: 24).coerceIn(6, 24)
     val interactionSource = remember { MutableInteractionSource() }
     val shape = MaterialTheme.shapes.medium
     GlassSurface(
@@ -369,73 +386,218 @@ private fun InProgressFeatureCard(
             ),
         variant = GlassVariant.ELEVATED,
         shape = shape,
-        contentPadding = 14.dp,
+        contentPadding = 16.dp,
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .width(82.dp)
-                    .height(120.dp)
-                    .clip(RoundedCornerShape(AniRadius.control))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AniListPosterImage(
-                    anime = item.anime,
-                    contentDescription = item.anime.preferredTitle,
-                    modifier = Modifier.fillMaxSize(),
-                    sizePx = 260 to 380,
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
                 )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
                 Text(
                     text = "IN PROGRESS",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                    ),
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = item.anime.preferredTitle,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                StatusPill(status = entry.status)
-                AniProgressBar(
-                    progress = progress,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                if (rating != null) {
+                    FeatureRatingPill(rating = rating)
+                }
+                if (hasNextEpisode) {
+                    LogEpisodeButton(onClick = onIncrement, label = "1 Ep")
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(92.dp)
+                        .height(136.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    AniListPosterImage(
+                        anime = item.anime,
+                        contentDescription = item.anime.preferredTitle,
+                        modifier = Modifier.fillMaxSize(),
+                        sizePx = 300 to 440,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    if (meta.isNotBlank()) {
                         Text(
-                            text = "EP ${entry.currentEpisode} / ${total?.toString() ?: "?"}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = if (hasNextEpisode) "Next up: Episode $nextEpisode" else "Final episode logged",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = meta,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.6.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (hasNextEpisode) {
-                        LogEpisodeButton(onClick = onIncrement)
-                    }
+                    Text(
+                        text = item.anime.preferredTitle,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = buildList {
+                            item.anime.studios.firstOrNull()?.takeIf { it.isNotBlank() }?.let { add(it) }
+                            if (hasNextEpisode) {
+                                add("Next Ep ${nextEpisode.toString().padStart(2, '0')}")
+                            } else {
+                                add("Final episode logged")
+                            }
+                        }.joinToString(" \u00B7 "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SegmentProgressBar(
+                    progress = progress,
+                    segments = segments,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${entry.currentEpisode} / ${total?.toString() ?: "?"}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun FeatureRatingPill(rating: Double) {
+    val shape = AniShapes.pill
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), shape)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Star,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(12.dp),
+        )
+        Text(
+            text = formatRating(rating),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun LibraryEpisodeRow(
+    item: LibraryItem,
+    onOpen: () -> Unit,
+    onIncrement: () -> Unit,
+) {
+    val entry = item.entry
+    val total = entry.totalEpisodes ?: item.anime.episodeCount
+    val progress = entry.progressFraction
+        ?: if (total != null && total > 0) entry.currentEpisode.toFloat() / total else 0f
+    val percent = (progress * 100f).toInt().coerceIn(0, 100)
+    val episodeLabel = when {
+        total != null -> "EP ${entry.currentEpisode} / $total \u00B7 $percent%"
+        entry.currentEpisode > 0 -> "EP ${entry.currentEpisode}"
+        else -> entry.status.label.uppercase()
+    }
+    val studioGenre = episodeMetaLine(item)
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interactionSource, 0.99f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onOpen,
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AniInitialsTile(
+            name = item.anime.preferredTitle,
+            paletteIndex = initialsPaletteIndex(item.anime.preferredTitle),
+            size = 52.dp,
+            shape = RoundedCornerShape(16.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = episodeLabel,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.anime.preferredTitle,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (studioGenre.isNotBlank()) {
+                Text(
+                    text = studioGenre,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        GoldLogButton(
+            onClick = onIncrement,
+            contentDescription = "Log episode for ${item.anime.preferredTitle}",
+        )
     }
 }
 
@@ -443,36 +605,38 @@ private fun InProgressFeatureCard(
 private fun LibrarySearchField(
     value: String,
     onValueChange: (String) -> Unit,
+    currentSort: LibrarySort,
+    onSelectSort: (LibrarySort) -> Unit,
 ) {
-    val surfaces = LocalAniSurfaces.current
-    val shape = RoundedCornerShape(AniRadius.control)
+    val primary = MaterialTheme.colorScheme.primary
+    val shape = AniShapes.pill
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(58.dp)
             .aniSurface(shape = shape, floating = true, shadow = false)
             .then(
                 if (focused) {
-                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f), shape)
+                    Modifier.border(1.5.dp, primary.copy(alpha = 0.75f), shape)
                 } else {
                     Modifier
                 },
             )
-            .padding(start = 15.dp, end = 6.dp),
+            .padding(start = 18.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Rounded.Search,
             contentDescription = null,
-            tint = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(19.dp),
+            tint = if (focused) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Box(modifier = Modifier.weight(1f)) {
             if (value.isEmpty()) {
                 Text(
-                    text = "Filter by title, studio or genre",
+                    text = "Filter by title, studio or genre\u2026",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -483,8 +647,11 @@ private fun LibrarySearchField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                ),
+                cursorBrush = SolidColor(primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -495,7 +662,7 @@ private fun LibrarySearchField(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(AniShapes.pill)
+                    .clip(CircleShape)
                     .clickable(
                         role = Role.Button,
                         onClickLabel = "Clear library filter",
@@ -511,46 +678,47 @@ private fun LibrarySearchField(
                 )
             }
         } else {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(2.dp))
         }
+        LibrarySortButton(
+            current = currentSort,
+            onSelect = onSelectSort,
+        )
     }
 }
 
 @Composable
-private fun LibrarySortMenu(
+private fun LibrarySortButton(
     current: LibrarySort,
     onSelect: (LibrarySort) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val surfaces = LocalAniSurfaces.current
-    val sortShape = RoundedCornerShape(AniRadius.compact)
+    val primary = MaterialTheme.colorScheme.primary
     Box {
         Box(
             modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(sortShape)
-                .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true },
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "Sort library, ${current.label}",
+                    onClick = { expanded = true },
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .clip(sortShape)
-                    .background(surfaces.card)
-                    .border(1.dp, surfaces.cardBorder, sortShape)
-                    .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(primary.copy(alpha = 0.12f))
+                    .border(1.dp, primary.copy(alpha = 0.50f), CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = current.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
                 Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
+                    imageVector = Icons.Rounded.FilterList,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    tint = primary,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -565,7 +733,7 @@ private fun LibrarySortMenu(
                         Text(
                             text = sort.label,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (sort == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            color = if (sort == current) primary else MaterialTheme.colorScheme.onSurface,
                         )
                     },
                     trailingIcon = if (sort == current) {
@@ -573,7 +741,7 @@ private fun LibrarySortMenu(
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = primary,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -644,25 +812,24 @@ private fun LibraryGridCell(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            PlusOneButton(onClick = onIncrement, compact = true)
+            PlusOneButton(onClick = onIncrement)
         }
     }
 }
 
 @Composable
-private fun PlusOneButton(
-    onClick: () -> Unit,
-    compact: Boolean,
-) {
+private fun PlusOneButton(onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    val plusShape = RoundedCornerShape(AniRadius.compact)
+    val shape = AniShapes.pill
+    val gradients = LocalAniGradients.current
+    val primary = MaterialTheme.colorScheme.primary
+    val fill = if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(primary)
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .pressScale(interactionSource, 0.94f)
-            .clip(plusShape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), plusShape)
+            .clip(shape)
+            .background(Brush.verticalGradient(fill), shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -670,23 +837,20 @@ private fun PlusOneButton(
                 onClickLabel = "Log next episode",
                 onClick = onClick,
             )
-            .padding(
-                horizontal = if (compact) 8.dp else 13.dp,
-                vertical = if (compact) 4.dp else 7.dp,
-            ),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Icon(
             imageVector = Icons.Rounded.Add,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(if (compact) 13.dp else 16.dp),
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(14.dp),
         )
         Text(
-            text = "+1",
-            style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            text = "1",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimary,
             fontWeight = FontWeight.Bold,
         )
     }

@@ -22,9 +22,11 @@ import javax.inject.Inject
 
 data class LibraryUiState(
     val query: LibraryQuery = LibraryQuery(),
-    val isGridView: Boolean = true,
+    val isGridView: Boolean = false,
     val items: List<LibraryItem> = emptyList(),
     val counts: LibraryCounts? = null,
+    /** Sum of logged episodes across the whole library (unfiltered). */
+    val episodesWatched: Int = 0,
 )
 
 @HiltViewModel
@@ -34,7 +36,7 @@ class LibraryViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val queryFlow = MutableStateFlow(LibraryQuery())
-    private val gridViewFlow = MutableStateFlow(true)
+    private val gridViewFlow = MutableStateFlow(false)
 
     // One database observer feeds both the filtered list and the counts, filtered in memory.
     private val allItemsFlow = observeLibrary(LibraryQuery())
@@ -49,6 +51,7 @@ class LibraryViewModel @Inject constructor(
             isGridView = isGrid,
             items = all.applyQuery(query),
             counts = all.counts(),
+            episodesWatched = all.sumOf { it.entry.currentEpisode },
         )
     }.stateIn(
         scope = viewModelScope,

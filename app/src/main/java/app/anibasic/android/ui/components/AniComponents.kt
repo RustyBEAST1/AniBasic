@@ -616,12 +616,12 @@ fun AniPill(
     leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(AniRadius.compact)
+    val shape = AniShapes.pill
     val base = modifier
         .defaultMinSize(minHeight = 48.dp)
         .pressScale(interactionSource, 0.96f)
-    // Smoked Gold: chips are rectangular; the selected state is a solid warm-gold fill with deep
-    // ink so selection reads through shape and fill, not colour alone.
+    // Smoked Gold: pills are fully rounded; the selected state is a solid warm-gold fill with
+    // near-black ink so selection reads through shape and fill, not colour alone.
     val styled = if (selected) {
         base
             .clip(shape)
@@ -872,7 +872,7 @@ fun StatusPill(
     modifier: Modifier = Modifier,
 ) {
     val color = adaptiveStatusColor(status)
-    val shape = RoundedCornerShape(AniRadius.compact)
+    val shape = AniShapes.pill
     Box(
         modifier = modifier
             .clip(shape)

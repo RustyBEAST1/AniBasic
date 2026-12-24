@@ -29,8 +29,8 @@ val DarkBackground = Color(0xFF080D14)
 val DarkSurface = Color(0xFF101925)
 val DarkSurfaceVariant = Color(0xFF142030)
 val DarkSurfaceElevated = Color(0xFF172433)
-val DarkOnBackground = Color(0xFFF3F5F7)
-val DarkOnSurface = Color(0xFFF3F5F7)
+val DarkOnBackground = Color(0xFFFFFFFF)
+val DarkOnSurface = Color(0xFFFFFFFF)
 val DarkOnSurfaceVariant = Color(0xFFAAB5C2)
 val DarkOutline = Color(0x66526171)
 val DarkOutlineSubtle = Color(0x33526171)
@@ -44,7 +44,7 @@ val MidnightMuted = Color(0xFF7A8796)
 val MidnightSuccess = Color(0xFF57C99A)
 val MidnightWarning = Color(0xFFE8C77E)
 val MidnightError = Color(0xFFF07178)
-val MidnightInk = Color(0xFF1A1408)
+val MidnightInk = Color(0xFF0D0D0F)
 
 // Light palette — warm ivory paper and slate ink.
 val LightBackground = Color(0xFFF8F5EE)
@@ -67,7 +67,7 @@ val AuroraMagenta = Color(0xFF8E6B2D)
 // Legacy aliases kept so existing call sites and previews compile unchanged.
 val AniEmber = AniViolet
 val AniInk = Color(0xFF080D14)
-val AniPorcelain = Color(0xFFF3F5F7)
+val AniPorcelain = Color(0xFFFFFFFF)
 
 // Semantic status tokens (dark theme): Watching green, Planned blue, Completed purple,
 // On Hold amber, Dropped red. *Light variants are darker so text stays readable on paper surfaces.
@@ -85,14 +85,14 @@ val RatingGold = Color(0xFFF2CE7A)
 val StatusNeutral = Color(0xFF989EAB)
 
 // Artwork overlay tokens: fixed light ink and shadow scrims that stay legible over any poster.
-val OverlayOnArtStrong = Color(0xFFFFF9EC)
-val OverlayOnArt = Color(0xFFF7F1E3)
-val OverlayOnArtMuted = Color(0xFFE9E0CC)
+val OverlayOnArtStrong = Color(0xFFFFFFFF)
+val OverlayOnArt = Color(0xFFFFFFFF)
+val OverlayOnArtMuted = Color(0xFFE8ECF1)
 val OverlayScrim = Color(0xFF080D14)
 
 // Appearance preview swatches (fixed miniature canvas inside style cards).
 val PreviewCanvasDark = Color(0xFF080D14)
 val PreviewCanvasLight = Color(0xFFF8F5EE)
-val PreviewInkDark = Color(0xFFF3F5F7)
+val PreviewInkDark = Color(0xFFFFFFFF)
 val PreviewInkLight = Color(0xFF15181D)
-val SwatchCheckInk = Color(0xFF1A1408)
+val SwatchCheckInk = Color(0xFF0D0D0F)

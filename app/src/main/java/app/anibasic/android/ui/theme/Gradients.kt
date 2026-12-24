@@ -51,7 +51,7 @@ data class AniGradients(
      */
     val glassDockFill: List<Color> = emptyList(),
     /** Ink paired with [glassCta]; filled from the active color world. */
-    val glassCtaInk: Color = if (isDark) Color(0xFF1A1408) else Color(0xFF1A1408),
+    val glassCtaInk: Color = Color(0xFF0D0D0F),
 ) {
     /**
      * Ink colour paired with [glassCta]. Dark worlds use their deep ink on the bright CTA pill;
@@ -227,7 +227,7 @@ object AniGradientTokens {
                     lerp(Color(0xFFECE4D4), primary, 0.4f).copy(alpha = 0.14f),
                 )
             },
-            glassCtaInk = world?.ctaInk ?: Color(0xFF1A1408),
+            glassCtaInk = world?.ctaInk ?: Color(0xFF0D0D0F),
         )
     }
 }

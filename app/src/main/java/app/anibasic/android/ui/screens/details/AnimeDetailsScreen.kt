@@ -9,7 +9,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,18 +43,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +78,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +93,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -140,7 +151,9 @@ import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.OverlayOnArt
@@ -149,6 +162,7 @@ import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -170,6 +184,8 @@ fun AnimeDetailsScreen(
     var notesDraft by remember { mutableStateOf("") }
     var notesDirty by remember { mutableStateOf(false) }
     var creditSheet by remember { mutableStateOf<CreditInfo?>(null) }
+    var showHeroMenu by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     val anime = state.anime
     val entry = state.libraryEntry
@@ -257,28 +273,26 @@ fun AnimeDetailsScreen(
                         DetailsHero(anime = anime)
                     }
 
+                    item(key = "hero_meta") {
+                        HeroMetaRow(
+                            anime = anime,
+                            modifier = Modifier.padding(top = 14.dp),
+                        )
+                    }
+
                     if (entry == null) {
                         item(key = "add_actions") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp)
-                                    .padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AniPrimaryButton(
-                                    text = "Add to Library",
-                                    onClick = { showStatusSheet = true },
-                                    icon = Icons.Rounded.BookmarkAdd,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                AniTonalButton(
-                                    text = "Planning",
-                                    onClick = { viewModel.addOrUpdateStatus(TrackingStatus.PLANNING) },
-                                    icon = Icons.Rounded.Schedule,
-                                )
-                            }
+                            AddToLibraryRow(
+                                onAdd = { showStatusSheet = true },
+                                onPresetStatus = { viewModel.addOrUpdateStatus(it) },
+                                onBell = {
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            "Episode reminders are managed in Calendar \u2192 Schedule options \u2192 Notification settings.",
+                                        )
+                                    }
+                                },
+                            )
                         }
                     } else {
                         item(key = "control_deck") {
@@ -312,9 +326,8 @@ fun AnimeDetailsScreen(
                             if (tagList.isNotEmpty()) {
                                 GlassTagGroup(
                                     title = "Tags",
-                                    subtitle = "Genres, themes and demographics from the catalog.",
                                     tags = tagList,
-                                    actionLabel = if (hasCredits) "Staff & cast" else null,
+                                    actionLabel = if (hasCredits) "View Staff & Cast" else null,
                                     onAction = if (hasCredits) {
                                         { onOpenCredits(anime.id) }
                                     } else {
@@ -493,6 +506,7 @@ fun AnimeDetailsScreen(
         }
 
         if (anime != null) {
+            val hasCredits = anime.extras.hasCredits(anime)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -507,13 +521,93 @@ fun AnimeDetailsScreen(
                     onClick = onBack,
                 )
                 Spacer(Modifier.weight(1f))
-                if (entry != null) {
-                    AniIconButton(
-                        icon = if (entry.isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (entry.isFavourite) "Remove from favourites" else "Add to favourites",
-                        onClick = { viewModel.toggleFavourite() },
-                        tint = if (entry.isFavourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
-                    )
+                AniIconButton(
+                    icon = Icons.Rounded.BookmarkAdd,
+                    contentDescription = if (entry == null) "Add to library" else "Change library status",
+                    onClick = { showStatusSheet = true },
+                    filled = true,
+                )
+                if (entry != null || hasCredits) {
+                    Spacer(Modifier.width(6.dp))
+                    Box {
+                        AniIconButton(
+                            icon = Icons.Rounded.MoreHoriz,
+                            contentDescription = "More options",
+                            onClick = { showHeroMenu = true },
+                        )
+                        DropdownMenu(
+                            expanded = showHeroMenu,
+                            onDismissRequest = { showHeroMenu = false },
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            if (entry != null) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (entry.isFavourite) "Remove from favourites" else "Add to favourites",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (entry.isFavourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                            contentDescription = null,
+                                            tint = if (entry.isFavourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    onClick = {
+                                        showHeroMenu = false
+                                        viewModel.toggleFavourite()
+                                    },
+                                )
+                            }
+                            if (hasCredits) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "View Staff & Cast",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Groups,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    },
+                                    onClick = {
+                                        showHeroMenu = false
+                                        onOpenCredits(anime.id)
+                                    },
+                                )
+                            }
+                            if (entry != null) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Remove from library",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        showHeroMenu = false
+                                        showRemoveDialog = true
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -687,8 +781,9 @@ private fun statusHint(status: TrackingStatus): String = when (status) {
 }
 
 /**
- * Rectangular smoked-glass synopsis panel. Long synopses clip to seven lines and expand smoothly
- * with "Read more" (snapping instantly when reduced motion is active).
+/**
+ * Smoked-glass synopsis panel. Long synopses clip to six lines and expand smoothly with the
+ * header-right "Read more" toggle (snapping instantly when reduced motion is active).
  */
 @Composable
 private fun SynopsisPanel(
@@ -707,40 +802,47 @@ private fun SynopsisPanel(
         shape = MaterialTheme.shapes.medium,
         contentPadding = 16.dp,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Synopsis",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (blocks.isEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.36f),
+                            shape = RoundedCornerShape(10.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
                 Text(
-                    text = "No synopsis was provided by the catalog for this title.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = annotated,
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                    text = "Synopsis",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (expanded) Int.MAX_VALUE else 7,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = if (reducedMotion) {
-                        Modifier
-                    } else {
-                        Modifier.animateContentSize(animationSpec = tween(durationMillis = 240))
-                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                 )
-                if (expandable) {
-                    val interactionSource = remember { MutableInteractionSource() }
+                if (expandable && blocks.isNotEmpty()) {
+                    val toggleInteraction = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(AniRadius.compact))
+                            .heightIn(min = 40.dp)
+                            .clip(AniShapes.pill)
                             .clickable(
-                                interactionSource = interactionSource,
+                                interactionSource = toggleInteraction,
                                 indication = null,
                                 role = Role.Button,
                                 onClickLabel = if (expanded) "Collapse synopsis" else "Expand synopsis",
@@ -748,7 +850,7 @@ private fun SynopsisPanel(
                             )
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
                             text = if (expanded) "Show less" else "Read more",
@@ -759,11 +861,309 @@ private fun SynopsisPanel(
                             imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
             }
+            if (blocks.isEmpty()) {
+                Text(
+                    text = "No synopsis was provided by the catalog for this title.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = annotated,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (expanded) Int.MAX_VALUE else 6,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (reducedMotion) {
+                        Modifier
+                    } else {
+                        Modifier.animateContentSize(animationSpec = tween(durationMillis = 240))
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroMetaRow(
+    anime: Anime,
+    modifier: Modifier = Modifier,
+) {
+    val chips = remember(anime) {
+        buildList {
+            anime.averageRating?.let { rating ->
+                val formatted = formatRating(rating)
+                add(Triple(Icons.Rounded.Star, "$formatted Rating", "Rating $formatted out of 10"))
+            }
+            anime.episodeCount?.let { count ->
+                add(Triple(Icons.Rounded.PlayArrow, "$count Episodes", "$count episodes"))
+            }
+            if (anime.airingStatus != AiringStatus.UNKNOWN) {
+                add(Triple(Icons.Rounded.Schedule, anime.airingStatus.label, anime.airingStatus.label))
+            }
+            if (size < 3) {
+                anime.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { genre ->
+                    add(Triple(Icons.Rounded.Category, genre, genre))
+                }
+            }
+            if (size < 3 && anime.format.label != "Unknown") {
+                add(Triple(Icons.Rounded.Category, anime.format.label, anime.format.label))
+            }
+            if (size < 3) {
+                anime.releaseYear?.let { year ->
+                    add(Triple(Icons.Rounded.Schedule, year.toString(), year.toString()))
+                }
+            }
+        }.take(3)
+    }
+    if (chips.isEmpty()) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        chips.forEach { (icon, label, description) ->
+            GlassSurface(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = description
+                },
+                variant = GlassVariant.STANDARD,
+                shape = AniShapes.pill,
+                contentPadding = 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddToLibraryRow(
+    onAdd: () -> Unit,
+    onPresetStatus: (TrackingStatus) -> Unit,
+    onBell: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var statusOpen by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val gradients = LocalAniGradients.current
+    val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val fill = if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(primary)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassSurface(
+            modifier = Modifier.weight(1f),
+            variant = GlassVariant.STANDARD,
+            shape = AniShapes.pill,
+            contentPadding = 4.dp,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .pressScale(interactionSource, 0.97f)
+                        .clip(AniShapes.pill)
+                        .background(Brush.verticalGradient(fill), AniShapes.pill)
+                        .border(1.dp, primary.copy(alpha = 0.55f), AniShapes.pill)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = "Add to Library",
+                            onClick = onAdd,
+                        )
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0D0D0F)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Text(
+                        text = "Add to Library",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = onPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(AniShapes.pill)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Add to Planning",
+                                onClick = { statusOpen = true },
+                            )
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "Planning",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = onSurface,
+                            maxLines = 1,
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = onSurface,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = statusOpen,
+                        onDismissRequest = { statusOpen = false },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        TrackingStatus.entries.forEach { status ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = status.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = onSurface,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(adaptiveStatusColor(status)),
+                                    )
+                                },
+                                onClick = {
+                                    statusOpen = false
+                                    onPresetStatus(status)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        AniIconButton(
+            icon = Icons.Rounded.Notifications,
+            contentDescription = "Episode reminder settings",
+            onClick = onBell,
+            size = 46.dp,
+        )
+    }
+}
+
+@Composable
+private fun HeroScoreCard(
+    rating: Double,
+    modifier: Modifier = Modifier,
+) {
+    val bars = listOf(6.dp, 9.dp, 12.dp, 16.dp, 21.dp)
+    val primary = MaterialTheme.colorScheme.primary
+    GlassSurface(
+        modifier = modifier.width(114.dp),
+        variant = GlassVariant.ELEVATED,
+        shape = RoundedCornerShape(18.dp),
+        contentPadding = 12.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = formatRating(rating),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "/10",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 3.dp),
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                bars.forEachIndexed { index, height ->
+                    Box(
+                        modifier = Modifier
+                            .width(6.dp)
+                            .height(height)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(primary.copy(alpha = 0.5f + index * 0.125f)),
+                    )
+                }
+            }
+            Text(
+                text = "SCORE SPECTRUM",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 8.5.sp,
+                    letterSpacing = 0.6.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -773,6 +1173,25 @@ private fun DetailsHero(anime: Anime) {
     val bg = MaterialTheme.colorScheme.background
     val dims = LocalAppDimensions.current
     val heroHeight = (dims.heroHeight + 132.dp).coerceAtMost(440.dp)
+    val primary = MaterialTheme.colorScheme.primary
+    val metaLabel = remember(anime) {
+        buildList {
+            if (anime.season != AnimeSeason.UNKNOWN) {
+                add(
+                    listOfNotNull(
+                        anime.season.label.uppercase(),
+                        anime.releaseYear?.toString(),
+                    ).joinToString(" "),
+                )
+            } else {
+                anime.releaseYear?.let { add(it.toString()) }
+            }
+            anime.episodeCount?.let { count ->
+                add("$count ${if (count == 1) "EP" else "EPS"}")
+            }
+        }.takeIf { it.isNotEmpty() }?.joinToString(" \u00B7 ")
+            ?: anime.format.takeIf { it.label != "Unknown" }?.label?.uppercase()
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -791,8 +1210,8 @@ private fun DetailsHero(anime: Anime) {
                     Brush.verticalGradient(
                         0.0f to OverlayScrim.copy(alpha = 0.52f),
                         0.24f to Color.Transparent,
-                        0.46f to bg.copy(alpha = 0.42f),
-                        0.72f to bg.copy(alpha = 0.92f),
+                        0.44f to bg.copy(alpha = 0.48f),
+                        0.70f to bg.copy(alpha = 0.94f),
                         1.0f to bg,
                     ),
                 ),
@@ -802,97 +1221,75 @@ private fun DetailsHero(anime: Anime) {
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0.0f to bg.copy(alpha = 0.38f),
+                        0.0f to bg.copy(alpha = 0.42f),
                         0.55f to Color.Transparent,
                         1.0f to bg.copy(alpha = 0.22f),
                     ),
                 ),
         )
-        Column(
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp),
+                .padding(bottom = 18.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (metaLabel != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(primary),
+                        )
+                        Text(
+                            text = metaLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.1.sp,
+                            ),
+                            color = primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
                 Text(
-                    text = "Anime \u00B7 ${anime.sourceProvider.displayName}",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = OverlayOnArt.copy(alpha = 0.9f),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(bottom = 4.dp),
+                    text = anime.preferredTitle,
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 34.sp,
+                    ),
+                    color = Color.White,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                // Compact numeric score with the real source label; nothing invented.
-                anime.averageRating?.let { rating ->
-                    ScoreBlock(
-                        value = formatRating(rating),
-                        label = "${anime.sourceProvider.displayName} rating",
-                        modifier = Modifier.width(96.dp),
+                val altTitle = anime.englishTitle?.takeIf { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
+                    ?: anime.japaneseTitle?.takeIf { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
+                    ?: anime.alternativeTitles.firstOrNull { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
+                if (altTitle != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = altTitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OverlayOnArt.copy(alpha = 0.78f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = anime.preferredTitle,
-                style = MaterialTheme.typography.displayMedium,
-                color = OverlayOnArtStrong,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val altTitle = anime.englishTitle?.takeIf { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
-                ?: anime.japaneseTitle?.takeIf { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
-                ?: anime.alternativeTitles.firstOrNull { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
-            if (altTitle != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = altTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Normal,
-                    color = OverlayOnArt.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (anime.format.label != "Unknown") FactChip(anime.format.label)
-                anime.releaseYear?.let { FactChip(it.toString()) }
-                anime.episodeCount?.let { FactChip("$it episodes") }
-                if (anime.airingStatus != AiringStatus.UNKNOWN) FactChip(anime.airingStatus.label)
+            anime.averageRating?.let { rating ->
+                HeroScoreCard(rating = rating)
             }
         }
-    }
-}
-
-@Composable
-private fun FactChip(text: String) {
-    val shape = RoundedCornerShape(AniRadius.compact)
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(OverlayScrim.copy(alpha = 0.38f))
-            .border(
-                width = 1.dp,
-                color = OverlayOnArt.copy(alpha = 0.22f),
-                shape = shape,
-            )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-            color = OverlayOnArt,
-        )
     }
 }
 

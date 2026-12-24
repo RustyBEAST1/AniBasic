@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,8 +25,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -57,6 +65,7 @@ import app.anibasic.android.domain.model.VoiceActorCredit
 import app.anibasic.android.domain.model.mediaSourceLabel
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.EmptyState
+import app.anibasic.android.ui.components.GlassIconButton
 import app.anibasic.android.ui.components.GlassSegment
 import app.anibasic.android.ui.components.GlassSegmentedControl
 import app.anibasic.android.ui.components.GlassSurface
@@ -67,6 +76,7 @@ import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.rememberAniListPosterUrl
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 
@@ -185,6 +195,8 @@ private fun CreditsContent(
     }
     var selectedTab by remember { mutableStateOf<String?>(null) }
     val activeTab = selectedTab?.takeIf { it in tabs } ?: tabs.firstOrNull()
+    var query by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -193,19 +205,59 @@ private fun CreditsContent(
         contentPadding = PaddingValues(bottom = 36.dp),
     ) {
         item(key = "header") {
-            ScreenHeader(
-                title = "Staff & Credits",
-                subtitle = anime.preferredTitle,
-                onBack = onBack,
-                statusBarsPadding = true,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding(),
+            ) {
+                CreditsTopBar(
+                    onBack = onBack,
+                    searchOpen = searchOpen,
+                    onToggleSearch = {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) query = ""
+                    },
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 8.dp),
+                ) {
+                    Text(
+                        text = "Staff & Credits",
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.size(4.dp))
+                    Text(
+                        text = "The talented creators behind ${anime.preferredTitle}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (searchOpen) {
+                    CreditsSearchField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        modifier = Modifier
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 12.dp),
+                    )
+                }
+            }
         }
         if (tabs.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
                     title = "No credits listed",
                     message = "The catalog doesn't list staff, cast or studios for this title.",
-                    modifier = Modifier.padding(top = 24.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
                 )
             }
             return@LazyColumn
@@ -213,9 +265,9 @@ private fun CreditsContent(
         item(key = "tabs") {
             val segments = tabs.map { tab ->
                 when (tab) {
-                    TAB_STAFF -> GlassSegment("Main Staff", badge = staff.size.toString())
-                    TAB_CAST -> GlassSegment("Cast", badge = cast.size.toString())
-                    else -> GlassSegment("Production", badge = studios.size.takeIf { it > 0 }?.toString())
+                    TAB_STAFF -> GlassSegment("Main Staff")
+                    TAB_CAST -> GlassSegment("Cast")
+                    else -> GlassSegment("Production")
                 }
             }
             GlassSegmentedControl(
@@ -231,14 +283,92 @@ private fun CreditsContent(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(top = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (activeTab) {
-                    TAB_STAFF -> StaffTab(anime, extras, staff, onOpenCredit)
-                    TAB_CAST -> CastTab(anime, cast, onOpenCredit)
-                    TAB_PRODUCTION -> ProductionTab(anime, extras, studios, onOpenCredit)
+                    TAB_STAFF -> StaffTab(anime, extras, staff, query, onOpenCredit)
+                    TAB_CAST -> CastTab(anime, cast, query, onOpenCredit)
+                    TAB_PRODUCTION -> ProductionTab(anime, extras, studios, query, onOpenCredit)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CreditsTopBar(
+    onBack: () -> Unit,
+    searchOpen: Boolean,
+    onToggleSearch: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 6.dp, bottom = 2.dp),
+    ) {
+        GlassIconButton(
+            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = "Back",
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
+        )
+        Text(
+            text = "Credits",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.86f),
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.Center),
+        )
+        GlassIconButton(
+            icon = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+            contentDescription = if (searchOpen) "Close credits search" else "Search credits",
+            onClick = onToggleSearch,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
+    }
+}
+
+@Composable
+private fun CreditsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = AniShapes.pill
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .aniSurface(shape = shape, floating = true, shadow = false)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(
+                    text = "Search credits...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -264,10 +394,180 @@ private fun SectionLabel(text: String, subtitle: String? = null) {
 }
 
 @Composable
+private fun NoCreditsMatch(query: String) {
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        variant = GlassVariant.STANDARD,
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = 18.dp,
+    ) {
+        Text(
+            text = "No credits match \"${query.trim()}\".",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun originalRole(credits: List<StaffCredit>): String =
+    credits.map { it.role }.firstOrNull { role ->
+        val lower = role.lowercase()
+        "original" in lower || "creator" in lower || "story" in lower
+    } ?: credits.first().role
+
+private fun initialsOf(name: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (words.isEmpty()) return "?"
+    return if (words.size == 1) {
+        words.first().take(2).uppercase()
+    } else {
+        (words[0].take(1) + words[1].take(1)).uppercase()
+    }
+}
+
+@Composable
+private fun CreditsInitialsTile(
+    name: String,
+    size: androidx.compose.ui.unit.Dp,
+    paletteIndex: Int,
+    shape: androidx.compose.ui.graphics.Shape,
+) {
+    val palettes = listOf(
+        Color(0xFFF4D488) to Color(0xFFB08334),
+        Color(0xFF6D9BFF) to Color(0xFF3152C4),
+        Color(0xFFA57BEE) to Color(0xFF6740B8),
+        Color(0xFF4CC7A2) to Color(0xFF1F8B6B),
+    )
+    val wrapped = ((paletteIndex % palettes.size) + palettes.size) % palettes.size
+    val pair = palettes[wrapped]
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(pair.first, pair.second)))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initialsOf(name),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = Color.White,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun CreditsTopCard(
+    name: String,
+    role: String,
+    paletteIndex: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    val roleColor = if (paletteIndex == 0) MaterialTheme.colorScheme.primary else Color(0xFF8FB4FF)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 152.dp)
+            .pressScale(interactionSource, 0.98f)
+            .aniSurface(shape = shape, elevated = false)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(14.dp),
+    ) {
+        CreditsInitialsTile(
+            name = name,
+            size = 48.dp,
+            paletteIndex = paletteIndex,
+            shape = RoundedCornerShape(15.dp),
+        )
+        Spacer(Modifier.size(14.dp))
+        Box(
+            modifier = Modifier
+                .clip(AniShapes.pill)
+                .background(roleColor.copy(alpha = 0.10f))
+                .border(1.dp, roleColor.copy(alpha = 0.65f), AniShapes.pill)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = role,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = roleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun AdditionalCrewFooter(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val lineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pressScale(interactionSource, 0.97f)
+            .clip(AniShapes.pill)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(lineColor),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(lineColor),
+        )
+    }
+}
+
+@Composable
 private fun StaffTab(
     anime: Anime,
     extras: AnimeDetailsExtras,
     staff: List<StaffCredit>,
+    query: String,
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
     val title = anime.preferredTitle
@@ -280,33 +580,142 @@ private fun StaffTab(
         }
         order.values.toList()
     }
-    SectionLabel(
-        text = "Main staff",
-        subtitle = "${grouped.size} people listed by the catalog",
-    )
-    grouped.forEach { credits ->
+    val q = query.trim().lowercase()
+    val filtered = remember(grouped, q) {
+        if (q.isEmpty()) {
+            grouped
+        } else {
+            grouped.filter { credits ->
+                credits.any { it.name.lowercase().contains(q) || it.role.lowercase().contains(q) }
+            }
+        }
+    }
+    var showAll by remember(q) { mutableStateOf(false) }
+    if (filtered.isEmpty()) {
+        NoCreditsMatch(query)
+        return
+    }
+
+    fun openPerson(credits: List<StaffCredit>) {
         val lead = credits.first()
-        CreditsPersonRow(
-            name = lead.name,
-            role = credits.joinToString(" \u00B7 ") { it.role },
-            imageUrl = credits.firstNotNullOfOrNull { it.imageUrl },
-            onClick = {
-                onOpenCredit(
-                    CreditInfo(
-                        name = lead.name,
-                        role = lead.role,
-                        imageUrl = credits.firstNotNullOfOrNull { it.imageUrl },
-                        description = "Credited on \"$title\" as ${credits.joinToString(", ") { it.role }}.",
-                        otherWorks = extras.staff
-                            .filter { it.name.equals(lead.name, ignoreCase = true) && it.role !in credits.map { c -> c.role } }
-                            .map { "Also credited as ${it.role}" },
-                        sourceUrl = staffUrl(lead.name),
-                        sourceLabel = "Open ${lead.name} on AniList",
-                        kind = CreditKind.STAFF,
-                        remoteId = credits.firstNotNullOfOrNull { it.remoteId },
-                    ),
+        onOpenCredit(
+            CreditInfo(
+                name = lead.name,
+                role = lead.role,
+                imageUrl = credits.firstNotNullOfOrNull { it.imageUrl },
+                description = "Credited on \"$title\" as ${credits.joinToString(", ") { it.role }}.",
+                otherWorks = extras.staff
+                    .filter { it.name.equals(lead.name, ignoreCase = true) && it.role !in credits.map { c -> c.role } }
+                    .map { "Also credited as ${it.role}" },
+                sourceUrl = staffUrl(lead.name),
+                sourceLabel = "Open ${lead.name} on AniList",
+                kind = CreditKind.STAFF,
+                remoteId = credits.firstNotNullOfOrNull { it.remoteId },
+            ),
+        )
+    }
+
+    fun openStudio(studio: String) {
+        onOpenCredit(
+            CreditInfo(
+                name = studio,
+                role = "Animation Production",
+                description = "Listed by the catalog as an animation studio for \"$title\".",
+                otherWorks = anime.studios
+                    .filter { it != studio }
+                    .map { "Co-credited on \"$title\" with $it" },
+                sourceUrl = "https://anilist.co/search/studio?search=${Uri.encode(studio)}",
+                sourceLabel = "Open $studio on AniList",
+                kind = CreditKind.STUDIO,
+                remoteId = extras.studioIds[studio],
+            ),
+        )
+    }
+
+    val originalIndex = remember(filtered) {
+        val found = filtered.indexOfFirst { credits ->
+            credits.any { credit ->
+                val role = credit.role.lowercase()
+                "original" in role || "creator" in role || "story" in role
+            }
+        }
+        if (found >= 0) found else 0
+    }
+    val originalCredits = filtered.getOrNull(originalIndex)
+    val others = filtered.filterIndexed { index, _ -> index != originalIndex }
+    val displayed = if (showAll) others else others.take(4)
+    val shownEntries = (originalCredits?.size ?: 0) + displayed.sumOf { it.size }
+    val additional = (filtered.sumOf { it.size } - shownEntries).coerceAtLeast(0)
+    val studio = anime.studios.firstOrNull()
+    val showStudioCard = studio != null && (
+        q.isEmpty() || studio.lowercase().contains(q) || "animation production".contains(q)
+    )
+
+    if (originalCredits != null || showStudioCard) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (originalCredits != null) {
+                val lead = originalCredits.first()
+                CreditsTopCard(
+                    modifier = Modifier.weight(1f),
+                    name = lead.name,
+                    role = originalRole(originalCredits),
+                    paletteIndex = 0,
+                    onClick = { openPerson(originalCredits) },
                 )
+            }
+            if (showStudioCard && studio != null) {
+                CreditsTopCard(
+                    modifier = Modifier.weight(1f),
+                    name = studio,
+                    role = "Animation Production",
+                    paletteIndex = 1,
+                    onClick = { openStudio(studio) },
+                )
+            }
+        }
+    }
+
+    if (displayed.isNotEmpty()) {
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            variant = GlassVariant.STANDARD,
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = 0.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                displayed.forEachIndexed { index, credits ->
+                    if (index > 0) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)),
+                        )
+                    }
+                    val lead = credits.first()
+                    CreditsPersonRow(
+                        name = lead.name,
+                        role = credits.joinToString(" \u00B7 ") { it.role },
+                        paletteIndex = index,
+                        onClick = { openPerson(credits) },
+                    )
+                }
+            }
+        }
+    }
+
+    if (additional > 0 || showAll) {
+        AdditionalCrewFooter(
+            label = if (showAll) {
+                "Show fewer crew credits"
+            } else {
+                "\u2726 $additional additional crew credits"
             },
+            onClick = { showAll = !showAll },
         )
     }
 }
@@ -315,16 +724,35 @@ private fun StaffTab(
 private fun CastTab(
     anime: Anime,
     cast: List<CharacterCredit>,
+    query: String,
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
     val title = anime.preferredTitle
     val staffUrl = { name: String -> "https://anilist.co/search/staff?search=${Uri.encode(name)}" }
     val characterUrl = { name: String -> "https://anilist.co/search/character?search=${Uri.encode(name)}" }
+    val q = query.trim().lowercase()
+    val filteredCast = remember(cast, q) {
+        if (q.isEmpty()) {
+            cast
+        } else {
+            cast.filter { character ->
+                character.name.lowercase().contains(q) ||
+                    character.role?.lowercase()?.contains(q) == true ||
+                    character.voiceActors.any { va ->
+                        va.name.lowercase().contains(q) || va.language.lowercase().contains(q)
+                    }
+            }
+        }
+    }
+    if (filteredCast.isEmpty()) {
+        NoCreditsMatch(query)
+        return
+    }
     SectionLabel(
         text = "Cast & voice actors",
-        subtitle = "${cast.size} characters listed by the catalog",
+        subtitle = "${filteredCast.size} characters listed by the catalog",
     )
-    cast.forEach { character ->
+    filteredCast.forEach { character ->
         val leadVa = character.voiceActors.firstOrNull()
         CreditsCastCard(
             character = character,
@@ -377,16 +805,31 @@ private fun ProductionTab(
     anime: Anime,
     extras: AnimeDetailsExtras,
     studios: List<String>,
+    query: String,
     onOpenCredit: (CreditInfo) -> Unit,
 ) {
     val title = anime.preferredTitle
     val studioUrl = { name: String -> "https://anilist.co/search/studio?search=${Uri.encode(name)}" }
-    if (studios.isNotEmpty()) {
+    val q = query.trim().lowercase()
+    val filteredStudios = if (q.isEmpty()) {
+        studios
+    } else {
+        studios.filter { it.lowercase().contains(q) || "animation studio".contains(q) }
+    }
+    val source = mediaSourceLabel(extras.sourceMaterial)
+    val sourceMatches = source != null && (
+        q.isEmpty() || source.lowercase().contains(q) || "source material".contains(q) || "production".contains(q)
+    )
+    if (filteredStudios.isEmpty() && !sourceMatches) {
+        NoCreditsMatch(query)
+        return
+    }
+    if (filteredStudios.isNotEmpty()) {
         SectionLabel(
             text = "Animation studios",
             subtitle = "Studios credited by the catalog",
         )
-        studios.forEach { studio ->
+        filteredStudios.forEach { studio ->
             CreditsOrganisationRow(
                 name = studio,
                 role = "Animation studio",
@@ -409,8 +852,7 @@ private fun ProductionTab(
             )
         }
     }
-    val source = mediaSourceLabel(extras.sourceMaterial)
-    if (source != null) {
+    if (sourceMatches && source != null) {
         SectionLabel(text = "Production", subtitle = "Original source material")
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
@@ -474,27 +916,31 @@ private fun CreditsAvatar(
 private fun CreditsPersonRow(
     name: String,
     role: String,
-    imageUrl: String?,
+    paletteIndex: Int,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 76.dp)
             .pressScale(interactionSource, 0.985f)
-            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CreditsAvatar(name = name, imageUrl = imageUrl, size = 46.dp, shape = CircleShape)
-        Spacer(Modifier.width(12.dp))
+        CreditsInitialsTile(
+            name = name,
+            size = 48.dp,
+            paletteIndex = paletteIndex,
+            shape = RoundedCornerShape(15.dp),
+        )
+        Spacer(Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
@@ -503,20 +949,20 @@ private fun CreditsPersonRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.size(2.dp))
+            Spacer(Modifier.size(3.dp))
             Text(
                 text = role,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
-            imageVector = Icons.Rounded.OpenInNew,
-            contentDescription = "More about $name",
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -531,7 +977,7 @@ private fun CreditsOrganisationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 72.dp)
             .pressScale(interactionSource, 0.985f)
             .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
             .clickable(
@@ -540,11 +986,16 @@ private fun CreditsOrganisationRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CreditsAvatar(name = name, imageUrl = null, size = 46.dp, shape = RoundedCornerShape(AniRadius.compact))
-        Spacer(Modifier.width(12.dp))
+        CreditsInitialsTile(
+            name = name,
+            size = 48.dp,
+            paletteIndex = 1,
+            shape = RoundedCornerShape(15.dp),
+        )
+        Spacer(Modifier.width(13.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
@@ -553,20 +1004,20 @@ private fun CreditsOrganisationRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.size(2.dp))
+            Spacer(Modifier.size(3.dp))
             Text(
                 text = role,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
-            imageVector = Icons.Rounded.OpenInNew,
-            contentDescription = "More about $name",
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
         )
     }
 }
