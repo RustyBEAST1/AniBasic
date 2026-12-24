@@ -10,6 +10,7 @@ import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.ProviderException
 import app.anibasic.android.core.appCall
 import app.anibasic.android.data.local.dao.ConnectedAccountDao
+import app.anibasic.android.data.local.datastore.AniListOAuthConfigStore
 import app.anibasic.android.data.local.datastore.OAuthFlowStore
 import app.anibasic.android.data.local.datastore.OAuthTokens
 import app.anibasic.android.data.local.datastore.TokenVault
@@ -39,6 +40,7 @@ class AuthRepositoryImpl @Inject internal constructor(
     private val connectedAccountDao: ConnectedAccountDao,
     private val tokenVault: TokenVault,
     private val oauthFlowStore: OAuthFlowStore,
+    private val aniListConfigStore: AniListOAuthConfigStore,
     private val oauthTokenApi: OAuthTokenApi,
     private val remoteSources: Map<Provider, @JvmSuppressWildcards RemoteLibraryDataSource>,
 ) : AuthRepository {
@@ -58,26 +60,26 @@ class AuthRepositoryImpl @Inject internal constructor(
     override suspend fun beginAuth(provider: Provider): AppResult<AuthLaunch> = appCall {
         when (provider) {
             Provider.ANILIST -> {
-                val clientId = ApiConfig.anilistClientId
-                if (clientId.isEmpty()) {
-                    Log.w(TAG, "AniList Client ID missing: set ANILIST_CLIENT_ID in secrets.properties / local.properties / env.")
+                val config = aniListConfigStore.effective()
+                if (config == null) {
+                    Log.w(TAG, "AniList Client ID missing: set it in Settings > Accounts or set ANIBASIC_ANILIST_CLIENT_ID.")
                     throw ProviderException(
                         AppError.Configuration(
                             provider = Provider.ANILIST,
-                            detail = "AniList sign-in requires a local Client ID configuration.",
+                            detail = "AniList sign-in needs an AniList API client ID. Add it in Settings under Accounts.",
                         ),
                     )
                 }
                 val state = randomToken(24)
                 oauthFlowStore.savePending(Provider.ANILIST, state, null, System.currentTimeMillis())
-                val hasSecret = ApiConfig.anilistClientSecret.isNotEmpty()
+                val hasSecret = !config.clientSecret.isNullOrEmpty()
                 val authUrl = ApiConfig.ANILIST_AUTH_URL.toUri()
                     .buildUpon()
-                    .appendQueryParameter("client_id", clientId)
+                    .appendQueryParameter("client_id", config.clientId)
                     .appendQueryParameter("state", state)
                     .apply {
                         if (hasSecret) {
-                            appendQueryParameter("redirect_uri", ApiConfig.anilistRedirectUri)
+                            appendQueryParameter("redirect_uri", config.redirectUri)
                             appendQueryParameter("response_type", "code")
                         } else {
                             appendQueryParameter("response_type", "token")
@@ -160,7 +162,8 @@ class AuthRepositoryImpl @Inject internal constructor(
                     throw ProviderException(AppError.Unauthorized(Provider.ANILIST))
                 }
                 val code = parsedUri.getQueryParameter("code")
-                if (!code.isNullOrBlank() && ApiConfig.anilistClientSecret.isNotEmpty()) {
+                val config = aniListConfigStore.effective()
+                if (!code.isNullOrBlank() && !config?.clientSecret.isNullOrEmpty()) {
                     oauthFlowStore.clear()
                     val tokenResp = apiCall(Provider.ANILIST) {
                         oauthTokenApi.token(
@@ -168,9 +171,9 @@ class AuthRepositoryImpl @Inject internal constructor(
                             fields = formBody(
                                 mapOf(
                                     "grant_type" to "authorization_code",
-                                    "client_id" to ApiConfig.anilistClientId,
-                                    "client_secret" to ApiConfig.anilistClientSecret,
-                                    "redirect_uri" to ApiConfig.anilistRedirectUri,
+                                    "client_id" to config?.clientId.orEmpty(),
+                                    "client_secret" to config?.clientSecret.orEmpty(),
+                                    "redirect_uri" to config?.redirectUri.orEmpty(),
                                     "code" to code,
                                 ),
                             ),

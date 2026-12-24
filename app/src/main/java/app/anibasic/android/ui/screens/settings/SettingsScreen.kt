@@ -80,7 +80,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.BuildConfig
-import app.anibasic.android.core.ApiConfig
 import app.anibasic.android.domain.model.ConflictPolicy
 import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.Provider
@@ -209,7 +208,7 @@ fun SettingsScreen(
                     SectionLabel("Accounts")
                     SettingsCard {
                         Text(
-                            text = "AniList sign-in opens inside the app. MyAnimeList opens your browser to approve access. Kitsu has no public browser sign-in, so AniBasic asks for your Kitsu credentials once inside the app.",
+                            text = "AniList sign-in opens inside the app once an AniList API client ID is set below. MyAnimeList opens your browser to approve access. Kitsu has no public browser sign-in, so AniBasic asks for your Kitsu credentials once inside the app.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
@@ -253,6 +252,39 @@ fun SettingsScreen(
                                 }
                             }
                             if (index < Provider.entries.lastIndex) AniDivider()
+                        }
+                        AniDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "AniList API client",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = when {
+                                        state.aniListClientIdFromBuild -> "Provided by this build."
+                                        state.aniListConfigured -> "Client ID saved on this device."
+                                        else -> "Add your AniList API client ID to sign in. It stays on this device."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (!state.aniListClientIdFromBuild) {
+                                Spacer(Modifier.width(10.dp))
+                                AniPill(
+                                    label = if (state.aniListConfigured) "Edit" else "Set up",
+                                    selected = !state.aniListConfigured,
+                                    onClick = { viewModel.openAniListConfig() },
+                                )
+                            }
                         }
                     }
                 }
@@ -480,7 +512,7 @@ fun SettingsScreen(
             text = {
                 Column {
                     Text(
-                        text = "After you approve access, AniList redirects to anibasic://anilist-callback. If AniBasic didn't catch that redirect automatically, paste the full redirect URL — or just the code or token — below.",
+                        text = "After you approve access, AniList redirects to ${state.aniListRedirectUri}. If AniBasic didn't catch that redirect automatically, paste the full redirect URL or just the code or token below.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -489,7 +521,7 @@ fun SettingsScreen(
                         value = anilistInput,
                         onValueChange = { anilistInput = it },
                         label = { Text("Redirect URL or token") },
-                        placeholder = { Text("anibasic://anilist-callback?code=…") },
+                        placeholder = { Text("anibasic://anilist-callback?code=...") },
                         maxLines = 4,
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         colors = settingsFieldColors(),
@@ -530,15 +562,133 @@ fun SettingsScreen(
         )
     }
 
+    if (state.showAniListConfigDialog) {
+        AniListConfigDialog(
+            initialClientId = state.aniListSavedClientId,
+            initialRedirectUri = state.aniListSavedRedirectUri.ifBlank { "anibasic://anilist-callback" },
+            canRemove = state.aniListSavedClientId.isNotBlank(),
+            onSave = { id, redirect -> viewModel.saveAniListConfig(id, redirect) },
+            onRemove = { viewModel.clearAniListConfig() },
+            onDismiss = { viewModel.dismissAniListConfig() },
+        )
+    }
+
     val aniListAuthUrl = state.aniListAuthUrl
     if (aniListAuthUrl != null) {
         AniListSignInDialog(
             authUrl = aniListAuthUrl,
+            callbackBase = state.aniListRedirectUri,
             onRedirect = { viewModel.completeAniListRedirect(it) },
             onDismiss = { viewModel.dismissAniListAuth() },
             onPasteInstead = { viewModel.openAniListManualEntry() },
         )
     }
+}
+
+/**
+ * Lets the user set the AniList API client ID used for sign-in when the build itself has none.
+ * The client ID is public and stored only on this device; no client secret is collected here.
+ */
+@Composable
+private fun AniListConfigDialog(
+    initialClientId: String,
+    initialRedirectUri: String,
+    canRemove: Boolean,
+    onSave: (String, String) -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var clientId by remember { mutableStateOf(initialClientId) }
+    var redirectUri by remember { mutableStateOf(initialRedirectUri) }
+    var invalidClientId by remember { mutableStateOf(false) }
+    val trimmedId = clientId.trim()
+    val validClientId = trimmedId.isNotEmpty() && trimmedId.all { it.isDigit() }
+    AlertDialog(
+        shape = MaterialTheme.shapes.extraLarge,
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                text = "AniList API client",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = "AniList sign-in uses an AniList API client. At anilist.co create an API client with the redirect URL anibasic://anilist-callback, then paste its numeric Client ID here. The ID stays on this device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = clientId,
+                    onValueChange = {
+                        clientId = it
+                        invalidClientId = false
+                    },
+                    label = { Text("AniList client ID") },
+                    singleLine = true,
+                    isError = invalidClientId,
+                    supportingText = if (invalidClientId) {
+                        { Text("Enter the numeric client ID from AniList.") }
+                    } else {
+                        null
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = settingsFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = redirectUri,
+                    onValueChange = { redirectUri = it },
+                    label = { Text("Redirect URI") },
+                    singleLine = true,
+                    colors = settingsFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (!validClientId) {
+                        invalidClientId = true
+                    } else {
+                        onSave(trimmedId, redirectUri.trim())
+                    }
+                },
+            ) {
+                Text(
+                    text = "Save and sign in",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (validClientId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        dismissButton = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canRemove) {
+                    TextButton(onClick = onRemove) {
+                        Text(
+                            text = "Remove",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Cancel",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        },
+    )
 }
 
 /**
@@ -550,14 +700,12 @@ fun SettingsScreen(
 @Composable
 private fun AniListSignInDialog(
     authUrl: String,
+    callbackBase: String,
     onRedirect: (String) -> Unit,
     onDismiss: () -> Unit,
     onPasteInstead: () -> Unit,
 ) {
     val context = LocalContext.current
-    val callbackBase = remember {
-        ApiConfig.anilistRedirectUri.ifBlank { "anibasic://anilist-callback" }
-    }
     val currentOnRedirect by rememberUpdatedState(onRedirect)
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }

@@ -51,3 +51,4 @@ No API secrets are bundled or hardcoded. AniList, MyAnimeList and Kitsu all work
 
 - AniList redirect URI default: `anibasic://anilist-callback`
 - MyAnimeList redirect URI default: `anibasic://mal-callback`
+- AniList sign-in also works without a build-time client ID: in the app open **Settings > Accounts > AniList API client**, paste an AniList API client ID (create one at anilist.co with redirect URL `anibasic://anilist-callback`), and sign in. The ID is stored only on the device.

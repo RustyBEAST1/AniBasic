@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import app.anibasic.android.core.ApiConfig
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.userMessage
+import app.anibasic.android.data.local.datastore.AniListOAuthConfig
+import app.anibasic.android.data.local.datastore.AniListOAuthConfigStore
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
 import app.anibasic.android.domain.model.AccentPalette
 import app.anibasic.android.domain.model.AuthFlowType
@@ -43,7 +45,22 @@ data class SettingsUiState(
     val showKitsuLoginDialog: Boolean = false,
     val showAniListCallbackDialog: Boolean = false,
     val aniListAuthUrl: String? = null,
+    val showAniListConfigDialog: Boolean = false,
+    val aniListClientIdFromBuild: Boolean = false,
+    val aniListConfigured: Boolean = false,
+    val aniListSavedClientId: String = "",
+    val aniListSavedRedirectUri: String = "",
+    val aniListRedirectUri: String = AniListOAuthConfigStore.DEFAULT_REDIRECT_URI,
+    val aniListUsesClientSecret: Boolean = false,
     val statusMessage: String? = null,
+)
+
+private data class AniListFlowState(
+    val kitsuDialog: Boolean,
+    val callbackDialog: Boolean,
+    val authUrl: String?,
+    val configDialog: Boolean,
+    val localConfig: AniListOAuthConfig?,
 )
 
 @HiltViewModel
@@ -52,14 +69,20 @@ class SettingsViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepositoryImpl,
     private val authRepository: AuthRepository,
     private val syncProvider: SyncProviderUseCase,
+    private val aniListConfigStore: AniListOAuthConfigStore,
 ) : ViewModel() {
 
     private val kitsuDialogFlow = MutableStateFlow(false)
     private val anilistDialogFlow = MutableStateFlow(false)
     private val anilistAuthUrlFlow = MutableStateFlow<String?>(null)
+    private val anilistConfigDialogFlow = MutableStateFlow(false)
+    private val aniListLocalConfigFlow = MutableStateFlow<AniListOAuthConfig?>(null)
     private val messageFlow = MutableStateFlow<String?>(null)
 
     init {
+        viewModelScope.launch {
+            aniListLocalConfigFlow.value = aniListConfigStore.getLocal()
+        }
         viewModelScope.launch {
             authRepository.observeAccounts().collect { accounts ->
                 if (accounts.any { it.provider == Provider.ANILIST }) {
@@ -74,9 +97,17 @@ class SettingsViewModel @Inject constructor(
         preferencesRepository.preferences,
         preferencesRepository.observeAppearance(),
         authRepository.observeAccounts(),
-        combine(kitsuDialogFlow, anilistDialogFlow, anilistAuthUrlFlow) { k, a, url -> Triple(k, a, url) },
+        combine(
+            kitsuDialogFlow,
+            anilistDialogFlow,
+            anilistAuthUrlFlow,
+            anilistConfigDialogFlow,
+            aniListLocalConfigFlow,
+        ) { showKitsu, showCallback, authUrl, showConfig, localConfig ->
+            AniListFlowState(showKitsu, showCallback, authUrl, showConfig, localConfig)
+        },
         messageFlow,
-    ) { prefs, app, accounts, (showKitsu, showAnilist, aniListAuthUrl), msg ->
+    ) { prefs, app, accounts, aniListFlows, msg ->
         val preset = when (app.accentPalette) {
             AccentPalette.SILVER -> AccentPreset.SILVER
             AccentPalette.RED, AccentPalette.CRIMSON, AccentPalette.ROSE -> AccentPreset.RED
@@ -92,9 +123,21 @@ class SettingsViewModel @Inject constructor(
             accentPalette = app.accentPalette,
             accentPreset = preset,
             accounts = accounts.associateBy { it.provider },
-            showKitsuLoginDialog = showKitsu,
-            showAniListCallbackDialog = showAnilist,
-            aniListAuthUrl = aniListAuthUrl,
+            showKitsuLoginDialog = aniListFlows.kitsuDialog,
+            showAniListCallbackDialog = aniListFlows.callbackDialog,
+            aniListAuthUrl = aniListFlows.authUrl,
+            showAniListConfigDialog = aniListFlows.configDialog,
+            aniListClientIdFromBuild = ApiConfig.isAniListConfigured,
+            aniListConfigured = ApiConfig.isAniListConfigured || aniListFlows.localConfig != null,
+            aniListSavedClientId = aniListFlows.localConfig?.clientId.orEmpty(),
+            aniListSavedRedirectUri = aniListFlows.localConfig?.redirectUri.orEmpty(),
+            aniListRedirectUri = when {
+                ApiConfig.isAniListConfigured ->
+                    ApiConfig.anilistRedirectUri.ifEmpty { AniListOAuthConfigStore.DEFAULT_REDIRECT_URI }
+                aniListFlows.localConfig != null -> aniListFlows.localConfig.redirectUri
+                else -> AniListOAuthConfigStore.DEFAULT_REDIRECT_URI
+            },
+            aniListUsesClientSecret = ApiConfig.isAniListConfigured && ApiConfig.anilistClientSecret.isNotEmpty(),
             statusMessage = msg,
         )
     }.stateIn(
@@ -173,6 +216,10 @@ class SettingsViewModel @Inject constructor(
     fun connectProvider(provider: Provider) {
         viewModelScope.launch {
             messageFlow.value = null
+            if (provider == Provider.ANILIST && aniListConfigStore.effective() == null) {
+                anilistConfigDialogFlow.value = true
+                return@launch
+            }
             when (val launch = authRepository.beginAuth(provider)) {
                 is AppResult.Success -> {
                     when (launch.data.flowType) {
@@ -245,22 +292,50 @@ class SettingsViewModel @Inject constructor(
         anilistDialogFlow.value = true
     }
 
+    fun openAniListConfig() {
+        messageFlow.value = null
+        anilistConfigDialogFlow.value = true
+    }
+
+    fun dismissAniListConfig() {
+        anilistConfigDialogFlow.value = false
+    }
+
+    fun saveAniListConfig(clientId: String, redirectUri: String) {
+        val trimmedId = clientId.trim()
+        if (trimmedId.isEmpty()) return
+        viewModelScope.launch {
+            aniListConfigStore.saveLocal(trimmedId, redirectUri.trim())
+            aniListLocalConfigFlow.value = aniListConfigStore.getLocal()
+            anilistConfigDialogFlow.value = false
+            connectProvider(Provider.ANILIST)
+        }
+    }
+
+    fun clearAniListConfig() {
+        viewModelScope.launch {
+            aniListConfigStore.clearLocal()
+            aniListLocalConfigFlow.value = null
+            anilistConfigDialogFlow.value = false
+            messageFlow.value = "Removed the AniList client ID saved on this device"
+        }
+    }
+
     fun completeAniListRedirect(input: String) {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return
         anilistDialogFlow.value = false
         anilistAuthUrlFlow.value = null
-        val uriString = if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("anibasic://")) {
-            trimmed
-        } else {
-            val base = ApiConfig.anilistRedirectUri.ifBlank { "anibasic://anilist-callback" }
-            if (ApiConfig.anilistClientSecret.isNotEmpty()) {
+        viewModelScope.launch {
+            val config = aniListConfigStore.effective()
+            val base = config?.redirectUri ?: AniListOAuthConfigStore.DEFAULT_REDIRECT_URI
+            val uriString = if (trimmed.contains("://")) {
+                trimmed
+            } else if (!config?.clientSecret.isNullOrEmpty()) {
                 "$base?code=${Uri.encode(trimmed)}"
             } else {
                 "$base#access_token=${Uri.encode(trimmed)}"
             }
-        }
-        viewModelScope.launch {
             when (val res = authRepository.handleRedirect(uriString)) {
                 is AppResult.Success -> {
                     messageFlow.value = "Connected AniList as ${res.data.username}"
