@@ -1278,9 +1278,13 @@ private fun DetailsHero(anime: Anime) {
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val altTitle = anime.englishTitle?.takeIf { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
-                    ?: anime.japaneseTitle?.takeIf { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
-                    ?: anime.alternativeTitles.firstOrNull { it.isNotBlank() && !it.equals(anime.title, ignoreCase = true) }
+                // Prefer English / romaji alternatives and never show the native Japanese title.
+                val altTitle = (listOfNotNull(anime.englishTitle) + anime.alternativeTitles)
+                    .firstOrNull { candidate ->
+                        candidate.isNotBlank() &&
+                            !candidate.equals(anime.title, ignoreCase = true) &&
+                            !candidate.containsJapaneseScript()
+                    }
                 if (altTitle != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -2350,3 +2354,8 @@ private fun EpisodeNumberField(
         }
     }
 }
+
+// Kana, kanji and related CJK blocks used by native Japanese titles.
+private val JapaneseScript = Regex("[\\u3040-\\u30FF\\u31F0-\\u31FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]")
+
+private fun String.containsJapaneseScript(): Boolean = JapaneseScript.containsMatchIn(this)
