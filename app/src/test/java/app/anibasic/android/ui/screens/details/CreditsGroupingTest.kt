@@ -82,11 +82,11 @@ class CreditsGroupingTest {
     fun `initials use two letters for single words and first plus last for full names`() {
         assertEquals("KY", creditsInitials("Kanehito Yamada"))
         assertEquals("KY", creditsInitials("  kanehito   yamada  "))
-        assertEquals("MC", creditsInitials("MADHOUSE"))
-        assertEquals("MC", creditsInitials("Madhouse"))
+        assertEquals("MA", creditsInitials("MADHOUSE"))
+        assertEquals("MA", creditsInitials("Madhouse"))
         assertEquals("?", creditsInitials(""))
         assertEquals("?", creditsInitials("   "))
-        assertEquals("AB", creditsInitials("A B C"))
+        assertEquals("AC", creditsInitials("A B C"))
     }
 
     @Test
