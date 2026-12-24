@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; now `2.3.1` (versionCode 13) after adding in-app AniList client ID setup
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; now `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -125,6 +125,14 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-24 - Release 2.3.2: bundled AniList client ID for one-tap AniList sign-in
+
+- Task: make AniList login as simple as AniHyou - tap Connect, type AniList username/password on AniList's page inside the app, redirect back automatically, with no client ID setup.
+- Changes: embedded AniBasic's registered AniList API client ID (`61341`, implicit grant, redirect `anibasic://anilist-callback`) as `ApiConfig.BUNDLED_ANILIST_CLIENT_ID`, used when no build-time `ANIBASIC_ANILIST_CLIENT_ID` is present; an injected client secret only applies alongside a build-provided client ID; removed the 2.3.1 in-app AniList API client setup dialog/row and `AniListOAuthConfigStore`, restoring the one-tap Accounts flow; version bumped to `2.3.2` / versionCode `14` because `releases/v2.3.1` exists.
+- Verification: static balance scan flagged=0, `git diff --check` clean; GitHub Actions run `51487005113` on `60f106e` - success, `:app:testDebugUnitTest` 210 tests / 0 failures, `:app:assembleDebug` succeeded.
+- Artifact: `releases/v2.3.2/AniBasic-2.3.2-debug.apk` (23,269,316 bytes, SHA-256 `78368daa962bbde219959c789a7768d50ab5a0cabb8dd0a61b472a0ce9811601`) plus `SHA256SUMS.txt`; earlier APKs untouched.
+- Not verified: no device/emulator available, so the live AniList login redirect and poster rendering still need a device pass. The bundled client ID assumes the AniList API client's redirect URL is `anibasic://anilist-callback`.
 
 ### 2026-12-24 - Release 2.3.1: on-device AniList client ID setup for sign-in
 
