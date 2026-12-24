@@ -6,6 +6,7 @@ import app.anibasic.android.data.remote.EmptyJsonObject
 import app.anibasic.android.data.remote.arr
 import app.anibasic.android.data.remote.bool
 import app.anibasic.android.data.remote.int
+import app.anibasic.android.data.remote.long
 import app.anibasic.android.data.remote.obj
 import app.anibasic.android.data.remote.objOrNull
 import app.anibasic.android.data.remote.str
@@ -118,8 +119,8 @@ class AniListRemoteDataSource @Inject constructor(
         return nodes.mapNotNull { node ->
             val obj = node.objOrNull() ?: return@mapNotNull null
             val episode = obj.int("episode") ?: return@mapNotNull null
-            val airingAt = obj.int("airingAt") ?: return@mapNotNull null
-            if (episode > 0 && airingAt > 0) AiringEpisode(episode = episode, airingAtEpochSeconds = airingAt.toLong()) else null
+            val airingAt = obj.long("airingAt") ?: return@mapNotNull null
+            if (episode > 0 && airingAt > 0L) AiringEpisode(episode = episode, airingAtEpochSeconds = airingAt) else null
         }.distinctBy { it.episode }.sortedBy { it.episode }
     }
 

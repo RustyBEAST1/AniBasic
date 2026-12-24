@@ -10,6 +10,8 @@ import app.anibasic.android.core.getOrThrow
 import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.entity.AnimeEntity
 import app.anibasic.android.data.local.entity.ConnectedAccountEntity
+import app.anibasic.android.data.local.entity.EpisodeProgressEntity
+import app.anibasic.android.data.local.entity.FavouriteEntity
 import app.anibasic.android.data.local.entity.LibraryEntryEntity
 import app.anibasic.android.data.local.entity.LibraryTombstoneEntity
 import app.anibasic.android.data.local.entity.SyncBaselineEntity
@@ -90,6 +92,7 @@ class SyncRepositoryConcurrencyTest {
             animeDao = database.animeDao(),
             libraryDao = database.libraryDao(),
             favouriteDao = database.favouriteDao(),
+            episodeProgressDao = database.episodeProgressDao(),
             syncStateDao = database.syncStateDao(),
             syncConflictDao = database.syncConflictDao(),
             syncHistoryDao = database.syncHistoryDao(),
@@ -340,6 +343,49 @@ class SyncRepositoryConcurrencyTest {
         val entry = database.libraryDao().getByAnimeId(animeId)!!
         assertEquals(9, entry.currentEpisode)
         assertNull(database.syncConflictDao().getById(conflict.id)!!.resolvedAt)
+    }
+
+    @Test
+    fun `delete local also removes favourites and episode progress`() = runBlocking {
+        preferences.update { it.copy(conflictPolicy = ConflictPolicy.PREFER_REMOTE) }
+        val animeId = seedAnime(anilistId = 501, title = "Delete Local")
+        val baselineState = state(progress = 5)
+        seedEntry(animeId, state = baselineState, dirty = emptySet())
+        seedBaseline(animeId, baselineState)
+        database.favouriteDao().upsert(FavouriteEntity(animeId = animeId, createdAt = 1L))
+        database.episodeProgressDao().insertAll(
+            (1..5).map { EpisodeProgressEntity(animeId = animeId, episodeNumber = it, watchedAt = 10L) },
+        )
+        source.library = emptyList()
+
+        val outcome = syncRepository.sync(Provider.ANILIST, SyncTrigger.MANUAL).getOrThrow()
+
+        assertEquals(1, outcome.results.single().record.deletedCount)
+        assertNull(database.libraryDao().getByAnimeId(animeId))
+        assertTrue(database.episodeProgressDao().observeForAnime(animeId).first().isEmpty())
+        assertTrue(database.favouriteDao().observeIds().first().isEmpty())
+    }
+
+    @Test
+    fun `conflict use remote on deleted remote also removes favourites and episode progress`() = runBlocking {
+        val animeId = seedAnime(anilistId = 502, title = "Conflict Remote Delete")
+        val baselineState = state(progress = 5)
+        seedEntry(animeId, state = baselineState, dirty = emptySet())
+        seedBaseline(animeId, baselineState)
+        source.library = emptyList()
+
+        syncRepository.sync(Provider.ANILIST, SyncTrigger.MANUAL).getOrThrow()
+        val conflict = database.syncConflictDao().observeUnresolved().first().single()
+        database.favouriteDao().upsert(FavouriteEntity(animeId = animeId, createdAt = 1L))
+        database.episodeProgressDao().insertAll(
+            (1..5).map { EpisodeProgressEntity(animeId = animeId, episodeNumber = it, watchedAt = 10L) },
+        )
+
+        syncRepository.resolveConflict(conflict.id, ConflictResolution.USE_REMOTE).getOrThrow()
+
+        assertNull(database.libraryDao().getByAnimeId(animeId))
+        assertTrue(database.episodeProgressDao().observeForAnime(animeId).first().isEmpty())
+        assertTrue(database.favouriteDao().observeIds().first().isEmpty())
     }
 }
 

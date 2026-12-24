@@ -212,7 +212,7 @@ class NotificationEngine @Inject constructor(
         val intent = Intent(context, MainActivity::class.java).apply {
             this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pendingIntent = PendingIntent.getActivity(context, alert.animeId.toInt(), intent, flags)
+        val pendingIntent = PendingIntent.getActivity(context, alert.dedupeKey.hashCode(), intent, flags)
         val notification = NotificationCompat.Builder(context, alert.type.channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(NOTIFICATION_ACCENT)

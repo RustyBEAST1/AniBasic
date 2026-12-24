@@ -10,6 +10,7 @@ import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.core.userMessage
 import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
+import app.anibasic.android.data.local.dao.EpisodeProgressDao
 import app.anibasic.android.data.local.dao.FavouriteDao
 import app.anibasic.android.data.local.dao.LibraryDao
 import app.anibasic.android.data.local.dao.SyncConflictDao
@@ -59,6 +60,7 @@ class SyncRepositoryImpl @Inject constructor(
     private val animeDao: AnimeDao,
     private val libraryDao: LibraryDao,
     private val favouriteDao: FavouriteDao,
+    private val episodeProgressDao: EpisodeProgressDao,
     private val syncStateDao: SyncStateDao,
     private val syncConflictDao: SyncConflictDao,
     private val syncHistoryDao: SyncHistoryDao,
@@ -256,6 +258,7 @@ class SyncRepositoryImpl @Inject constructor(
                 } else {
                     libraryDao.deleteByAnimeId(conflict.animeId)
                     favouriteDao.delete(conflict.animeId)
+                    episodeProgressDao.deleteForAnime(conflict.animeId)
                     syncStateDao.deleteTombstone(conflict.animeId)
                     syncStateDao.deleteBaseline(provider, conflict.animeId)
                 }
@@ -503,6 +506,8 @@ class SyncRepositoryImpl @Inject constructor(
                                         existing.matchesSnapshot(action.expectedState, action.expectedUpdatedAt)
                                     ) {
                                         libraryDao.deleteByAnimeId(action.animeId)
+                                        favouriteDao.delete(action.animeId)
+                                        episodeProgressDao.deleteForAnime(action.animeId)
                                         syncStateDao.deleteBaseline(provider, action.animeId)
                                         removed = true
                                     }
@@ -539,7 +544,13 @@ class SyncRepositoryImpl @Inject constructor(
                         }
 
                         is SyncAction.NoOp -> {
-                            action.baseline?.let { syncStateDao.upsertBaseline(it.toEntity()) }
+                            action.baseline?.let { baseline ->
+                                coordinator.withLock {
+                                    database.withTransaction {
+                                        syncStateDao.upsertBaseline(baseline.toEntity())
+                                    }
+                                }
+                            }
                             skipped++
                         }
 
@@ -596,7 +607,7 @@ class SyncRepositoryImpl @Inject constructor(
                 conflictCount = conflicts,
                 skippedCount = skipped,
                 failedCount = failed,
-                message = "Imported $imported • Pulled $pulled • Pushed $pushed • Conflicts $conflicts",
+                message = "Imported $imported • Pulled $pulled • Pushed $pushed • Deleted $deleted • Conflicts $conflicts",
             )
             val id = syncHistoryDao.insert(record.toEntity())
             SyncSummary(provider = provider, record = record.copy(id = id), conflicts = createdConflicts)

@@ -184,7 +184,9 @@ class LibraryRepositoryImpl @Inject constructor(
             val start = entry.startDate ?: if (status == TrackingStatus.WATCHING) LocalDate.now() else null
             val finish = when (status) {
                 TrackingStatus.COMPLETED -> entry.finishDate ?: LocalDate.now()
-                else -> entry.finishDate
+                // Moving away from Completed clears the completion date so the entry is not left
+                // looking finished while it is being watched again.
+                else -> if (entry.status == TrackingStatus.COMPLETED) null else entry.finishDate
             }
             entry.copy(
                 status = status,
@@ -241,8 +243,11 @@ class LibraryRepositoryImpl @Inject constructor(
             }
 
             val autoCompleted = autoComplete && entry.totalEpisodes != null && clamped >= entry.totalEpisodes
+            val wasCompleted = entry.status == TrackingStatus.COMPLETED
+            val reopened = wasCompleted && entry.totalEpisodes != null && clamped < entry.totalEpisodes
             val nextStatus = when {
                 autoCompleted -> TrackingStatus.COMPLETED
+                reopened -> TrackingStatus.WATCHING
                 clamped > 0 && entry.status == TrackingStatus.PLANNING -> TrackingStatus.WATCHING
                 else -> entry.status
             }
@@ -250,7 +255,11 @@ class LibraryRepositoryImpl @Inject constructor(
                 currentEpisode = clamped,
                 status = nextStatus,
                 startDate = entry.startDate ?: if (clamped > 0) LocalDate.now() else null,
-                finishDate = if (autoCompleted) (entry.finishDate ?: LocalDate.now()) else entry.finishDate,
+                finishDate = when {
+                    autoCompleted -> entry.finishDate ?: LocalDate.now()
+                    wasCompleted && nextStatus != TrackingStatus.COMPLETED -> null
+                    else -> entry.finishDate
+                },
             )
         }
 

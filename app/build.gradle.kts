@@ -44,8 +44,8 @@ android {
         applicationId = "app.anibasic.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "2.7.2"
+        versionCode = 22
+        versionName = "2.7.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "ANILIST_CLIENT_ID", quoted("ANILIST_CLIENT_ID", "ANIBASIC_ANILIST_CLIENT_ID"))

@@ -257,16 +257,17 @@ class RecommendationsViewModel @Inject constructor(
     fun addToCollection(collectionId: Long) {
         val anime = pendingCollectionAnime ?: return
         viewModelScope.launch {
-            val added = runSuspendCatching {
+            val result = runSuspendCatching {
                 phase3Repository.addAnimeToCollection(collectionId, CollectionAnime.from(anime))
-            }.getOrDefault(false)
-            val name = collections.firstOrNull { it.id == collectionId }?.name ?: "that collection"
-            message = if (added) {
-                "Added ${anime.preferredTitle} to $name."
-            } else {
-                "${anime.preferredTitle} is already in $name."
             }
-            pendingCollectionAnime = null
+            val added = result.getOrNull()
+            val name = collections.firstOrNull { it.id == collectionId }?.name ?: "that collection"
+            message = when {
+                result.isFailure -> "Couldn't add ${anime.preferredTitle} to $name. Try again."
+                added == true -> "Added ${anime.preferredTitle} to $name."
+                else -> "${anime.preferredTitle} is already in $name."
+            }
+            if (result.isSuccess) pendingCollectionAnime = null
             recompute()
         }
     }

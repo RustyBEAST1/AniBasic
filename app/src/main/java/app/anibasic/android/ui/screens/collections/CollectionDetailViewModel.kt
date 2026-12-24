@@ -87,23 +87,29 @@ class CollectionDetailViewModel @Inject constructor(
 
     fun addAnime(anime: Anime) {
         viewModelScope.launch {
-            val added = runSuspendCatching {
+            val result = runSuspendCatching {
                 phase3Repository.addAnimeToCollection(collectionId, CollectionAnime.from(anime))
-            }.getOrDefault(false)
+            }
+            val added = result.getOrNull()
+            val message = when {
+                result.isFailure -> "Couldn't add ${anime.preferredTitle}. Try again."
+                added == true -> "Added ${anime.preferredTitle}."
+                else -> "${anime.preferredTitle} is already in this collection."
+            }
             _uiState.value = _uiState.value.copy(
-                pickerOpen = false,
-                message = if (added) {
-                    "Added ${anime.preferredTitle}."
-                } else {
-                    "${anime.preferredTitle} is already in this collection."
-                },
+                pickerOpen = result.isFailure,
+                message = message,
             )
         }
     }
 
     fun removeAnime(animeId: Long) {
         viewModelScope.launch {
-            phase3Repository.removeAnimeFromCollection(collectionId, animeId)
+            runSuspendCatching {
+                phase3Repository.removeAnimeFromCollection(collectionId, animeId)
+            }.onFailure {
+                _uiState.value = _uiState.value.copy(message = "Couldn't remove that title. Try again.")
+            }
         }
     }
 
@@ -113,7 +119,11 @@ class CollectionDetailViewModel @Inject constructor(
 
     private fun move(animeId: Long, direction: Int) {
         viewModelScope.launch {
-            phase3Repository.moveCollectionItem(collectionId, animeId, direction)
+            runSuspendCatching {
+                phase3Repository.moveCollectionItem(collectionId, animeId, direction)
+            }.onFailure {
+                _uiState.value = _uiState.value.copy(message = "Couldn't reorder that title. Try again.")
+            }
         }
     }
 
@@ -143,8 +153,14 @@ class CollectionDetailViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(message = "Cover image URL must start with https://.")
                 return@launch
             }
-            phase3Repository.updateCollection(collectionId, cleanName, description, trimmedCover, accentColor, isPublic)
-            _uiState.value = _uiState.value.copy(editorOpen = false, message = "Saved \"$cleanName\".")
+            val saved = runSuspendCatching {
+                phase3Repository.updateCollection(collectionId, cleanName, description, trimmedCover, accentColor, isPublic)
+            }
+            _uiState.value = if (saved.isSuccess) {
+                _uiState.value.copy(editorOpen = false, message = "Saved \"$cleanName\".")
+            } else {
+                _uiState.value.copy(message = "Couldn't save the collection. Try again.")
+            }
         }
     }
 
@@ -158,8 +174,12 @@ class CollectionDetailViewModel @Inject constructor(
 
     fun confirmDelete() {
         viewModelScope.launch {
-            phase3Repository.deleteCollection(collectionId)
-            _uiState.value = _uiState.value.copy(confirmDelete = false, deleted = true)
+            val deleted = runSuspendCatching { phase3Repository.deleteCollection(collectionId) }
+            _uiState.value = if (deleted.isSuccess) {
+                _uiState.value.copy(confirmDelete = false, deleted = true)
+            } else {
+                _uiState.value.copy(confirmDelete = false, message = "Couldn't delete the collection. Try again.")
+            }
         }
     }
 }
