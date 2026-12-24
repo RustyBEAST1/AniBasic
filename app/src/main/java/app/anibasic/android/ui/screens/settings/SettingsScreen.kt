@@ -50,10 +50,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,10 +118,9 @@ fun SettingsScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = "NOTICE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.5.sp,
+                            text = "Notice",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
@@ -531,24 +532,14 @@ private fun settingsFieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Row(
-        modifier = Modifier.padding(start = 6.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 16.dp, height = 2.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.8.sp,
-        )
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp)
+            .semantics { heading() },
+    )
 }
 
 @Composable

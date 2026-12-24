@@ -37,8 +37,8 @@ import javax.inject.Inject
 data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val extendedThemeMode: ExtendedThemeMode = ExtendedThemeMode.SYSTEM,
-    val accentPalette: AccentPalette = AccentPalette.CRIMSON,
-    val accentPreset: AccentPreset = AccentPreset.VIOLET,
+    val accentPalette: AccentPalette = AccentPalette.SILVER,
+    val accentPreset: AccentPreset = AccentPreset.SILVER,
     val accounts: Map<Provider, ConnectedAccount> = emptyMap(),
     val showKitsuLoginDialog: Boolean = false,
     val showAniListCallbackDialog: Boolean = false,
@@ -75,12 +75,13 @@ class SettingsViewModel @Inject constructor(
         messageFlow,
     ) { prefs, app, accounts, (showKitsu, showAnilist), msg ->
         val preset = when (app.accentPalette) {
+            AccentPalette.SILVER -> AccentPreset.SILVER
             AccentPalette.CRIMSON -> AccentPreset.CRIMSON
             AccentPalette.AZURE -> AccentPreset.AZURE
             AccentPalette.EMERALD -> AccentPreset.VERDANT
             AccentPalette.AMBER -> AccentPreset.AMBER
             AccentPalette.VIOLET -> AccentPreset.VIOLET
-            else -> AccentPreset.VIOLET
+            else -> AccentPreset.SILVER
         }
         SettingsUiState(
             preferences = prefs,
@@ -124,6 +125,7 @@ class SettingsViewModel @Inject constructor(
     fun setAccentPreset(preset: AccentPreset) {
         viewModelScope.launch {
             val palette = when (preset) {
+                AccentPreset.SILVER -> AccentPalette.SILVER
                 AccentPreset.CRIMSON -> AccentPalette.CRIMSON
                 AccentPreset.AZURE -> AccentPalette.AZURE
                 AccentPreset.VERDANT -> AccentPalette.EMERALD

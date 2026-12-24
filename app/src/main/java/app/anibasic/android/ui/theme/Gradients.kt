@@ -6,8 +6,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
 /**
- * One gradient family for the whole app, derived from the single accent colour ("Ink & Ember"):
- * charcoal and near-black ink, warm porcelain highlights and a restrained ember accent.
+ * One gradient family for the whole app, derived from the single accent colour ("Silver Chrome"):
+ * graphite-blue ink, silver porcelain highlights, ice-blue refraction and a restrained platinum
+ * accent.
  *
  * Nothing else should introduce unrelated gradient hues; every gradient in the UI is picked from
  * this token set so buttons, selected navigation, focus rings, artwork scrims and featured blocks
@@ -40,7 +41,24 @@ data class AniGradients(
      * accent catch-light at the bottom-right. Drawn as a hairline border on glass surfaces.
      */
     val glassRim: List<Color> = emptyList(),
-)
+    /**
+     * Liquid Glass call-to-action: the signature silver-chrome gradient used by primary
+     * buttons, selected destinations and progress fills while the glass style is active.
+     */
+    val glassCta: List<Color> = emptyList(),
+    /**
+     * Liquid Glass dock body: a slightly brighter translucent wash reserved for the floating
+     * bottom navigation and other chrome that sits above the content.
+     */
+    val glassDockFill: List<Color> = emptyList(),
+) {
+    /**
+     * Ink colour paired with [glassCta]. Dark glass uses deep slate ink on the bright silver
+     * pill; light glass keeps white text on the deeper steel gradient.
+     */
+    val glassCtaContent: Color
+        get() = if (isDark) Color(0xFF0D1320) else Color.White
+}
 
 object AniGradientTokens {
     private const val MIN_READABLE_SCRIM = 0.55f
@@ -108,34 +126,73 @@ object AniGradientTokens {
                 primary.copy(alpha = 0.06f + tint * 0.06f),
                 Color.Transparent,
             ),
+            // Silver Chrome glass: a graphite-blue body for the dark field and a bright porcelain
+            // body for daylight, with the cool steel tint following the user's tint strength.
             glassFill = if (isDark) {
                 listOf(
-                    Color.White.copy(alpha = 0.14f),
-                    primary.copy(alpha = 0.10f + tint * 0.12f),
-                    Color.Transparent,
-                    Color.Black.copy(alpha = 0.18f),
+                    Color.White.copy(alpha = 0.125f),
+                    Color.White.copy(alpha = 0.052f),
+                    Color.White.copy(alpha = 0.072f),
+                    lerp(Color(0xFF222C40), primary, tint * 0.4f).copy(alpha = 0.34f),
+                    Color(0xFF0C1018).copy(alpha = 0.22f),
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.78f),
-                    primary.copy(alpha = 0.05f + tint * 0.06f),
-                    Color.Transparent,
-                    primary.copy(alpha = 0.05f),
+                    Color.White.copy(alpha = 0.66f),
+                    Color.White.copy(alpha = 0.44f),
+                    Color.White.copy(alpha = 0.56f),
+                    lerp(Color(0xFFC8D6F0), SakuraPink, 0.4f).copy(alpha = 0.12f + tint * 0.06f),
                 )
             },
+            // Silver refraction rim: chrome-white catch-light top-left, a steel-blue mid-edge and
+            // an ice-blue catch-light bottom-right. Light mode brightens the same path.
             glassRim = if (isDark) {
                 listOf(
-                    Color.White.copy(alpha = 0.56f * sheenBoost),
-                    primary.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.14f),
-                    primary.copy(alpha = (0.34f + tint * 0.26f) * sheenBoost),
+                    Color(0xFFFAFCFF).copy(alpha = sheenBoost.coerceAtMost(1f)),
+                    Color.White.copy(alpha = (0.82f * sheenBoost).coerceAtMost(1f)),
+                    Color(0xFFC4D6F2).copy(alpha = 0.18f * sheenBoost),
+                    Color.White.copy(alpha = 0.035f),
+                    Color(0xFFB4CCF0).copy(alpha = 0.26f * sheenBoost),
+                    Color(0xFFF0F6FF).copy(alpha = (0.96f * sheenBoost).coerceAtMost(1f)),
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.95f * sheenBoost),
-                    primary.copy(alpha = 0.15f),
-                    Color.Black.copy(alpha = 0.06f),
-                    primary.copy(alpha = 0.24f + tint * 0.18f),
+                    Color.White.copy(alpha = 1f),
+                    Color.White.copy(alpha = (0.88f * sheenBoost).coerceAtMost(1f)),
+                    Color(0xFFC6D6F0).copy(alpha = 0.26f * sheenBoost),
+                    Color.White.copy(alpha = 0.18f),
+                    Color(0xFFACC4E8).copy(alpha = 0.28f * sheenBoost),
+                    Color.White.copy(alpha = sheenBoost.coerceAtMost(1f)),
+                )
+            },
+            // Brushed-silver CTA in dark mode, deeper steel gradient in light mode.
+            glassCta = if (isDark) {
+                listOf(
+                    Color(0xFFF7FAFF),
+                    Color(0xFFCBD8EC),
+                    Color(0xFFA3B4D0),
+                )
+            } else {
+                listOf(
+                    Color(0xFF66758E),
+                    Color(0xFF414E66),
+                    Color(0xFF8A9AB4),
+                )
+            },
+            glassDockFill = if (isDark) {
+                listOf(
+                    Color.White.copy(alpha = 0.115f),
+                    Color.White.copy(alpha = 0.042f),
+                    Color.White.copy(alpha = 0.088f),
+                    lerp(Color(0xFF263048), primary, tint * 0.35f).copy(alpha = 0.40f),
+                    Color(0xFF0C101A).copy(alpha = 0.28f),
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.84f),
+                    Color.White.copy(alpha = 0.52f),
+                    Color.White.copy(alpha = 0.70f),
+                    lerp(Color(0xFFCCDAF2), SakuraPink, 0.4f).copy(alpha = 0.14f),
                 )
             },
         )

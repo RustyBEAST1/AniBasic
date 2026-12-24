@@ -58,6 +58,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -393,27 +395,20 @@ private fun SearchSectionLabel(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val gradients = LocalAniGradients.current
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .width(18.dp)
-                .height(2.dp)
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
-        )
-        Spacer(Modifier.width(7.dp))
         Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.6.sp,
+            text = text,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         trailing?.invoke()
     }
@@ -826,14 +821,14 @@ private fun FilterSheet(
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 18.dp),
         ) {
-            SearchSectionLabel(text = "Filters")
-            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Refine your search",
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                 )
                 if (draft.activeCount > 0) {
                     AniMetaChip(label = "${draft.activeCount} active")
@@ -849,7 +844,7 @@ private fun FilterSheet(
             }
 
             // ---- Sort ---------------------------------------------------------------
-            FilterSectionLabel("SORT BY")
+            FilterSectionLabel("Sort by")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -865,7 +860,7 @@ private fun FilterSheet(
 
             // ---- Genres (multi-select) ----------------------------------------------
             if (genres.isNotEmpty()) {
-                FilterSectionLabel("GENRES  \u00B7  MULTI-SELECT")
+                FilterSectionLabel("Genres \u00B7 Multi-select")
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -882,7 +877,7 @@ private fun FilterSheet(
             }
 
             // ---- Year ---------------------------------------------------------------
-            FilterSectionLabel("YEAR")
+            FilterSectionLabel("Year")
             val years = remember { listOf(null) + SearchFilters.selectableYears.take(40) }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -898,7 +893,7 @@ private fun FilterSheet(
             }
 
             // ---- Season -------------------------------------------------------------
-            FilterSectionLabel("SEASON")
+            FilterSectionLabel("Season")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -914,7 +909,7 @@ private fun FilterSheet(
             }
 
             // ---- Format -------------------------------------------------------------
-            FilterSectionLabel("FORMAT")
+            FilterSectionLabel("Format")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -930,7 +925,7 @@ private fun FilterSheet(
             }
 
             // ---- Airing status ------------------------------------------------------
-            FilterSectionLabel("AIRING STATUS")
+            FilterSectionLabel("Airing status")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -946,7 +941,7 @@ private fun FilterSheet(
             }
 
             // ---- Minimum rating -----------------------------------------------------
-            FilterSectionLabel("MINIMUM RATING")
+            FilterSectionLabel("Minimum rating")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -987,9 +982,10 @@ private fun FilterSheet(
 private fun FilterSectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        letterSpacing = 1.4.sp,
-        modifier = Modifier.padding(top = 20.dp, bottom = 9.dp),
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .padding(top = 20.dp, bottom = 9.dp)
+            .semantics { heading() },
     )
 }

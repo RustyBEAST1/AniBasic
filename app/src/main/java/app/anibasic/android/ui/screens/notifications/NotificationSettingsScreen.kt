@@ -134,10 +134,10 @@ fun NotificationSettingsScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "SYSTEM ACCESS",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "System access",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            letterSpacing = 1.5.sp,
                             modifier = Modifier.weight(1f),
                         )
                         Text(

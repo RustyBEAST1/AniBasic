@@ -104,7 +104,7 @@ fun CollectionDetailScreen(
             state.message?.let { message ->
                 item(key = "cd_message") {
                     Phase3NoticeCard(
-                        label = "COLLECTION",
+                        label = "Collection",
                         text = message,
                         onDismiss = { viewModel.dismissMessage() },
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),

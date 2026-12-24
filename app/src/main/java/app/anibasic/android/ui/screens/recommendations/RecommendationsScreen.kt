@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -108,10 +110,10 @@ fun RecommendationsScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = if (state.fromCache) "CACHED PICKS" else "RECOMMENDATION NOTES",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.5.sp,
+                            text = if (state.fromCache) "Cached picks" else "Recommendation notes",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
@@ -134,10 +136,10 @@ fun RecommendationsScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = "YOUR LIBRARY IS EMPTY",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.5.sp,
+                            text = "Your library is empty",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(

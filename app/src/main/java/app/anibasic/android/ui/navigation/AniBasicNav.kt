@@ -341,6 +341,7 @@ private fun AniBottomBar(
     val compact = navBarStyle == NavBarStyle.COMPACT_ICONS
     val labelsVisible = showLabels && !compact
     val motionMillis = AppMotion.duration(220, appearance)
+    val usesCta = surfaces.useGlass && gradients.glassCta.isNotEmpty()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -350,7 +351,7 @@ private fun AniBottomBar(
                 drawRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            primary.copy(alpha = 0.16f),
+                            Color.White.copy(alpha = if (surfaces.isDark) 0.22f else 0.55f),
                             Color.Transparent,
                         ),
                         startY = 0f,
@@ -366,7 +367,7 @@ private fun AniBottomBar(
             val selected = currentRoute == dest.route
             val contentColor by animateColorAsState(
                 targetValue = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
+                    if (usesCta) gradients.glassCtaContent else MaterialTheme.colorScheme.onPrimary
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -387,7 +388,7 @@ private fun AniBottomBar(
                     .clip(AniShapes.pill)
                     .drawBehind {
                         if (pillAlpha > 0.001f) {
-                            // Sakura halo blooming around the active destination.
+                            // Silver halo blooming around the active destination.
                             drawRoundRect(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
@@ -401,7 +402,7 @@ private fun AniBottomBar(
                             )
                             drawRoundRect(
                                 brush = Brush.linearGradient(
-                                    colors = gradients.selectedNav,
+                                    colors = if (usesCta) gradients.glassCta else gradients.selectedNav,
                                     start = Offset(0f, 0f),
                                     end = Offset(size.width, size.height),
                                 ),

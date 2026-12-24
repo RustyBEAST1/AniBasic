@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,9 +36,10 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -159,7 +161,7 @@ fun LibraryScreen(
                         AniStatTile(
                             value = counts.watching.toString(),
                             label = "Watching",
-                            icon = Icons.Rounded.PlayArrow,
+                            icon = Icons.Rounded.Timelapse,
                             accent = adaptiveStatusColor(TrackingStatus.WATCHING),
                             modifier = Modifier.weight(1f),
                         )
@@ -227,9 +229,10 @@ fun LibraryScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AniPill(
-                        label = "♥ Favourites${counts?.let { " ${it.favourites}" }.orEmpty()}",
+                        label = "Favourites${counts?.let { " ${it.favourites}" }.orEmpty()}",
                         selected = query.favouritesOnly,
                         onClick = { viewModel.toggleFavouritesOnly() },
+                        leadingIcon = Icons.Rounded.Favorite,
                     )
                     Spacer(Modifier.weight(1f))
                     LibrarySortMenu(
@@ -368,7 +371,7 @@ private fun LibrarySearchField(
         if (value.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(AniShapes.pill)
                     .clickable(
                         role = Role.Button,
@@ -398,27 +401,34 @@ private fun LibrarySortMenu(
     var expanded by remember { mutableStateOf(false) }
     val surfaces = LocalAniSurfaces.current
     Box {
-        Row(
+        Box(
             modifier = Modifier
+                .heightIn(min = 48.dp)
                 .clip(AniShapes.pill)
-                .background(surfaces.card)
-                .border(1.dp, surfaces.cardBorder, AniShapes.pill)
-                .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true }
-                .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = current.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            Icon(
-                imageVector = Icons.Rounded.ArrowDropDown,
-                contentDescription = "Change library sort",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .clip(AniShapes.pill)
+                    .background(surfaces.card)
+                    .border(1.dp, surfaces.cardBorder, AniShapes.pill)
+                    .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = current.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         DropdownMenu(
             expanded = expanded,
@@ -582,11 +592,20 @@ private fun LibraryListRow(
                 )
                 entry.personalRating?.let { rating ->
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "★ ${formatRating(rating)}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = "Your rating",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = formatRating(rating),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))

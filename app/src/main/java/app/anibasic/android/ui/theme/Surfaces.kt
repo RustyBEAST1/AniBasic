@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -52,11 +53,11 @@ data class AniSurfaces(
 val LocalAniSurfaces = staticCompositionLocalOf {
     AniSurfaces(
         isDark = true,
-        card = Color(0xCC150E2D),
-        cardElevated = Color(0xD920163F),
-        cardBorder = Color(0x30E4D8FF),
-        floatingBar = Color(0xDB0E0922),
-        floatingBorder = Color(0x3DE4D8FF),
+        card = Color(0xCC191F2C),
+        cardElevated = Color(0xD9262F41),
+        cardBorder = Color(0x33E6EDFA),
+        floatingBar = Color(0xDB121723),
+        floatingBorder = Color(0x4DE6EDFA),
         useGlass = false,
         showBorder = true,
         depthShadow = true,
@@ -115,16 +116,16 @@ fun rememberAniSurfaces(
     val depth = !minimal && appearance.glassDepthShadow
     val rim = appearance.glassBorderHighlight
     return if (isDark) {
-        val cardBase = if (isAmoled) Color(0xFF0C081A) else Color(0xFF150E2D)
-        val elevatedBase = if (isAmoled) Color(0xFF15102A) else Color(0xFF20163F)
-        val barBase = if (isAmoled) Color(0xFF090614) else Color(0xFF0E0922)
+        val cardBase = if (isAmoled) Color(0xFF0C1016) else Color(0xFF191F2C)
+        val elevatedBase = if (isAmoled) Color(0xFF141A24) else Color(0xFF262F41)
+        val barBase = if (isAmoled) Color(0xFF080B11) else Color(0xFF121723)
         AniSurfaces(
             isDark = true,
             card = cardBase.copy(alpha = cardAlpha),
             cardElevated = elevatedBase.copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
-            cardBorder = Color(0x30E4D8FF),
+            cardBorder = Color(0x33E6EDFA),
             floatingBar = barBase.copy(alpha = floatingAlpha),
-            floatingBorder = Color(0x3DE4D8FF),
+            floatingBorder = Color(0x4DE6EDFA),
             useGlass = glass,
             showBorder = true,
             depthShadow = depth,
@@ -137,10 +138,10 @@ fun rememberAniSurfaces(
         AniSurfaces(
             isDark = false,
             card = Color(0xFFFFFFFF).copy(alpha = cardAlpha),
-            cardElevated = Color(0xFFFDFBFF).copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
-            cardBorder = Color(0x222D1E56),
-            floatingBar = Color(0xFFFBF8FF).copy(alpha = floatingAlpha),
-            floatingBorder = Color(0x332D1E56),
+            cardElevated = Color(0xFFF7FAFD).copy(alpha = (cardAlpha + 0.05f).coerceAtMost(0.97f)),
+            cardBorder = Color(0x3344536C),
+            floatingBar = Color(0xFFF7FAFE).copy(alpha = floatingAlpha),
+            floatingBorder = Color(0x4044536C),
             useGlass = glass,
             showBorder = true,
             depthShadow = depth,
@@ -169,8 +170,10 @@ fun Modifier.aniSurface(
     val gradients = LocalAniGradients.current
     val shadowElevation: Dp = when {
         !shadow -> 0.dp
-        floating -> 18.dp
+        floating -> 22.dp
         !tokens.depthShadow -> 0.dp
+        tokens.useGlass && elevated -> 12.dp
+        tokens.useGlass -> 8.dp
         elevated -> 8.dp
         else -> 4.dp
     }
@@ -180,8 +183,16 @@ fun Modifier.aniSurface(
             elevation = shadowElevation,
             shape = shape,
             clip = false,
-            ambientColor = Color.Black.copy(alpha = if (tokens.isDark) 0.50f else 0.14f),
-            spotColor = Color.Black.copy(alpha = if (tokens.isDark) 0.62f else 0.18f),
+            ambientColor = if (tokens.isDark) {
+                Color.Black.copy(alpha = 0.46f)
+            } else {
+                Color(0xFF2C3A54).copy(alpha = 0.12f)
+            },
+            spotColor = if (tokens.isDark) {
+                Color(0xFF03050A).copy(alpha = 0.52f)
+            } else {
+                Color(0xFF2C3A54).copy(alpha = 0.18f)
+            },
         )
     }
     modifier = modifier.clip(shape)
@@ -192,8 +203,16 @@ fun Modifier.aniSurface(
     }
     // Liquid Glass body: a diagonal light wash over the translucent fill, so the pane catches
     // light from the top-left and deepens toward the bottom-right instead of reading flat.
-    if (tokens.useGlass && gradients.glassFill.isNotEmpty()) {
-        modifier = modifier.background(Brush.linearGradient(gradients.glassFill), shape)
+    // Floating chrome gets the slightly brighter dock wash.
+    if (tokens.useGlass) {
+        val glassBody = if (floating && gradients.glassDockFill.isNotEmpty()) {
+            gradients.glassDockFill
+        } else {
+            gradients.glassFill
+        }
+        if (glassBody.isNotEmpty()) {
+            modifier = modifier.background(Brush.linearGradient(glassBody), shape)
+        }
     }
     if (tokens.sheenAlpha > 0.01f) {
         val sheen = if (tokens.sheenAlpha >= 0.999f) {
@@ -203,11 +222,45 @@ fun Modifier.aniSurface(
         }
         modifier = modifier.background(Brush.verticalGradient(sheen), shape)
     }
+    // Silver Chrome refraction: a luminous top-left white sheen, an ice-blue glint catching the
+    // top-right corner and a silver-blue bounce rising from the bottom-right. Drawn after the
+    // body fills so the glass reads as lit rather than tinted.
+    if (tokens.useGlass) {
+        val sheenStrength = tokens.sheenAlpha.coerceIn(0f, 1f)
+        if (sheenStrength > 0.01f) {
+            val topSheen = Color.White.copy(alpha = (if (tokens.isDark) 0.40f else 0.76f) * sheenStrength)
+            val coolGlint = Color(0xFF8EBEF4).copy(alpha = (if (tokens.isDark) 0.15f else 0.12f) * sheenStrength)
+            val pinkBounce = Color(0xFFB8D4FF).copy(alpha = (if (tokens.isDark) 0.18f else 0.18f) * sheenStrength)
+            modifier = modifier.drawBehind {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(topSheen, Color.Transparent),
+                        center = Offset(size.width * 0.16f, -size.height * 0.11f),
+                        radius = size.width * 0.90f,
+                    ),
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(coolGlint, Color.Transparent),
+                        center = Offset(size.width * 0.94f, -size.height * 0.08f),
+                        radius = size.width * 0.62f,
+                    ),
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(pinkBounce, Color.Transparent),
+                        center = Offset(size.width * 0.86f, size.height * 1.10f),
+                        radius = size.width * 0.96f,
+                    ),
+                )
+            }
+        }
+    }
     if (border) {
         modifier = if (tokens.useGlass && tokens.glassBorderHighlight && gradients.glassRim.isNotEmpty()) {
             // Specular rim: bright catch-light top-left fading to a faint accent edge bottom-right.
             modifier.border(
-                width = 1.dp,
+                width = 1.3.dp,
                 brush = Brush.linearGradient(
                     colors = gradients.glassRim,
                     start = Offset.Zero,

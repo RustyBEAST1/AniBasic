@@ -82,13 +82,13 @@ import app.anibasic.android.ui.theme.pressScale
 import kotlin.math.roundToInt
 
 private val CustomAccentPresets: List<Pair<String, Long>> = listOf(
-    "Ember" to 0xFFF0A94B,
-    "Coral" to 0xFFFF6B7E,
+    "Silver" to 0xFFD2DDEE,
+    "Steel" to 0xFF8A99B2,
+    "Ice" to 0xFF8FB8F0,
     "Sky" to 0xFF6DB6FF,
     "Jade" to 0xFF5CD6A4,
-    "Lilac" to 0xFFB794FF,
-    "Apricot" to 0xFFFF8A5B,
-    "Rosewood" to 0xFFE85D75,
+    "Amber" to 0xFFF0A94B,
+    "Coral" to 0xFFFF6B7E,
     "Lagoon" to 0xFF4FD1C5,
 )
 

@@ -90,7 +90,7 @@ fun ProfileCustomizeScreen(
             state.message?.let { message ->
                 item(key = "pc_message") {
                     Phase3NoticeCard(
-                        label = "PROFILE",
+                        label = "Profile",
                         text = message,
                         onDismiss = { viewModel.dismissMessage() },
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -471,7 +471,7 @@ private fun ProfilePreviewCard(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = profile.bio.trim().ifBlank { "No bio yet. Tell people what you are watching." },
+                text = profile.bio.trim().ifBlank { "No bio yet. Tell people what you are tracking." },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (profile.bio.isBlank()) {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -482,10 +482,10 @@ private fun ProfilePreviewCard(
             if (profile.favouriteGenres.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "FAVOURITE GENRES",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 1.5.sp,
+                    text = "Favourite genres",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -504,7 +504,7 @@ private fun ProfileStatsPreview(stats: ProfileStats) {
         PreviewRow("Completed", stats.totalCompleted.toString())
         PreviewRow("Currently watching", stats.currentlyWatching.toString())
         PreviewRow("Planned", stats.planned.toString())
-        PreviewRow("Episodes watched", stats.totalEpisodesWatched.toString())
+        PreviewRow("Episodes logged", stats.totalEpisodesWatched.toString())
         PreviewRow("Estimated watch time", ProfileStatsCalculator.formatWatchTime(stats.estimatedWatchMinutes))
         PreviewRow(
             label = "Favourite genres",
@@ -515,13 +515,13 @@ private fun ProfileStatsPreview(stats: ProfileStats) {
             },
         )
         PreviewRow(
-            label = "Most-watched year",
+            label = "Busiest year",
             value = stats.mostWatchedYear?.let { "$it  \u00B7  ${stats.mostWatchedYearEpisodes} episodes" } ?: "No history yet",
         )
     }
     Spacer(Modifier.height(4.dp))
     Text(
-        text = "Computed from your library statuses, episode progress and watch history. Watch time assumes 24 minutes per episode.",
+        text = "Computed from your library statuses, episode progress and episode history. Watch time assumes 24 minutes per episode.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

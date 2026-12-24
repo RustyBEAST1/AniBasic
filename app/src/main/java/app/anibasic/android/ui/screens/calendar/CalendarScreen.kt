@@ -23,7 +23,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,8 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -206,10 +211,10 @@ fun CalendarScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = "SCHEDULE STATUS",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.5.sp,
+                            text = "Schedule status",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
@@ -400,12 +405,12 @@ private fun NextEpisodeCard(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "NEXT EPISODE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 1.8.sp,
+                    text = "Next episode",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = event.anime.preferredTitle,
                     style = MaterialTheme.typography.titleLarge,
@@ -459,7 +464,8 @@ private fun DayHeading(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp)
+            .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -652,7 +658,7 @@ private fun MonthGrid(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CalendarNavButton(label = "Previous month", symbol = "\u2039", onClick = onPrevious)
+            CalendarNavButton(label = "Previous month", icon = Icons.Rounded.ChevronLeft, onClick = onPrevious)
             Text(
                 text = state.month.format(monthFormatter),
                 style = MaterialTheme.typography.titleMedium,
@@ -660,7 +666,7 @@ private fun MonthGrid(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            CalendarNavButton(label = "Next month", symbol = "\u203A", onClick = onNext)
+            CalendarNavButton(label = "Next month", icon = Icons.Rounded.ChevronRight, onClick = onNext)
         }
         Spacer(Modifier.height(6.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -806,7 +812,7 @@ private fun WeekStrip(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CalendarNavButton(label = "Previous week", symbol = "\u2039", onClick = onPrevious)
+            CalendarNavButton(label = "Previous week", icon = Icons.Rounded.ChevronLeft, onClick = onPrevious)
             Text(
                 text = rangeLabel,
                 style = MaterialTheme.typography.titleMedium,
@@ -814,7 +820,7 @@ private fun WeekStrip(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            CalendarNavButton(label = "Next week", symbol = "\u203A", onClick = onNext)
+            CalendarNavButton(label = "Next week", icon = Icons.Rounded.ChevronRight, onClick = onNext)
         }
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -906,17 +912,14 @@ private fun WeekStrip(
 @Composable
 private fun CalendarNavButton(
     label: String,
-    symbol: String,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .pressScale(interactionSource, 0.92f)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .semantics {
                 role = Role.Button
                 contentDescription = label
@@ -924,11 +927,22 @@ private fun CalendarNavButton(
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = symbol,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .pressScale(interactionSource, 0.92f)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

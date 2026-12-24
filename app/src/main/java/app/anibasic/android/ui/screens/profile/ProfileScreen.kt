@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -261,10 +264,10 @@ fun ProfileScreen(
                                 contentPadding = PaddingValues(14.dp),
                             ) {
                                 Text(
-                                    text = "LAST SYNC REPORT",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    letterSpacing = 1.5.sp,
+                                    text = "Last sync report",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
@@ -450,7 +453,7 @@ private fun SummaryCard(
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
             ) {
                 Text(
-                    text = "Watch story",
+                    text = "See activity",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -591,10 +594,9 @@ private fun ConflictCard(
             )
             Spacer(Modifier.width(7.dp))
             Text(
-                text = "${conflict.provider.displayName.uppercase()}  ·  ${conflict.reason.label.uppercase()}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 1.2.sp,
+                text = "${conflict.provider.displayName}  ·  ${conflict.reason.label}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -613,13 +615,13 @@ private fun ConflictCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SnapshotColumn(
-                title = "ON THIS DEVICE",
+                title = "On this device",
                 snapshot = conflict.localSnapshot,
                 exists = conflict.localExists,
                 modifier = Modifier.weight(1f),
             )
             SnapshotColumn(
-                title = "ON ${conflict.provider.displayName.uppercase()}",
+                title = "On ${conflict.provider.displayName}",
                 snapshot = conflict.remoteSnapshot,
                 exists = conflict.remoteExists,
                 modifier = Modifier.weight(1f),
@@ -651,17 +653,18 @@ private fun SnapshotColumn(
     exists: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val panelShape = RoundedCornerShape(AniRadius.compact)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(AniRadius.compact))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f))
+            .clip(panelShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, panelShape)
             .padding(10.dp),
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.1.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -682,7 +685,7 @@ private fun SnapshotColumn(
             Text(
                 text = buildString {
                     append("EP ${snapshot.progress}")
-                    snapshot.rating?.let { append("  ·  ★ ${formatRating(it)}") }
+                    snapshot.rating?.let { append("  ·  Rated ${formatRating(it)}") }
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -818,11 +821,12 @@ private fun ProfileIdentityCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(118.dp)
+                .height(104.dp)
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            accent.copy(alpha = 0.55f),
+                            accent.copy(alpha = 0.65f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                             MaterialTheme.colorScheme.surfaceVariant,
                         ),
                     ),
@@ -837,76 +841,103 @@ private fun ProfileIdentityCard(
                     sizePx = 900 to 300,
                 )
             }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            ),
+                        ),
+                    ),
+            )
         }
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val avatar = profile.avatarUrl?.trim().orEmpty()
-                    if (avatar.startsWith("https://")) {
-                        RemoteArtwork(
-                            url = avatar,
-                            modifier = Modifier.fillMaxSize(),
-                            contentDescription = "Profile avatar",
-                            sizePx = 168 to 168,
-                        )
-                    } else {
-                        AniBasicEmblem(size = 30.dp)
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = profile.displayName.trim().ifBlank { "Your display name" },
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(y = (-34).dp)
+                    .size(76.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .border(2.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.85f), CircleShape)
+                    .padding(2.5.dp)
+                    .clip(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                val avatar = profile.avatarUrl?.trim().orEmpty()
+                if (avatar.startsWith("https://")) {
+                    RemoteArtwork(
+                        url = avatar,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = "Profile avatar",
+                        sizePx = 220 to 220,
                     )
-                    val tags = listOfNotNull(
-                        profile.favouriteCharacter.trim().takeIf { it.isNotEmpty() }?.let { "Character: $it" },
-                        profile.favouriteStudio.trim().takeIf { it.isNotEmpty() }?.let { "Studio: $it" },
-                    ).joinToString("  \u00B7  ")
-                    if (tags.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = tags,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                } else {
+                    AniBasicEmblem(size = 38.dp)
                 }
             }
-            val bio = profile.bio.trim()
-            if (bio.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-24).dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
-                    text = bio,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = profile.displayName.trim().ifBlank { "Your display name" },
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = AniDisplay),
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
-            }
-            if (profile.favouriteGenres.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "FAVOURITE GENRES",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 1.5.sp,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = profile.favouriteGenres.joinToString("  \u00B7  "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val tags = listOfNotNull(
+                    profile.favouriteCharacter.trim().takeIf { it.isNotEmpty() }?.let { "Character: $it" },
+                    profile.favouriteStudio.trim().takeIf { it.isNotEmpty() }?.let { "Studio: $it" },
+                ).joinToString("  \u00B7  ")
+                if (tags.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = tags,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                val bio = profile.bio.trim()
+                if (bio.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = bio,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (profile.favouriteGenres.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Favourite genres",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = profile.favouriteGenres.joinToString("  \u00B7  "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }
@@ -927,38 +958,33 @@ private fun ProfileStatsCard(
         contentPadding = PaddingValues(18.dp),
     ) {
         Text(
-            text = "WATCH STATS",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.5.sp,
+            text = "Tracking stats",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AniStatTile(
+            ProfileStatMetric(
                 value = stats.totalCompleted.toString(),
                 label = "Completed",
                 modifier = Modifier.weight(1f),
             )
-            AniStatTile(
+            ProfileStatMetric(
                 value = stats.currentlyWatching.toString(),
                 label = "Watching",
                 modifier = Modifier.weight(1f),
             )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AniStatTile(
+            ProfileStatMetric(
                 value = stats.planned.toString(),
                 label = "Planned",
                 modifier = Modifier.weight(1f),
             )
-            AniStatTile(
+            ProfileStatMetric(
                 value = stats.totalEpisodesWatched.toString(),
                 label = "Episodes",
                 modifier = Modifier.weight(1f),
@@ -981,7 +1007,7 @@ private fun ProfileStatsCard(
         stats.mostWatchedYear?.let { year ->
             Spacer(Modifier.height(6.dp))
             ProfileStatsLine(
-                label = "Most-watched year",
+                label = "Busiest year",
                 value = "$year  \u00B7  ${stats.mostWatchedYearEpisodes} episodes",
             )
         }
@@ -994,9 +1020,37 @@ private fun ProfileStatsCard(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Derived from your stored statuses, episode progress and watch history. Watch time assumes 24 minutes per episode.",
+            text = "Derived from your stored statuses, episode progress and episode history. Watch time assumes 24 minutes per episode.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ProfileStatMetric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = AniDisplay),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

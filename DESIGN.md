@@ -1,27 +1,30 @@
 ---
 name: AniBasic 2.0
-description: Anime tracker with a Liquid Glass interface layered over an Ink & Ember canvas.
+description: Anime tracker with a Liquid Glass interface layered over a Silver Chrome canvas.
 colors:
-  ink: "#08090C"
-  ink-raised: "#101217"
-  ink-panel: "#171A21"
-  ink-elevated: "#1D212A"
-  porcelain: "#F3EEE4"
-  porcelain-soft: "#EAE5DC"
-  porcelain-muted: "#989EAB"
-  paper: "#F2EEE6"
+  ink: "#0E1118"
+  ink-raised: "#121723"
+  ink-panel: "#191F2C"
+  ink-elevated: "#262F41"
+  porcelain: "#F7FAFF"
+  porcelain-soft: "#EEF3FA"
+  porcelain-muted: "#B8C2D2"
+  paper: "#F5F8FC"
   paper-raised: "#FFFFFF"
-  paper-muted: "#5E6370"
-  ember: "#F0A94B"
-  ember-pressed: "#D99032"
-  overlay-scrim: "#0B0C10"
+  paper-muted: "#5F6B7E"
+  silver: "#D2DDEE"
+  steel: "#8A99B2"
+  ice: "#C4D6F2"
+  aurora-blue: "#8FB8F0"
+  aurora-steel: "#7C96C4"
+  overlay-scrim: "#06080C"
   watching: "#3DDC97"
   planned: "#5AA9FF"
   completed: "#B388FF"
   on-hold: "#F5B04C"
   dropped: "#F26D6D"
-  glass-fill-dark: "rgba(255,255,255,0.11)"
-  glass-rim-dark: "rgba(255,255,255,0.46)"
+  glass-fill-dark: "rgba(255,255,255,0.125)"
+  glass-rim-dark: "rgba(250,252,255,0.82)"
 typography:
   display:
     fontFamily: "Poppins"
@@ -76,7 +79,7 @@ components:
     rounded: "{rounded.panel}"
     padding: "8dp"
   button-primary:
-    backgroundColor: "{colors.ember}"
+    backgroundColor: "{colors.silver}"
     textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     height: "50dp"
@@ -101,29 +104,38 @@ components:
 
 ## Overview
 
-AniBasic's visual world is **Liquid Glass over Ink & Ember**: a deep ink (or warm porcelain paper in
-light mode) canvas, a blurred artwork/ambient backdrop, and translucent glass panes that catch a
-top-left specular light and fade into a faint accent edge. Every surface in the app — cards, chips,
-buttons, inputs, the floating bottom navigation and bottom-sheet chrome — belongs to this one material
-family. The **Liquid Glass** appearance style is the default; Cinematic (richer artwork glow, less
-translucent) and Minimal (flat opaque surfaces, no glass) remain opt-in presets in Appearance.
+AniBasic's visual world is **Silver Chrome** — a cool, precision chrome finish: a deep blue-black ink
+canvas (or cool porcelain paper in light mode), a blurred artwork/ambient backdrop washed with ice
+blue, steel and soft platinum bloom, and translucent silver glass panes that catch a top-left
+specular light and fade into a bright cool-silver rim. Every surface in the app — cards, chips,
+buttons, inputs, the floating bottom navigation and bottom-sheet chrome — belongs to this one
+material family. The **Liquid Glass** appearance style is the default; Cinematic (richer artwork
+glow, less translucent) and Minimal (flat opaque surfaces, no glass) remain opt-in presets in
+Appearance.
 
-The single accent hue (default Ember, with Crimson, Violet, Azure, Emerald and Rose palettes plus a
-custom colour) is the only chromatic accent. Status colours carry tracking state only.
+The single accent hue (default **Silver** `#D2DDEE` in dark / `#44536C` in light, with the
+remaining Crimson, Azure, Emerald, Amber, Rose palettes plus a custom colour) is the only chromatic
+accent; ice blue is reserved for the atmosphere. Status colours carry tracking state only. A fresh
+install or reset defaults to Silver; saved user choices are never overwritten.
 
 ## Colors
 
-- **Canvas:** ink `#08090C` / raised `#101217` / panel `#171A21` / elevated `#1D212A` in dark and
-  AMOLED; paper `#F2EEE6` / raised `#FFFFFF` in light. The full Material `surfaceContainer*` family
-  is pinned to these tones so sheets, dialogs and menus never fall back to baseline purple-greys.
-- **Text:** porcelain `#F3EEE4` primary, `#EAE5DC` on surfaces, `#989EAB` secondary in dark;
-  `#14151A` / `#1C1D23` / `#5E6370` in light. Secondary text is always the palette's muted tone,
-  never pure grey.
+- **Canvas:** ink `#0E1118` / surface `#191F2C` / variant `#262F41` / elevated `#2A3448` / bar
+  `#121723` in dark (AMOLED drops to `#0C1016` / `#141A24` / `#080B11`); paper `#F5F8FC` / surface
+  `#FFFFFF` / variant `#E8EEF7` / bar `#F7FAFE` in light. The full Material `surfaceContainer*`
+  family is pinned to these tones so sheets, dialogs and menus never fall back to baseline greys.
+- **Text:** porcelain `#F7FAFF` primary, `#1B2333`-inverted light side `#151C2A`, muted `#B8C2D2`
+  dark / `#5F6B7E` light secondary. Secondary text is always the palette's muted tone, never pure
+  grey.
 - **Accent:** `MaterialTheme.colorScheme.primary`; `onPrimary` flips automatically for light
-  accents. Accent gradients come only from `LocalAniGradients` (`primary`, `selectedNav`, `focus`,
-  `featured`, `glassRim`, `glassFill`).
-- **Over artwork:** fixed tokens `OverlayOnArt`, `OverlayOnArtStrong`, `OverlayOnArtMuted`,
-  `OverlayScrim` so hero text stays legible over any poster in either theme.
+  accents. `AniViolet` (`#D2DDEE`), `AniVioletDeep` (`#8A99B2`), `SakuraPink` (`#C4D6F2`),
+  `SakuraRose` (`#B8CCEA`), `AuroraBlue` (`#8FB8F0`) and `AuroraMagenta` (`#7C96C4`) are the
+  signature chrome hues (slot names are historical; values are Silver); `AniInk` is `#06080C` and
+  `AniPorcelain` is `#F7FAFF`. Accent gradients come only from `LocalAniGradients` (`primary`,
+  `selectedNav`, `focus`, `featured`, `glassRim`, `glassFill`, `glassCta`).
+- **Over artwork:** fixed tokens `OverlayOnArt` (`#F7FAFF`), `OverlayOnArtStrong` (`#EEF3FA`),
+  `OverlayOnArtMuted` (`#DCE5F2`), `OverlayScrim` (`#080B12`) so hero text stays legible over any
+  poster in either theme.
 - **Status:** Watching green, Planned blue, Completed purple, On Hold amber, Dropped red; each has
   a darker light-theme variant chosen via `adaptiveStatusColor`.
 
@@ -145,9 +157,10 @@ at least 48dp even when the painted control is smaller. Posters use the user's a
 
 ## Elevation & Depth
 
-- **Backdrop:** `AniBackground` + `CinematicBackdrop` draw the canvas, a radial accent/art glow and a
-  pre-blurred, downsampled artwork bitmap with a tonal scrim. Glass panes are translucent over this
-  blur, so depth comes from refraction rather than heavy drop shadows.
+- **Backdrop:** `AniBackground` + `CinematicBackdrop` draw the canvas, a layered ice-blue halo
+  top-left, a platinum/silver bloom top-right, a steel-blue falloff bottom-right and a pre-blurred,
+  downsampled artwork bitmap with a tonal scrim. Glass panes are translucent over this blur, so
+  depth comes from refraction rather than heavy drop shadows.
 - **Glass pane (`Modifier.aniSurface`):** translucent tonal fill, a diagonal `glassFill` light wash
   (top-left bright to bottom-right shaded), a vertical `panelSheen`, a 1dp specular `glassRim`
   border (bright top-left highlight fading into an accent catch-light bottom-right) and a soft shadow
@@ -175,8 +188,20 @@ and the floating nav bar are fully rounded (`AniShapes.pill` / `AniShapes.nav`);
 - `AniPrimaryButton` (accent gradient + rim), `AniTonalButton`, `AniIconButton`, `AniPill`
   (selected = accent gradient capsule with specular rim; unselected = glass pill).
 - `AniScreenHeader` — shared title/back/trailing header for secondary routes.
+- `AniBasicEmblem` / `AniBasicWordmark` — the authored five-petal sakura blossom vector mark paired
+  with a plain semibold wordmark; also used by the launch overlay.
 - `AniBottomBar` — floating glass capsule (`Floating Pill`, `Docked Bar`, `Compact` styles) with a
-  specular-rimmed selected capsule, 48dp targets and selected-state animation.
+  specular-rimmed selected capsule, a soft accent halo behind the active destination, an adaptive
+  top-edge wash, 48dp targets and selected-state animation.
+- Screen compositions: every tab uses the shared silver bento language — `aniSurface` cards with
+  sentence-case `titleMedium`/`titleSmall` semibold headings (never uppercase kickers or leading
+  accent bars), muted supporting labels, `AniMetaChip`/`AniPill` chips at 48dp. Discover pairs an
+  artwork hero with a weekly pulse, Up next and bento sections; Search leads with a filter sheet and
+  sentence-case filter groups; Library shows tracking stats and sort/filter pills with icons instead
+  of glyphs; Calendar uses icon chevrons for month/week navigation and neutral status cards; Profile
+  summarises identity, tracking stats and sync status; Collections uses tall art covers with an ink
+  scrim, title overlay and accent hairline; the launch overlay blooms ice/silver behind the emblem
+  and the “Track. Organise. Enjoy.” line.
 - Inputs: `phase3FieldColors()` / `settingsFieldColors()` and the Search/Library search fields use
   the glass card fill with a primary focus border. Bottom sheets use `AniShapes.sheet` and the
   pinned `surfaceContainerHigh` tone.

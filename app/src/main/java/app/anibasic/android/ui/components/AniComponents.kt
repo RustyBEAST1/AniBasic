@@ -62,6 +62,8 @@ import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.LocalPosterRepository
+import app.anibasic.android.ui.theme.OverlayOnArt
+import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.RatingGold
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
@@ -373,7 +375,7 @@ fun AniPoster(
                         fontSize = 34.sp,
                         lineHeight = 34.sp,
                     ),
-                    color = Color(0xFFF3EEE4),
+                    color = OverlayOnArt,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = 10.dp, bottom = 4.dp),
@@ -596,21 +598,28 @@ fun AniPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     accent: Color = MaterialTheme.colorScheme.primary,
+    leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val surfaces = LocalAniSurfaces.current
     val gradients = LocalAniGradients.current
     val shape = AniShapes.pill
     val base = modifier
-        .defaultMinSize(minHeight = 40.dp)
+        .defaultMinSize(minHeight = 48.dp)
         .pressScale(interactionSource, 0.96f)
     val rim = gradients.glassRim
+    val usesCta = selected && surfaces.useGlass && gradients.glassCta.isNotEmpty() &&
+        accent == MaterialTheme.colorScheme.primary
     val styled = if (selected) {
         val selectedBase = base
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    if (accent == MaterialTheme.colorScheme.primary) gradients.selectedNav else listOf(accent, accent),
+                    when {
+                        usesCta -> gradients.glassCta
+                        accent == MaterialTheme.colorScheme.primary -> gradients.selectedNav
+                        else -> listOf(accent, accent)
+                    },
                 ),
                 shape,
             )
@@ -626,7 +635,12 @@ fun AniPill(
     } else {
         base.aniSurface(shape = shape, floating = true, shadow = false)
     }
-    Box(
+    val contentColor = if (selected) {
+        if (usesCta) gradients.glassCtaContent else MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Row(
         modifier = styled
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
@@ -634,12 +648,21 @@ fun AniPill(
             }
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(15.dp),
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -659,10 +682,23 @@ fun AniPrimaryButton(
     val surfaces = LocalAniSurfaces.current
     val scheme = MaterialTheme.colorScheme
     val shape = AniShapes.pill
-    val contentColor = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val usesCta = surfaces.useGlass && gradients.glassCta.isNotEmpty()
+    val contentColor = if (enabled) {
+        if (usesCta) gradients.glassCtaContent else scheme.onPrimary
+    } else {
+        scheme.onSurfaceVariant.copy(alpha = 0.72f)
+    }
     val rim = gradients.glassRim
     val container = if (enabled) {
-        val filled = Modifier.background(Brush.linearGradient(gradients.primary), shape)
+        val ctaColors = if (usesCta) gradients.glassCta else gradients.primary
+        val filled = Modifier.background(
+            Brush.linearGradient(
+                colors = ctaColors,
+                start = Offset.Zero,
+                end = Offset.Infinite,
+            ),
+            shape,
+        )
         if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
             filled.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), shape)
         } else {
@@ -761,7 +797,12 @@ fun AniIconButton(
     val surfaces = LocalAniSurfaces.current
     val gradients = LocalAniGradients.current
     val scheme = MaterialTheme.colorScheme
-    val fg = if (filled) scheme.onPrimary else tint
+    val usesCta = filled && surfaces.useGlass && gradients.glassCta.isNotEmpty()
+    val fg = if (filled) {
+        if (usesCta) gradients.glassCtaContent else scheme.onPrimary
+    } else {
+        tint
+    }
     // The clickable surface is always at least 48dp so the touch target clears the platform
     // minimum, while the painted circle keeps the caller's visual size centred inside it.
     Box(
@@ -779,7 +820,14 @@ fun AniIconButton(
         val styled = if (filled) {
             val filledCircle = circle
                 .clip(CircleShape)
-                .background(Brush.linearGradient(gradients.selectedNav), CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = if (usesCta) gradients.glassCta else gradients.selectedNav,
+                        start = Offset.Zero,
+                        end = Offset.Infinite,
+                    ),
+                    CircleShape,
+                )
             if (glassRim) {
                 filledCircle.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), CircleShape)
             } else {
@@ -862,7 +910,7 @@ fun StatusBadge(
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color(0xCC0B0C10))
+            .background(OverlayScrim.copy(alpha = 0.80f))
             .border(1.dp, color.copy(alpha = 0.70f), CircleShape)
             .padding(horizontal = if (showLabel) 8.dp else 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -878,7 +926,7 @@ fun StatusBadge(
             Text(
                 text = status.label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFFF3EEE4),
+                color = OverlayOnArt,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
@@ -899,12 +947,19 @@ fun AniProgressBar(
         animationSpec = AppMotion.standardTween(320),
         label = "aniProgress",
     )
+    val surfaces = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
     val highlight = Color(
         red = (color.red + (1f - color.red) * 0.30f).coerceIn(0f, 1f),
         green = (color.green + (1f - color.green) * 0.30f).coerceIn(0f, 1f),
         blue = (color.blue + (1f - color.blue) * 0.30f).coerceIn(0f, 1f),
         alpha = color.alpha,
     )
+    val fillColors = if (surfaces.useGlass && color == MaterialTheme.colorScheme.primary && gradients.glassCta.isNotEmpty()) {
+        listOf(gradients.glassCta.first(), gradients.glassCta.last())
+    } else {
+        listOf(color, highlight)
+    }
     Box(
         modifier = modifier
             .height(6.dp)
@@ -916,7 +971,7 @@ fun AniProgressBar(
                 .fillMaxHeight()
                 .fillMaxWidth(animated)
                 .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(color, highlight)), CircleShape),
+                .background(Brush.horizontalGradient(fillColors), CircleShape),
         )
     }
 }

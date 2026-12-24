@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -137,10 +139,9 @@ fun CreditInfoSheet(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = info.role.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.4.sp,
+                        text = info.role,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -163,7 +164,7 @@ fun CreditInfoSheet(
             val providerDescription = profile?.description?.takeIf { it.isNotBlank() }
             if (providerDescription != null) {
                 Spacer(Modifier.height(20.dp))
-                CreditSectionLabel("ABOUT \u00B7 PROVIDER PROFILE")
+                CreditSectionLabel("About \u00B7 Provider profile")
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = providerDescription,
@@ -203,7 +204,7 @@ fun CreditInfoSheet(
             val topWorks = profile?.topWorks.orEmpty()
             if (topWorks.isNotEmpty()) {
                 Spacer(Modifier.height(22.dp))
-                CreditSectionLabel("TOP WORKS \u00B7 MOST POPULAR ON ANILIST")
+                CreditSectionLabel("Top works \u00B7 Most popular on AniList")
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (onOpenWork != null) {
@@ -230,7 +231,7 @@ fun CreditInfoSheet(
             val characters = profile?.characters.orEmpty()
             if (characters.isNotEmpty()) {
                 Spacer(Modifier.height(22.dp))
-                CreditSectionLabel("CHARACTERS VOICED \u00B7 ANILIST FAVOURITES ORDER")
+                CreditSectionLabel("Characters voiced \u00B7 AniList favourites order")
                 Spacer(Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(items = characters, key = { it.remoteId ?: it.name }) { character ->
@@ -246,7 +247,7 @@ fun CreditInfoSheet(
             // ---- Other credits on the current title (from the cached details extras) ------
             if (info.otherWorks.isNotEmpty()) {
                 Spacer(Modifier.height(20.dp))
-                CreditSectionLabel("ALSO CREDITED ON THIS TITLE")
+                CreditSectionLabel("Also credited on this title")
                 Spacer(Modifier.height(8.dp))
                 info.otherWorks.forEach { line ->
                     Row(
@@ -320,23 +321,12 @@ private fun CreditProfileSkeleton() {
 
 @Composable
 private fun CreditSectionLabel(text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 16.dp, height = 2.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.6.sp,
-        )
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 /** Compact poster card for a top work. Tapping opens that title in AniBasic. */

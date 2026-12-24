@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -63,6 +64,10 @@ import app.anibasic.android.ui.components.phase3FieldColors
 import app.anibasic.android.ui.screens.settings.ToggleRow
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.OverlayOnArtMuted
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
+import app.anibasic.android.ui.theme.OverlayScrim
+import app.anibasic.android.ui.theme.SakuraPink
 import app.anibasic.android.ui.theme.pressScale
 
 /** Custom collections list: create, edit and delete collections without touching the library. */
@@ -99,7 +104,7 @@ fun CollectionsScreen(
             state.message?.let { message ->
                 item(key = "col_message") {
                     Phase3NoticeCard(
-                        label = "COLLECTIONS",
+                        label = "Collections",
                         text = message,
                         onDismiss = { viewModel.dismissMessage() },
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -205,9 +210,10 @@ private fun CollectionCard(
         shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(0.dp),
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(164.dp)
                 .pressScale(interactionSource, 0.985f)
                 .clickable(
                     interactionSource = interactionSource,
@@ -215,67 +221,88 @@ private fun CollectionCard(
                     role = Role.Button,
                     onClick = onClick,
                 )
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 66.dp, height = 92.dp)
-                    .clip(RoundedCornerShape(AniRadius.control))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(accent.copy(alpha = 0.75f), MaterialTheme.colorScheme.surfaceVariant),
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            accent.copy(alpha = 0.72f),
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            MaterialTheme.colorScheme.surface,
                         ),
                     ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (cover != null) {
-                    RemoteArtwork(
-                        url = cover,
-                        modifier = Modifier.fillMaxSize(),
-                        contentDescription = "${collection.name} cover",
-                        sizePx = 198 to 276,
-                    )
-                } else {
-                    Text(
-                        text = collection.name.trim().take(1).uppercase(),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFamily = AniDisplay),
-                        color = Color.White,
-                    )
-                }
+                ),
+        ) {
+            if (cover != null) {
+                RemoteArtwork(
+                    url = cover,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "${collection.name} cover",
+                    sizePx = 640 to 400,
+                )
+            } else {
+                Text(
+                    text = collection.name.trim().take(1).uppercase(),
+                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
+                    color = Color.White.copy(alpha = 0.88f),
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            // Ink scrim so the title stays legible over any poster art.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to OverlayScrim.copy(alpha = 0.10f),
+                            0.45f to Color.Transparent,
+                            0.72f to OverlayScrim.copy(alpha = 0.72f),
+                            1.0f to OverlayScrim.copy(alpha = 0.94f),
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+            ) {
                 Text(
                     text = collection.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = AniDisplay),
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = OverlayOnArtStrong,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (collection.description.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = collection.description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        color = OverlayOnArtStrong.copy(alpha = 0.78f),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(7.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AniMetaChip(
-                        label = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
-                        accent = accent,
+                    Text(
+                        text = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OverlayOnArtMuted,
                     )
-                    AniMetaChip(
-                        label = if (collection.isPublic) "Public" else "Private",
-                        accent = accent,
+                    Box(
+                        modifier = Modifier
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(accent),
+                    )
+                    Text(
+                        text = if (collection.isPublic) "Public" else "Private",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OverlayOnArtMuted.copy(alpha = 0.8f),
                     )
                 }
             }
@@ -283,8 +310,12 @@ private fun CollectionCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(3.dp)
-                .background(accent.copy(alpha = 0.85f)),
+                .height(2.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(accent, SakuraPink, accent.copy(alpha = 0.2f)),
+                    ),
+                ),
         )
         Row(
             modifier = Modifier
@@ -329,7 +360,7 @@ internal fun CollectionEditorDialog(
     var name by rememberSaveable(editing?.id) { mutableStateOf(editing?.name ?: "") }
     var description by rememberSaveable(editing?.id) { mutableStateOf(editing?.description ?: "") }
     var cover by rememberSaveable(editing?.id) { mutableStateOf(editing?.coverImageUrl ?: "") }
-    var accent by rememberSaveable(editing?.id) { mutableLongStateOf(editing?.accentColor ?: 0xFFD98A4FL) }
+    var accent by rememberSaveable(editing?.id) { mutableLongStateOf(editing?.accentColor ?: 0xFFD2DDEE) }
     var isPublic by rememberSaveable(editing?.id) { mutableStateOf(editing?.isPublic ?: false) }
 
     AlertDialog(
@@ -381,10 +412,10 @@ internal fun CollectionEditorDialog(
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "ACCENT COLOUR",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 1.5.sp,
+                    text = "Accent colour",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(10.dp))
                 AccentColorPicker(selected = accent, onSelect = { accent = it })

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -76,6 +77,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -534,16 +536,10 @@ fun AnimeDetailsScreen(
                     .padding(bottom = 30.dp),
             ) {
                 Text(
-                    text = "ADD TO LIBRARY",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 2.sp,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
                     text = "Where does “${anime.preferredTitle}” go?",
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 29.sp),
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -732,10 +728,9 @@ private fun DetailsHero(anime: Anime) {
                 .padding(bottom = 20.dp),
         ) {
             Text(
-                text = "ANIME  ·  ${anime.sourceProvider.displayName.uppercase()}",
-                style = MaterialTheme.typography.labelMedium,
+                text = "Anime  ·  ${anime.sourceProvider.displayName}",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 2.sp,
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -764,7 +759,7 @@ private fun DetailsHero(anime: Anime) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                anime.averageRating?.let { FactChip("★ ${formatRating(it)}", accent = true) }
+                anime.averageRating?.let { FactChip(formatRating(it), accent = true, leadingStar = true) }
                 if (anime.format.label != "Unknown") FactChip(anime.format.label)
                 anime.releaseYear?.let { FactChip(it.toString()) }
                 anime.episodeCount?.let { FactChip("$it episodes") }
@@ -775,8 +770,9 @@ private fun DetailsHero(anime: Anime) {
 }
 
 @Composable
-private fun FactChip(text: String, accent: Boolean = false) {
+private fun FactChip(text: String, accent: Boolean = false, leadingStar: Boolean = false) {
     val primary = MaterialTheme.colorScheme.primary
+    val contentColor = if (accent) primary else OverlayOnArt
     Box(
         modifier = Modifier
             .clip(CircleShape)
@@ -788,12 +784,23 @@ private fun FactChip(text: String, accent: Boolean = false) {
             )
             .padding(horizontal = 11.dp, vertical = 6.dp),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (accent) primary else OverlayOnArt,
-            fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leadingStar) {
+                Icon(
+                    imageVector = Icons.Rounded.Star,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor,
+                fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        }
     }
 }
 
@@ -826,11 +833,12 @@ private fun ControlDeck(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "IN YOUR LIBRARY",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 1.8.sp,
-                modifier = Modifier.weight(1f),
+                text = "In your library",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             AniIconButton(
                 icon = Icons.Rounded.DeleteOutline,
@@ -893,10 +901,9 @@ private fun ControlDeck(
                         )
                     }
                     Text(
-                        text = "EPISODES WATCHED  ·  TAP THE NUMBER TO EDIT",
+                        text = "Episodes logged · Tap the number to edit",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 1.2.sp,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -935,10 +942,9 @@ private fun ControlDeck(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "YOUR RATING",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "Your rating",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.4.sp,
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
@@ -1088,10 +1094,9 @@ private fun FactsCard(anime: Anime) {
                     .padding(vertical = 11.dp),
             ) {
                 Text(
-                    text = label.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.3.sp,
                     modifier = Modifier
                         .width(92.dp)
                         .padding(top = 2.dp),
@@ -1339,10 +1344,11 @@ private fun vaRoleLabel(raw: String): String = when (raw.trim().uppercase()) {
 private fun CreditGroupLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        letterSpacing = 1.6.sp,
-        modifier = Modifier.padding(start = 22.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp)
+            .semantics { heading() },
     )
 }
 
@@ -1520,7 +1526,7 @@ private fun CreditsSection(
         // ---- Authors / original creators ---------------------------------------
         val authors = extras.authors
         if (authors.isNotEmpty()) {
-            CreditGroupLabel("AUTHORS & ORIGINAL CREATORS")
+            CreditGroupLabel("Authors & original creators")
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1556,7 +1562,7 @@ private fun CreditsSection(
 
         // ---- All studios ---------------------------------------------------------
         if (anime.studios.isNotEmpty()) {
-            CreditGroupLabel("STUDIOS")
+            CreditGroupLabel("Studios")
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1591,7 +1597,7 @@ private fun CreditsSection(
 
         // ---- Characters + voice actors -------------------------------------------
         if (extras.characters.isNotEmpty()) {
-            CreditGroupLabel("CHARACTERS & VOICE ACTORS")
+            CreditGroupLabel("Characters & voice actors")
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1651,7 +1657,7 @@ private fun CreditsSection(
         // ---- Other staff ---------------------------------------------------------
         val otherStaff = extras.otherStaff
         if (otherStaff.isNotEmpty()) {
-            CreditGroupLabel("STAFF")
+            CreditGroupLabel("Staff")
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1738,7 +1744,7 @@ private fun EpisodeNumberField(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .clip(RoundedCornerShape(AniRadius.compact))
-                .clickable(role = Role.Button, onClickLabel = "Edit episodes watched") {
+                .clickable(role = Role.Button, onClickLabel = "Edit episodes logged") {
                     draft = current.toString()
                     hadFocus = false
                     editing = true

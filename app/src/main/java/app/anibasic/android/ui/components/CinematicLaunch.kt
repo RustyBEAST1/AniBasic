@@ -54,7 +54,7 @@ object LaunchGate {
 }
 
 /**
- * Cinematic launch: moonlit violet ink -> sakura bloom light -> a thin streak crossing the frame ->
+ * Cinematic launch: graphite silver ink -> ice bloom light -> a thin streak crossing the frame ->
  * blossom emblem and wordmark rising into view -> dissolve into Discover. Discover initialises
  * underneath, so this overlay never gates navigation or data loading. Reduced-motion users get a
  * short, still title card with no streak or movement.
@@ -87,16 +87,16 @@ fun CinematicLaunchOverlay(
     }
     val streak = if (reduced) 1f else ((p - 0.04f) / 0.46f).coerceIn(0f, 1f)
     val streakFade = if (reduced) 0f else (sin(streak * PI).toFloat()).coerceIn(0f, 1f)
-    val ink = Color(0xFF080514)
-    val blossom = Color(0xFFB794FF)
-    val sakura = Color(0xFFF3A6D2)
-    val porcelain = Color(0xFFF8F4FF)
+    val ink = Color(0xFF0E1118)
+    val blossom = Color(0xFFD2DDEE)
+    val sakura = Color(0xFFC4D6F2)
+    val porcelain = Color(0xFFF7FAFF)
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF150B33), ink, Color(0xFF06030F)),
+                    colors = listOf(Color(0xFF1E2636), ink, Color(0xFF06080C)),
                 ),
             )
             .clearAndSetSemantics { contentDescription = "AniBasic" },
@@ -105,8 +105,8 @@ fun CinematicLaunchOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width * 0.5f, size.height * 0.46f)
             val radius = max(size.width, size.height) * 0.58f
-            // Sakura bloom wash in the upper corners, independent of the reveal clock so the
-            // first frame already carries the violet-garden atmosphere.
+            // Ice-blue bloom wash in the upper corners, independent of the reveal clock so the
+            // first frame already carries the silver-chrome atmosphere.
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(sakura.copy(alpha = 0.16f), Color.Transparent),
@@ -116,7 +116,7 @@ fun CinematicLaunchOverlay(
             )
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF6C7BFF).copy(alpha = 0.12f), Color.Transparent),
+                    colors = listOf(Color(0xFF8FB8F0).copy(alpha = 0.12f), Color.Transparent),
                     center = Offset(size.width * 0.08f, size.height * 0.96f),
                     radius = size.width * 0.9f,
                 ),
@@ -126,7 +126,7 @@ fun CinematicLaunchOverlay(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             blossom.copy(alpha = 0.26f * ember),
-                            Color(0xFF7A4DE0).copy(alpha = 0.10f * ember),
+                            Color(0xFF8A99B2).copy(alpha = 0.10f * ember),
                             Color.Transparent,
                         ),
                         center = center,
@@ -149,7 +149,7 @@ fun CinematicLaunchOverlay(
                 val half = size.width * 0.22f
                 drawLine(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFFE9DDFF).copy(alpha = 0.9f * streakFade), Color.Transparent),
+                        colors = listOf(Color.Transparent, Color(0xFFEAF2FF).copy(alpha = 0.9f * streakFade), Color.Transparent),
                         startX = x - half,
                         endX = x + half,
                     ),
