@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; now `2.3.0` (versionCode 12) after the AniList poster/sign-in pass
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; now `2.3.1` (versionCode 13) after adding in-app AniList client ID setup
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -125,6 +125,14 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-24 - Release 2.3.1: on-device AniList client ID setup for sign-in
+
+- Problem: on a build without `ANIBASIC_ANILIST_CLIENT_ID`, AniList sign-in stopped with "AniList sign-in requires a local Client ID configuration."
+- Changes: new `AniListOAuthConfigStore` (`KeyValueStore`-backed, build-time client ID wins, otherwise the on-device saved ID is used with AniList's implicit grant and no client secret); `AuthRepositoryImpl.beginAuth`/`handleRedirect` use the effective config; `SettingsViewModel` and `SettingsScreen` add an "AniList API client" row under Accounts and an `AniListConfigDialog` (numeric client ID + redirect URI, Save and sign in, Remove), with Connect on AniList opening the dialog when no client ID is configured; WebView redirect interception and paste fallback use the effective redirect URI; README credentials section updated; version bumped to `2.3.1` / versionCode `13` because `releases/v2.3.0` exists.
+- Verification: static balance scan flagged=0, `git diff --check` clean; GitHub Actions run `51484447489` on `8e1af48` - success, `:app:testDebugUnitTest` 210 tests / 0 failures / 0 ignored, `:app:assembleDebug` succeeded.
+- Artifact: `releases/v2.3.1/AniBasic-2.3.1-debug.apk` (23,302,084 bytes, SHA-256 `093f4a31c23b8313d432b6a796d842e5a2d0e7132969f7c3e133571b5533b3a1`) plus `SHA256SUMS.txt`; v2.3.0 APK untouched.
+- Not verified: no device/emulator available, so the new dialog, on-device client ID sign-in and WebView redirect capture still need a device pass.
 
 ### 2026-12-24 - Release 2.3.0: AniList-only posters and in-app AniList sign-in
 
