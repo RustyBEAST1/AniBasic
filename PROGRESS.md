@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle; now `2.5.0` (versionCode 17) with the Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle; now `2.6.0` (versionCode 18) with the Smoked Gold follow-up polish (launcher/fallback artwork, defaults, warm overlays); earlier `2.5.0` (versionCode 17) with the Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -126,6 +126,15 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-24 - Smoked Gold follow-up polish (release 2.6.0)
+
+- Scope: residual pre-gold surfaces outside the main screens. Re-authored `artwork_fallback.xml` to navy/gold (`#080D14`/`#101925`/`#F2CE7A`/`#F3F5F7`), `ic_launcher_background.xml`/`ic_launcher_foreground.xml` to navy + gold glow/ivory mark, and window status/navigation bar colours in `values/themes.xml`/`values-night/themes.xml` to the current light/dark backgrounds.
+- Defaults/tokens: new collection/profile defaults and `Phase3Repository.createCollection`/entity defaults now `0xFFF2CE7A` (existing stored values unchanged), first `Phase3AccentPalette` entry gold; poster/badge scrims in `AniComponents.kt`/`MidnightGlass.kt` and backdrop ink wash in `CinematicBackdrop.kt` now use `OverlayScrim`/`OverlayOnArtStrong`; logo glints/borders use `OverlayOnArtStrong`. Stale silver/cyan/ember comments in `CinematicLaunch.kt`, `CinematicBackdrop.kt`, `MidnightGlass.kt`, `Surfaces.kt`, `Gradients.kt` and `Theme.kt` updated; no behavior or dependency changes.
+- Version bumped to `2.6.0` / versionCode `18` because `releases/v2.5.0/AniBasic-2.5.0-debug.apk` exists (AGENTS.md APK rule).
+- Verification: local Android SDK/emulator/gradle unavailable; static `kt-balance-am.js` flagged=0, `git diff --check` clean. GitHub Actions run `51645615511` on `e28badc` (`Build debug APK`) - success on attempt 1: `:app:testDebugUnitTest` and `:app:assembleDebug` passed, `BUILD SUCCESSFUL in 2m 18s`.
+- Artifact: `releases/v2.6.0/AniBasic-2.6.0-debug.apk` (23,465,924 bytes, SHA-256 `3057826dc47b247c1e80724036fa5759c4c83c1ce936ec8bbe9a63261a6f2080`) plus `SHA256SUMS.txt`, downloaded from the CI artifact; earlier APKs untouched.
+- Known gaps unchanged: no on-device running-app screenshots, TalkBack/font-scale/AMOLED visual QA, performance trace or `:app:lintDebug` run.
 
 ### 2026-12-24 - Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul (release 2.5.0)
 
