@@ -305,7 +305,7 @@ fun AnimeDetailsScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             SynopsisPanel(
-                                synopsis = anime.synopsis,
+                                synopsis = anime.synopsis.orEmpty(),
                                 expanded = synopsisExpanded,
                                 onToggle = { synopsisExpanded = !synopsisExpanded },
                             )
