@@ -1,5 +1,6 @@
 package app.anibasic.android.ui.screens.calendar
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -501,7 +504,7 @@ private fun ScheduleTopBar(
     ) {
         Box {
             GlassIconButton(
-                icon = Icons.Rounded.FilterList,
+                icon = Icons.Rounded.Tune,
                 contentDescription = if (seasonFilter != null) "Filter by season, ${seasonFilter.label}" else "Filter by season",
                 onClick = { seasonOpen = true },
                 selected = seasonFilter != null,
@@ -1045,6 +1048,8 @@ private fun LazyListScope.dayEvents(
                         TimelineEventRow(
                             event = event,
                             today = today,
+                            isFirst = index == 0,
+                            isLast = index == events.lastIndex,
                             onOpen = { onOpenAnime(event.anime.id) },
                             onHide = { onHide(event.anime.id) },
                         )
@@ -1068,6 +1073,8 @@ private fun LazyListScope.dayEvents(
 private fun TimelineEventRow(
     event: CalendarEvent,
     today: LocalDate,
+    isFirst: Boolean,
+    isLast: Boolean,
     onOpen: () -> Unit,
     onHide: () -> Unit,
 ) {
@@ -1088,21 +1095,34 @@ private fun TimelineEventRow(
             modifier = Modifier
                 .width(34.dp)
                 .fillMaxHeight(),
-            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(1.5.dp)
-                    .fillMaxHeight()
-                    .background(primary.copy(alpha = 0.32f)),
-            )
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(primary)
-                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
-            )
+            val surfaceColor = MaterialTheme.colorScheme.surface
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val centerX = size.width / 2f
+                val centerY = size.height / 2f
+                val lineColor = primary.copy(alpha = 0.32f)
+                val strokeWidth = 1.5.dp.toPx()
+                // Only draw the line between dots so it never extends past the first/last row.
+                if (!isFirst) {
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(centerX, 0f),
+                        end = Offset(centerX, centerY),
+                        strokeWidth = strokeWidth,
+                    )
+                }
+                if (!isLast) {
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(centerX, centerY),
+                        end = Offset(centerX, size.height),
+                        strokeWidth = strokeWidth,
+                    )
+                }
+                val center = Offset(centerX, centerY)
+                drawCircle(color = surfaceColor, radius = 5.5.dp.toPx(), center = center)
+                drawCircle(color = primary, radius = 3.5.dp.toPx(), center = center)
+            }
         }
         Row(
             modifier = Modifier

@@ -34,10 +34,10 @@ import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -312,9 +312,21 @@ fun LibraryScreen(
             }
 
             item(key = "lib_collections", span = { GridItemSpan(maxLineSpan) }) {
+                val collectionNames = state.collectionNames
+                val collectionCount = collectionNames.size
+                val shelfWord = if (collectionCount == 1) "shelf" else "shelves"
+                val shelfPreview = when {
+                    collectionCount == 0 -> "Group titles into your own curated shelves"
+                    collectionCount <= 3 -> collectionNames.joinToString(", ")
+                    else -> collectionNames.take(3).joinToString(", ") + " +${collectionCount - 3} more"
+                }
                 AniActionRow(
-                    title = "Collections",
-                    subtitle = "Group titles into your own curated shelves",
+                    title = if (collectionCount > 0) {
+                        "Collections \u00B7 $collectionCount $shelfWord"
+                    } else {
+                        "Collections"
+                    },
+                    subtitle = shelfPreview,
                     icon = Icons.Rounded.Bookmarks,
                     onClick = onOpenCollections,
                 )
@@ -715,7 +727,7 @@ private fun LibrarySortButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.FilterList,
+                    imageVector = Icons.Rounded.Tune,
                     contentDescription = null,
                     tint = primary,
                     modifier = Modifier.size(18.dp),

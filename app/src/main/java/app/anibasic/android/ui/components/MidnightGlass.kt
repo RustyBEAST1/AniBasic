@@ -43,9 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -317,11 +320,27 @@ fun GlassNavigationBar(
                         if (activeFraction > 0.001f) {
                             // Soft gold capsule fill: the active state is carried by fill + shape,
                             // not by colour of the icon alone.
+                            val radius = CornerRadius(size.height / 2f, size.height / 2f)
                             drawRoundRect(
                                 brush = Brush.verticalGradient(
                                     colors = selectedColors.map { it.copy(alpha = it.alpha * activeFraction) },
                                 ),
-                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                                cornerRadius = radius,
+                            )
+                            // Hairline top rim highlight so the capsule reads as polished glass.
+                            val inset = 0.5.dp.toPx()
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.38f * activeFraction),
+                                topLeft = Offset(inset, inset),
+                                size = Size(
+                                    (size.width - inset * 2f).coerceAtLeast(0f),
+                                    (size.height - inset * 2f).coerceAtLeast(0f),
+                                ),
+                                cornerRadius = CornerRadius(
+                                    (size.height - inset * 2f).coerceAtLeast(0f) / 2f,
+                                    (size.height - inset * 2f).coerceAtLeast(0f) / 2f,
+                                ),
+                                style = Stroke(width = 1.dp.toPx()),
                             )
                         }
                     }
@@ -1113,8 +1132,17 @@ fun ScoreBlock(
 /** Deterministic palette index for initials tiles derived from a title or name. */
 fun initialsPaletteIndex(seed: String): Int = (seed.hashCode() and 0x7fffffff) % 4
 
-private fun initialsFor(name: String): String {
-    val words = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+/**
+ * Two-letter monogram for a title or person name. Separators such as "·", "•", "/" and quotes
+ * are stripped first so titles like "Dandadan · Season 2" never render a punctuation initial.
+ */
+internal fun initialsFor(name: String): String {
+    val words = name
+        .replace(Regex("[\\u00B7\\u2022|/\\\\]"), " ")
+        .replace(Regex("[\"'\\u2018\\u2019\\u201C\\u201D`]"), "")
+        .split(Regex("\\s+"))
+        .map { it.trim { ch -> !ch.isLetterOrDigit() } }
+        .filter { it.isNotEmpty() }
     if (words.isEmpty()) return "?"
     return if (words.size == 1) {
         words.first().take(2).uppercase()

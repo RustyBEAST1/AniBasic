@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.anibasic.android.domain.repository.LibraryCounts
+import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.LibrarySort
@@ -27,12 +28,15 @@ data class LibraryUiState(
     val counts: LibraryCounts? = null,
     /** Sum of logged episodes across the whole library (unfiltered). */
     val episodesWatched: Int = 0,
+    /** Names of the user's real custom collections, in repository order. */
+    val collectionNames: List<String> = emptyList(),
 )
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val observeLibrary: ObserveLibraryUseCase,
     private val updateEpisodeProgress: UpdateEpisodeProgressUseCase,
+    private val phase3Repository: Phase3Repository,
 ) : ViewModel() {
 
     private val queryFlow = MutableStateFlow(LibraryQuery())
@@ -45,13 +49,15 @@ class LibraryViewModel @Inject constructor(
         queryFlow,
         gridViewFlow,
         allItemsFlow,
-    ) { query, isGrid, all ->
+        phase3Repository.observeCollections(),
+    ) { query, isGrid, all, collections ->
         LibraryUiState(
             query = query,
             isGridView = isGrid,
             items = all.applyQuery(query),
             counts = all.counts(),
             episodesWatched = all.sumOf { it.entry.currentEpisode },
+            collectionNames = collections.map { it.name },
         )
     }.stateIn(
         scope = viewModelScope,

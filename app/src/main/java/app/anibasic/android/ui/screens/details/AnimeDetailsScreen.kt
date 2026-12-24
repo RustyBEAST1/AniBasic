@@ -327,6 +327,7 @@ fun AnimeDetailsScreen(
                                 GlassTagGroup(
                                     title = "Tags",
                                     tags = tagList,
+                                    selectedTags = remember(tagList) { setOf(tagList.first()) },
                                     actionLabel = if (hasCredits) "View Staff & Cast" else null,
                                     onAction = if (hasCredits) {
                                         { onOpenCredits(anime.id) }
@@ -793,8 +794,11 @@ private fun SynopsisPanel(
     val reducedMotion = rememberReducedMotion()
     val blocks = remember(synopsis) { SynopsisParser.parse(synopsis) }
     val annotated = remember(blocks) { synopsisAnnotated(blocks) }
+    // Measure real visual overflow instead of guessing from character count, so large font
+    // scales still get the Read more toggle and short synopses never show a dead control.
+    var hasOverflow by remember(synopsis) { mutableStateOf(false) }
     val plainLength = remember(blocks) { blocks.sumOf { it.plainText.length } }
-    val expandable = plainLength > 260
+    val expandable = hasOverflow || plainLength > 260
     GlassSurface(
         modifier = Modifier.fillMaxWidth(),
         variant = GlassVariant.STANDARD,
@@ -834,7 +838,7 @@ private fun SynopsisPanel(
                         .weight(1f)
                         .semantics { heading() },
                 )
-                if (expandable && blocks.isNotEmpty()) {
+                if ((expandable || hasOverflow) && blocks.isNotEmpty()) {
                     val toggleInteraction = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
@@ -878,6 +882,9 @@ private fun SynopsisPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = if (expanded) Int.MAX_VALUE else 6,
                     overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { result ->
+                        if (!expanded && result.hasVisualOverflow) hasOverflow = true
+                    },
                     modifier = if (reducedMotion) {
                         Modifier
                     } else {
