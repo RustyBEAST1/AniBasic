@@ -19,8 +19,20 @@ object ApiConfig {
     const val KITSU_BASE_URL = "https://kitsu.io/"
     const val KITSU_TOKEN_URL = "https://kitsu.io/api/oauth/token"
 
-    val anilistClientId: String get() = BuildConfig.ANILIST_CLIENT_ID.trim()
-    val anilistClientSecret: String get() = BuildConfig.ANILIST_CLIENT_SECRET.trim()
+    /**
+     * AniBasic's own registered AniList API client (implicit grant, redirect
+     * `anibasic://anilist-callback`), so AniList sign-in works out of the box like other AniList
+     * clients. A client ID injected from local configuration still takes priority.
+     */
+    private const val BUNDLED_ANILIST_CLIENT_ID = "61341"
+
+    val anilistClientId: String
+        get() = BuildConfig.ANILIST_CLIENT_ID.trim().ifEmpty { BUNDLED_ANILIST_CLIENT_ID }
+
+    // A client secret only belongs to a build-provided client ID; the bundled client uses the
+    // implicit grant and never sends a secret.
+    val anilistClientSecret: String
+        get() = if (BuildConfig.ANILIST_CLIENT_ID.trim().isNotEmpty()) BuildConfig.ANILIST_CLIENT_SECRET.trim() else ""
     val anilistRedirectUri: String get() = BuildConfig.ANILIST_REDIRECT_URI.trim()
 
     val malClientId: String get() = BuildConfig.MAL_CLIENT_ID.trim()
