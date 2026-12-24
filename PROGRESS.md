@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; now `2.0.1` (versionCode 8) after Phase 2 fixes
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; now `2.3.0` (versionCode 12) after the AniList poster/sign-in pass
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -125,6 +125,15 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-24 - Release 2.3.0: AniList-only posters and in-app AniList sign-in
+
+- Task: remove BetterPoster completely, resolve every poster from AniList only (including MAL and Kitsu catalog titles, matched to their AniList cover), and replace browser-only AniList OAuth with sign-in inside the app.
+- Changes: deleted the BetterPoster stack (`BetterPosterRepository`, `BetterPosterProvider`, `ImdbIdResolver`, `PosterResolver`, `PosterCache`, `PosterModels`, `BetterPosterProviderTest`); added `AniListPosterRepository` (in-memory positive cache, in-flight dedupe, existing AniList URL reuse, lookup by AniList ID then MAL ID then title, persistent via `AnimeDao.updatePosterArtwork`); `ArtworkPolicy` now trusts only `anilist.co`; `AniListMapper`/`AnimeRepositoryImpl` prefer AniList artwork; `AniListRemoteDataSource.coverImageUrl` with `gql()`-wrapped cover queries; UI helpers renamed to `AniListPosterState`/`rememberAniListPoster`/`rememberAniListPosterUrl`/`AniListPosterImage` across Discover, Details, Library, Search; `SettingsViewModel`/`SettingsScreen` open an in-app WebView `AniListSignInDialog` that intercepts the callback URL and calls `completeAniListRedirect`, with loading/error/retry and a "Paste link instead" fallback; version bumped to `2.3.0` / versionCode `12` because `releases/v2.2.0` exists and AGENTS.md forbids overwriting APKs.
+- Verification: GitHub Actions run `51482464623` on `kusokohei/AniBasic-2.0` commit `2a80a86` - success; `:app:testDebugUnitTest` 210 tests, 0 failures, 0 ignored; `:app:assembleDebug` succeeded. Local static checks: Kotlin balance scan on 25 modified files flagged=0, `git diff --check` clean, no BetterPoster/Cinemeta/PosterResolver/ImdbIdResolver references left in app code (only the intentional rejection fixture in `ArtworkResolverTest`).
+- Artifact: `releases/v2.3.0/AniBasic-2.3.0-debug.apk` (23,269,316 bytes, SHA-256 `422de62a2aebab0b5b3779286ed57c493cc36e6495c2a344722b49715cf11310`) plus `SHA256SUMS.txt`, downloaded from the CI artifact; earlier APKs untouched.
+- Not verified: no local Android SDK/emulator, so device install, poster rendering, WebView AniList sign-in and TalkBack were not visually tested.
+- Next concrete action: install `releases/v2.3.0/AniBasic-2.3.0-debug.apk` on a device, check AniList posters for MAL/Kitsu titles and complete an AniList sign-in inside the WebView sheet.
 
 ### 2026-12-24 - Liquid Glass UI overhaul (uncommitted)
 
