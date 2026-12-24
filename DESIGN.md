@@ -243,22 +243,35 @@ gradient), `AniStatTile`, `AniScreenHeader`, `AniCard`, `AniPrimaryButton`, `Ani
   `StatCard` summary, status filter pills, search field, favourites + sort controls, Collections
   shortcut, and `AnimeListItem` rows with poster, title, progress, rating and 48dp +1 action; grid
   mode keeps `AniPoster` cells.
-- **Calendar:** "Release Calendar" header with subtitle, notifications action and refresh; default
-  week mode with a 7-day strip (cyan selected date, clear today indicator), chronological day
-  groups with time, artwork, episode, `RatingBadge`, `StatusPill(WATCHING)`, hide action and 48dp
-  targets; month and upcoming modes, season selector chips and filters preserved.
+- **Calendar:** "Calendar" header with a `Release schedule · N titles airing this season` subtitle,
+  trailing season dropdown chip (`Season: <label>`) and notifications action; controls row with
+  mode pills, title filter dropdown and refresh; week mode with a glass 7-day strip (selected day
+  solid cyan, today labelled "TODAY"), "Airing Today (EEEE, MMM d)" / "Airing Tomorrow" day
+  headings with plain title counts, per-event time labels ("09:30 AM · In 30 mins", "Airing
+  today", "Scheduled", "Aired"), glass event cards (poster, title, `Episode N · ★ rating` line,
+  format/time meta, `StatusPill(WATCHING)`, hide action at 48dp), and a collapsed "Airing
+  Tomorrow" preview card with up to three posters that opens that day; month and upcoming modes,
+  filters and the unavailable/hidden/empty states preserved.
 - **Search:** "Search" header, 56dp frosted search field with search/filter actions, always-visible
   genre/format quick filters (All, Action, Romance, Drama, Sci-Fi, Comedy, Fantasy, Movies), catalog
   selector, AniList browse categories (Top rated, Seasonal airing, Popular movies, Upcoming
   titles), recent searches with per-entry remove and clear, suggestions, and real catalogue results
   with `RatingBadge`/`StatusPill`. No fake trending searches.
-- **Profile:** `ScreenHeader` ("Profile", subtitle, Appearance and Settings icon actions), identity
-  banner, Overall progress card (`GlassSurface` ELEVATED with `EpisodeProgressBar` and Activity
-  action), 2×2 `StatCard` grid (Titles, Completed, Episodes, Favourites), Statistics section with
-  Watch time / Avg rating / Busiest year / Collections-or-Planned cards, Status distribution and
-  Genre distribution bars built from real stored data, favourites poster rail, connected accounts,
-  sync/conflict/history actions and footer.
-- **Other routes** (Details, Collections, Recommendations, Settings, Appearance, Activity, Browse,
+- **Profile:** `ScreenHeader` ("Profile", subtitle, pencil/Appearance and gear/Settings icon
+  actions), compact horizontal identity card (avatar, name, provider-connected pill, Joined month,
+  bio/tags), "Your episode history." heading with ELEVATED summary card (circular `ProgressRing`
+  "Overall", Episodes/Hours/Completed metrics, tracked/streak line computed from real activity),
+  2×2 stat tiles (Titles, Episodes, Completed, Watching), 3-across Avg rating / Watch time / Day
+  streak row, busiest year / collections row, "Where your titles sit" status segmented bar with
+  `adaptiveStatusColor` legend, "Genres you gravitate to" top-5 bars, favourites poster rail,
+  connected accounts, sync/conflict/history actions and footer.
+- **Details:** full-bleed hero artwork with scrim, circular back button, neutral `Anime · AniList`
+  kicker, title/alt title, frosted dark neutral fact chips (star rating neutral), brand CTA with
+  tonal dark glass Planning button; "The story" with Read more; Trailer 16:9 rounded preview with
+  dark overlay and play circle; Related cards with relation pill, title, meta and muted star
+  rating; Credits as "Authors & original creators" glass capsule rows (avatar, name, role,
+  open-in-new), studio pills, and "Characters & voice actors" cards with inset VA rows.
+- **Other routes** (Collections, Recommendations, Settings, Appearance, Activity, Browse,
   Notifications, Profile customize) inherit the Midnight Glass theme tokens and shared primitives;
   alert dialogs, sheets and menus use the pinned surface roles, `AniShapes.sheet` and
   `phase3FieldColors()` / `settingsFieldColors()`.

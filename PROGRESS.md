@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; now `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; now `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -126,6 +126,17 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-24 - Reference-driven Profile, Calendar and Anime Details restyle (release 2.4.1)
+
+- Task: restyle Profile, Calendar and Anime Details (hero/story/trailer/related/credits) against four owner-supplied reference screenshots while keeping real stored data, existing actions/links, Midnight Glass tokens and the shared primitives.
+- Profile: `ProfileScreen` header now has pencil (profile customizer) and gear (Settings) actions; new compact horizontal `ProfileIdentityCard` (avatar, name, `${provider} Connected` green pill, "Joined <Mon yyyy>", bio/tags) shown whenever loaded; `ProfileViewModel` additively computes `joinedAt` (earliest `LibraryEntry.createdAt`) and `currentStreakDays` (zone-aware consecutive activity days ending today/yesterday). New ELEVATED summary card with animated circular `ProgressRing` + Overall percent, three ring metrics (Episodes/Hours/Completed), tracked/streak line and Activity button; 2×2 Titles/Episodes/Completed/Watching tiles; 3-across Avg rating/Watch time/Day streak; "Where your titles sit" weighted status bar with legend and "Genres you gravitate to" top-5 bars; favourites rail uses `AniPoster(118dp)`; lower account/sync/history sections untouched.
+- Calendar: `CalendarScreen` header is "Calendar" with `Release schedule · N titles airing this season` subtitle, trailing season dropdown chip (`state.seasons`, `selectSeason`) and notifications bell; controls row with mode pills, title filter dropdown (`state.filters`, `selectAnime`) and refresh. `WeekStrip` rebuilt as a glass 7-day panel with cyan selected cell and "TODAY" label; `DayHeading` renders "Airing Today (EEEE, MMM d)" / "Airing Tomorrow" with plain title counts; per-event `EventTimeLabel` ("hh:mm a · In N mins/Airing today/Scheduled/Aired") above glass `CalendarEventRow` cards (poster, title, `Episode N · ★ rating` with `RatingGold`, format/time meta, `StatusPill(WATCHING)`, hide action); collapsed `TomorrowPreviewCard` with up to three posters opens tomorrow. Removed `NextEpisodeCard`; month/upcoming modes, hidden/unavailable/empty states kept.
+- Details: `AnimeDetailsScreen` hero kicker is neutral `Anime · AniList`, `FactChip` is a frosted dark neutral pill with white star (`accent` removed), "Read more" is a neutral semibold text action; Trailer preview is rounded-large with 22% dark overlay, hairline border and 64dp play circle; Related ratings are muted `onSurfaceVariant` star + value; Credits use 15sp group labels, large glass capsule rows with 42dp avatars and open-in-new icon, and 116dp character cards (72dp avatar, inset VA row with 24dp avatar) with 10dp rail spacing. Existing Add to Library/Planning buttons, credit sheet and all interactions preserved.
+- Docs: `DESIGN.md` screens section updated for Calendar, Profile and Details; version bumped to `2.4.1` / versionCode `16` because `releases/v2.4.0/AniBasic-2.4.0-debug.apk` already exists (AGENTS.md APK rule).
+- Verification: local compile/device unavailable (no Android SDK/JDK 17/device). Static checks: brace/paren balance clean on all four edited Kotlin files, imports scanned, `git diff --check` clean; no tests or CI run yet for this pass.
+- Known gaps: no on-device visual verification against the reference screenshots (no emulator/device), no new UI tests, `:app:lintDebug` not run by CI.
+- Next concrete action: watch the `Build debug APK` CI run on `main`, fix any compile/test failure, then export the APK to `releases/v2.4.1/`.
 
 ### 2026-12-24 - Midnight Glass UI overhaul (release 2.4.0)
 

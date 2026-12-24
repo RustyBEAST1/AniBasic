@@ -31,6 +31,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 
 data class ProfileUiState(
@@ -58,6 +63,10 @@ data class ProfileUiState(
     val genreDistribution: List<Pair<String, Int>> = emptyList(),
     /** Most recent activity or library update timestamp, if any. */
     val lastActivityAt: Long? = null,
+    /** Earliest library entry's creation month, for example "Oct 2023", or null when unknown. */
+    val joinedAt: String? = null,
+    /** Consecutive days with recorded episodes, ending today or yesterday. */
+    val currentStreakDays: Int = 0,
 )
 
 private fun buildGenreDistribution(items: List<LibraryItem>): List<Pair<String, Int>> {
@@ -123,6 +132,28 @@ class ProfileViewModel @Inject constructor(
         val rated = items.mapNotNull { it.entry.personalRating }
         val latestActivity = extras.activity.maxOfOrNull { it.watchedAt } ?: 0L
         val latestUpdate = items.maxOfOrNull { it.entry.updatedAt } ?: 0L
+        val zone = ZoneId.systemDefault()
+        val joinedAt = items.mapNotNull { it.entry.createdAt.takeIf { created -> created > 0L } }
+            .minOrNull()
+            ?.let { earliest ->
+                DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
+                    .format(Instant.ofEpochMilli(earliest).atZone(zone))
+            }
+        val today = LocalDate.now(zone)
+        val yesterday = today.minusDays(1)
+        val activeDates = extras.activity
+            .map { Instant.ofEpochMilli(it.watchedAt).atZone(zone).toLocalDate() }
+            .toSet()
+        var streakCursor = when {
+            today in activeDates -> today
+            yesterday in activeDates -> yesterday
+            else -> null
+        }
+        var streakDays = 0
+        while (streakCursor != null && streakCursor in activeDates) {
+            streakDays += 1
+            streakCursor = streakCursor.minusDays(1)
+        }
         ProfileUiState(
             isLoading = false,
             accounts = accounts,
@@ -143,6 +174,8 @@ class ProfileViewModel @Inject constructor(
             statusDistribution = buildStatusDistribution(items),
             genreDistribution = buildGenreDistribution(items),
             lastActivityAt = maxOf(latestActivity, latestUpdate).takeIf { it > 0L },
+            joinedAt = joinedAt,
+            currentStreakDays = streakDays,
         )
     }.stateIn(
         scope = viewModelScope,

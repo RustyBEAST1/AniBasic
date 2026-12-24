@@ -17,25 +17,33 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,27 +59,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.phase3.CalendarEvent
 import app.anibasic.android.domain.phase3.CalendarPlanner
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniCard
-import app.anibasic.android.ui.components.AniMetaChip
+import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AppBackground
 import app.anibasic.android.ui.components.CalendarSkeleton
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassIconButton
-import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.StatusPill
+import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.RatingGold
+import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -96,6 +108,16 @@ fun CalendarScreen(
     val dims = LocalAppDimensions.current
     val zone = remember { ZoneId.systemDefault() }
     val today = state.today
+    val tomorrow = remember(today) { today.plusDays(1) }
+    val tomorrowEvents = remember(state.events, today) {
+        CalendarPlanner.eventsOnDate(state.events, today.plusDays(1))
+    }
+    val airingTitles = remember(state.events) { state.events.map { it.anime.id }.distinct().size }
+    val scheduleSubtitle = if (airingTitles > 0) {
+        "Release schedule \u00B7 $airingTitles title${if (airingTitles == 1) "" else "s"} airing this season"
+    } else {
+        "Release schedule \u00B7 your watching list"
+    }
 
     // Tick the clock only while a countdown is on screen so countdowns stay truthful.
     val nowMillis by produceState(
@@ -118,19 +140,22 @@ fun CalendarScreen(
         ) {
             item(key = "cal_header") {
                 ScreenHeader(
-                    title = "Release Calendar",
-                    subtitle = "New episodes for titles in Watching, shown in your local time (${zone.id}).",
+                    title = "Calendar",
+                    subtitle = scheduleSubtitle,
                     trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            SeasonMenuChip(
+                                selected = state.seasonFilter,
+                                seasons = state.seasons,
+                                onSelect = { viewModel.selectSeason(it) },
+                            )
                             GlassIconButton(
                                 icon = Icons.Rounded.Notifications,
                                 contentDescription = "Notification settings",
                                 onClick = onOpenNotifications,
-                            )
-                            GlassIconButton(
-                                icon = Icons.Rounded.Refresh,
-                                contentDescription = "Refresh release schedule",
-                                onClick = { viewModel.refresh() },
                             )
                         }
                     },
@@ -155,18 +180,8 @@ fun CalendarScreen(
                 return@LazyColumn
             }
 
-            if (state.nextEvent != null) {
-                item(key = "cal_next") {
-                    NextEpisodeCard(
-                        event = state.nextEvent!!,
-                        nowMillis = nowMillis,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                }
-            }
-
             item(key = "cal_modes") {
-                Column(modifier = Modifier.padding(top = 20.dp)) {
+                Column(modifier = Modifier.padding(top = 12.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -182,52 +197,31 @@ fun CalendarScreen(
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        if (state.isRefreshing) {
-                            SkeletonBone(
-                                modifier = Modifier.width(60.dp).height(12.dp),
-                                shape = AniShapes.pill,
-                            )
-                        }
+                        GlassIconButton(
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = "Refresh release schedule",
+                            onClick = { viewModel.refresh() },
+                        )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    if (state.seasons.isNotEmpty()) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            item(key = "season_all") {
-                                AniPill(
-                                    label = "All seasons",
-                                    selected = state.seasonFilter == null,
-                                    onClick = { viewModel.selectSeason(null) },
-                                )
-                            }
-                            items(state.seasons, key = { "season_${it.name}" }) { season ->
-                                AniPill(
-                                    label = season.label,
-                                    selected = state.seasonFilter == season,
-                                    onClick = { viewModel.selectSeason(season) },
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        item(key = "filter_all") {
-                            AniPill(
-                                label = "All titles",
-                                selected = state.selectedAnimeId == null,
-                                onClick = { viewModel.selectAnime(null) },
-                            )
-                        }
-                        items(state.filters, key = { "filter_${it.animeId}" }) { filter ->
-                            AniPill(
-                                label = filter.title,
-                                selected = state.selectedAnimeId == filter.animeId,
-                                onClick = { viewModel.selectAnime(filter.animeId) },
+                        TitleFilterChip(
+                            filters = state.filters,
+                            selectedAnimeId = state.selectedAnimeId,
+                            onSelect = { viewModel.selectAnime(it) },
+                        )
+                        if (state.isRefreshing) {
+                            Spacer(Modifier.width(10.dp))
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .width(120.dp)
+                                    .height(12.dp),
+                                shape = AniShapes.pill,
                             )
                         }
                     }
@@ -276,7 +270,7 @@ fun CalendarScreen(
                         DayHeading(
                             date = state.selectedDate,
                             today = today,
-                            count = state.selectedDayEvents.size,
+                            count = state.selectedDayEvents.map { it.anime.id }.distinct().size,
                         )
                     }
                     dayEvents(
@@ -287,6 +281,16 @@ fun CalendarScreen(
                         onHide = { viewModel.hideAnime(it) },
                         emptyText = "No scheduled episodes on this day for the current filter.",
                     )
+                    if (state.selectedDate == today && tomorrowEvents.isNotEmpty()) {
+                        item(key = "cal_tomorrow_preview") {
+                            TomorrowPreviewCard(
+                                events = tomorrowEvents,
+                                today = today,
+                                onClick = { viewModel.selectDate(tomorrow) },
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
+                        }
+                    }
                 }
 
                 CalendarMode.WEEK -> {
@@ -304,7 +308,7 @@ fun CalendarScreen(
                         DayHeading(
                             date = state.selectedDate,
                             today = today,
-                            count = state.selectedDayEvents.size,
+                            count = state.selectedDayEvents.map { it.anime.id }.distinct().size,
                         )
                     }
                     dayEvents(
@@ -315,6 +319,16 @@ fun CalendarScreen(
                         onHide = { viewModel.hideAnime(it) },
                         emptyText = "No scheduled episodes on this day for the current filter.",
                     )
+                    if (state.selectedDate == today && tomorrowEvents.isNotEmpty()) {
+                        item(key = "cal_tomorrow_preview") {
+                            TomorrowPreviewCard(
+                                events = tomorrowEvents,
+                                today = today,
+                                onClick = { viewModel.selectDate(tomorrow) },
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
+                        }
+                    }
                 }
 
                 CalendarMode.UPCOMING -> {
@@ -346,19 +360,30 @@ fun CalendarScreen(
                                 DayHeading(
                                     date = date,
                                     today = today,
-                                    count = events.size,
+                                    count = events.map { it.anime.id }.distinct().size,
                                     modifier = Modifier.padding(top = 18.dp),
                                 )
                             }
-                            items(events, key = { "upcoming_${it.anime.id}_${it.episode}" }) { event ->
-                                CalendarEventRow(
-                                    event = event,
-                                    nowMillis = nowMillis,
-                                    today = today,
-                                    onOpenAnime = onOpenAnime,
-                                    onHide = { viewModel.hideAnime(event.anime.id) },
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp),
-                                )
+                            events.forEachIndexed { index, event ->
+                                item(key = "upcoming_time_${event.anime.id}_${event.episode}") {
+                                    EventTimeLabel(
+                                        event = event,
+                                        nowMillis = nowMillis,
+                                        today = today,
+                                        modifier = Modifier
+                                            .padding(horizontal = 20.dp)
+                                            .padding(top = if (index == 0) 2.dp else 10.dp, bottom = 2.dp),
+                                    )
+                                }
+                                item(key = "upcoming_${event.anime.id}_${event.episode}") {
+                                    CalendarEventRow(
+                                        event = event,
+                                        today = today,
+                                        onOpenAnime = onOpenAnime,
+                                        onHide = { viewModel.hideAnime(event.anime.id) },
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -413,69 +438,209 @@ private fun unavailableReason(anilistId: Int?, stateLabel: String): String = whe
 }
 
 @Composable
-private fun NextEpisodeCard(
-    event: CalendarEvent,
-    nowMillis: Long,
-    modifier: Modifier = Modifier,
+private fun SeasonMenuChip(
+    selected: AnimeSeason?,
+    seasons: List<AnimeSeason>,
+    onSelect: (AnimeSeason?) -> Unit,
 ) {
-    val remaining = event.airingMillis() - nowMillis
-    val formatter = remember { DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()) }
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
-    AniCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        elevated = true,
-        contentPadding = PaddingValues(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RemoteArtwork(
-                url = event.anime.posterImage ?: event.anime.coverImage,
+    var expanded by remember { mutableStateOf(false) }
+    val label = "Season: ${selected?.label ?: "All"}"
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clip(AniShapes.pill)
+                .clickable(role = Role.Button, onClickLabel = "Change season filter") { expanded = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
                 modifier = Modifier
-                    .size(width = 64.dp, height = 90.dp)
-                    .clip(RoundedCornerShape(AniRadius.control)),
-                contentDescription = "${event.anime.preferredTitle} poster",
-                sizePx = 192 to 270,
-            )
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
+                    .widthIn(max = 132.dp)
+                    .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                    .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "Next episode",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = event.anime.preferredTitle,
-                    style = MaterialTheme.typography.titleLarge,
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Episode ${event.episode}  \u00B7  ${event.localDateTime.format(formatter)} at ${event.localDateTime.format(timeFormatter)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.height(10.dp))
-                val countdownShape = AniShapes.pill
-                Row(
-                    modifier = Modifier
-                        .clip(countdownShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.40f), countdownShape)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            DropdownMenuItem(
+                text = {
                     Text(
-                        text = if (remaining <= 0L) "Airing now" else "in ${CalendarPlanner.countdownText(remaining)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
+                        text = "All seasons",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (selected == null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                     )
-                }
+                },
+                trailingIcon = if (selected == null) {
+                    { MenuCheckIcon() }
+                } else {
+                    null
+                },
+                onClick = {
+                    expanded = false
+                    onSelect(null)
+                },
+            )
+            seasons.forEach { season ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = season.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (season == selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    trailingIcon = if (season == selected) {
+                        { MenuCheckIcon() }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(season)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuCheckIcon() {
+    Icon(
+        imageVector = Icons.Rounded.Check,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(18.dp),
+    )
+}
+
+@Composable
+private fun TitleFilterChip(
+    filters: List<CalendarAnimeFilter>,
+    selectedAnimeId: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedTitle = filters.firstOrNull { it.animeId == selectedAnimeId }?.title
+    Box {
+        Box(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clip(AniShapes.pill)
+                .clickable(role = Role.Button, onClickLabel = "Filter calendar by title") { expanded = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 250.dp)
+                    .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                    .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FilterList,
+                    contentDescription = null,
+                    tint = if (selectedAnimeId != null) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = selectedTitle ?: "All titles",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = "All titles",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (selectedAnimeId == null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                },
+                trailingIcon = if (selectedAnimeId == null) {
+                    { MenuCheckIcon() }
+                } else {
+                    null
+                },
+                onClick = {
+                    expanded = false
+                    onSelect(null)
+                },
+            )
+            filters.forEach { filter ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = filter.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (filter.animeId == selectedAnimeId) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    trailingIcon = if (filter.animeId == selectedAnimeId) {
+                        { MenuCheckIcon() }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(filter.animeId)
+                    },
+                )
             }
         }
     }
@@ -488,11 +653,11 @@ private fun DayHeading(
     count: Int,
     modifier: Modifier = Modifier,
 ) {
+    val todayFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()) }
     val formatter = remember { DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault()) }
-    val shortFormatter = remember { DateTimeFormatter.ofPattern("MMMM d", Locale.getDefault()) }
     val label = when (date) {
-        today -> "Today, ${date.format(shortFormatter)}"
-        today.plusDays(1) -> "Tomorrow, ${date.format(shortFormatter)}"
+        today -> "Airing Today (${date.format(todayFormatter)})"
+        today.plusDays(1) -> "Airing Tomorrow (${date.format(todayFormatter)})"
         else -> date.format(formatter)
     }
     Row(
@@ -504,14 +669,16 @@ private fun DayHeading(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(10.dp))
-        AniMetaChip(
-            label = "$count episode${if (count == 1) "" else "s"}",
-            accent = MaterialTheme.colorScheme.primary,
+        Text(
+            text = "$count title${if (count == 1) "" else "s"}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -535,15 +702,139 @@ private fun LazyListScope.dayEvents(
             )
         }
     } else {
-        items(events, key = { "day_${it.anime.id}_${it.episode}" }) { event ->
-            CalendarEventRow(
-                event = event,
-                nowMillis = nowMillis,
-                today = today,
-                onOpenAnime = onOpenAnime,
-                onHide = { onHide(event.anime.id) },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 5.dp),
-            )
+        events.forEachIndexed { index, event ->
+            val keyBase = "${event.anime.id}_${event.episode}"
+            item(key = "day_time_$keyBase") {
+                EventTimeLabel(
+                    event = event,
+                    nowMillis = nowMillis,
+                    today = today,
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp)
+                        .padding(top = if (index == 0) 2.dp else 10.dp, bottom = 2.dp),
+                )
+            }
+            item(key = "day_$keyBase") {
+                CalendarEventRow(
+                    event = event,
+                    today = today,
+                    onOpenAnime = onOpenAnime,
+                    onHide = { onHide(event.anime.id) },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventTimeLabel(
+    event: CalendarEvent,
+    nowMillis: Long,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+) {
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault()) }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = event.localDateTime.format(timeFormatter),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        Text(
+            text = "\u00B7",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = countdownStatusText(event, nowMillis, today),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun countdownStatusText(
+    event: CalendarEvent,
+    nowMillis: Long,
+    today: LocalDate,
+): String {
+    val date = event.localDateTime.toLocalDate()
+    val remaining = event.airingMillis() - nowMillis
+    return when {
+        date < today -> "Aired"
+        date > today -> "Scheduled"
+        remaining > 0L -> when {
+            remaining < 60_000L -> "In under a minute"
+            remaining < 3_600_000L -> {
+                val minutes = remaining / 60_000L
+                "In $minutes min${if (minutes == 1L) "" else "s"}"
+            }
+            else -> "In ${CalendarPlanner.countdownText(remaining)}"
+        }
+        nowMillis - event.airingMillis() <= 6L * 3_600_000L -> "Airing today"
+        else -> "Aired"
+    }
+}
+
+@Composable
+private fun TomorrowPreviewCard(
+    events: List<CalendarEvent>,
+    today: LocalDate,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tomorrow = remember(today) { today.plusDays(1) }
+    val posters = remember(events) { events.map { it.anime }.distinctBy { it.id }.take(3) }
+    val count = remember(events) { events.map { it.anime.id }.distinct().size }
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(modifier = modifier.fillMaxWidth()) {
+        DayHeading(date = tomorrow, today = today, count = count)
+        AniCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .pressScale(interactionSource, 0.985f)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = "Show tomorrow's schedule",
+                    onClick = onClick,
+                ),
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = PaddingValues(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    posters.forEach { anime ->
+                        RemoteArtwork(
+                            url = anime.posterImage ?: anime.coverImage,
+                            modifier = Modifier
+                                .size(width = 46.dp, height = 64.dp)
+                                .clip(RoundedCornerShape(AniRadius.control)),
+                            contentDescription = null,
+                            sizePx = 138 to 192,
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
@@ -832,6 +1123,7 @@ private fun WeekStrip(
     val first = days.firstOrNull()?.date
     val last = days.lastOrNull()?.date
     val rangeFormatter = remember { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()) }
+    val dayFormatter = remember { DateTimeFormatter.ofPattern("EEEEE", Locale.getDefault()) }
     val rangeLabel = if (first != null && last != null) {
         "${first.format(rangeFormatter)} - ${last.format(rangeFormatter)}"
     } else {
@@ -840,7 +1132,7 @@ private fun WeekStrip(
     AniCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -849,39 +1141,55 @@ private fun WeekStrip(
             CalendarNavButton(label = "Previous week", icon = Icons.Rounded.ChevronLeft, onClick = onPrevious)
             Text(
                 text = rangeLabel,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
+            TextButton(
+                onClick = onToday,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = "Today",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             CalendarNavButton(label = "Next week", icon = Icons.Rounded.ChevronRight, onClick = onNext)
         }
-        Spacer(Modifier.height(8.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
             days.forEach { cell ->
                 val date = cell.date
                 if (date != null) {
                     val selected = date == state.selectedDate
                     val shape = RoundedCornerShape(AniRadius.control)
-                    val dayFormatter = remember(date) { DateTimeFormatter.ofPattern("EEE", Locale.getDefault()) }
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 2.dp)
-                            .heightIn(min = 60.dp)
+                            .heightIn(min = 68.dp)
                             .clip(shape)
                             .background(
                                 when {
-                                    selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                                    cell.isToday -> MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)
+                                    selected -> MaterialTheme.colorScheme.primary
+                                    cell.isToday -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
                                     else -> Color.Transparent
                                 },
                             )
                             .then(
-                                when {
-                                    selected -> Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f), shape)
-                                    cell.isToday -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-                                    else -> Modifier
+                                if (!selected && cell.isToday) {
+                                    Modifier.border(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                                        shape = shape,
+                                    )
+                                } else {
+                                    Modifier
                                 },
                             )
                             .semantics(mergeDescendants = true) {
@@ -897,49 +1205,67 @@ private fun WeekStrip(
                                 }
                             }
                             .clickable { onSelectDate(date) }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
                             text = date.format(dayFormatter),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
                             color = if (selected) {
-                                MaterialTheme.colorScheme.primary
+                                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.80f)
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
                             maxLines = 1,
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = date.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (selected || cell.isToday) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            maxLines = 1,
                         )
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(4.dp))
                         Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(if (cell.count > 0) MaterialTheme.colorScheme.primary else Color.Transparent),
-                        )
+                            modifier = Modifier.height(12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when {
+                                cell.isToday -> Text(
+                                    text = "TODAY",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.6.sp,
+                                    ),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    maxLines = 1,
+                                )
+                                cell.count > 0 -> Box(
+                                    modifier = Modifier
+                                        .size(5.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                )
+                            }
+                        }
                     }
                 }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onToday) {
-                Text(
-                    text = "This week",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
             }
         }
     }
@@ -985,7 +1311,6 @@ private fun CalendarNavButton(
 @Composable
 private fun CalendarEventRow(
     event: CalendarEvent,
-    nowMillis: Long,
     today: LocalDate,
     onOpenAnime: (Long) -> Unit,
     onHide: () -> Unit,
@@ -996,16 +1321,10 @@ private fun CalendarEventRow(
     }
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
     val date = event.localDateTime.toLocalDate()
-    val whenText = if (date != today) {
-        event.localDateTime.format(dateTimeFormatter)
-    } else {
-        event.localDateTime.format(timeFormatter)
-    }
-    val remaining = event.airingMillis() - nowMillis
-    val countdown = when {
-        remaining > 0L -> "in ${CalendarPlanner.countdownText(remaining)}"
-        nowMillis - event.airingMillis() <= 6L * 3_600_000L -> "aired"
-        else -> null
+    val whenText = when (date) {
+        today -> "Today ${event.localDateTime.format(timeFormatter)}"
+        today.plusDays(1) -> "Tomorrow ${event.localDateTime.format(timeFormatter)}"
+        else -> event.localDateTime.format(dateTimeFormatter)
     }
     val interactionSource = remember { MutableInteractionSource() }
     AniCard(
@@ -1030,10 +1349,10 @@ private fun CalendarEventRow(
                 RemoteArtwork(
                     url = event.anime.posterImage ?: event.anime.coverImage,
                     modifier = Modifier
-                        .size(width = 50.dp, height = 70.dp)
-                        .clip(RoundedCornerShape(AniRadius.compact)),
+                        .size(width = 62.dp, height = 86.dp)
+                        .clip(RoundedCornerShape(AniRadius.control)),
                     contentDescription = "${event.anime.preferredTitle} poster",
-                    sizePx = 150 to 210,
+                    sizePx = 186 to 258,
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -1045,43 +1364,57 @@ private fun CalendarEventRow(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Text(
+                            text = "Episode ${event.episode}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        event.anime.averageRating?.let { rating ->
+                            Text(
+                                text = "\u00B7",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = RatingGold,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = formatRating(rating),
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Episode ${event.episode}  \u00B7  $whenText",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "${event.anime.format.label} \u00B7 $whenText",
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(5.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        event.anime.averageRating?.let { rating ->
-                            RatingBadge(rating = rating)
-                        }
-                        StatusPill(status = TrackingStatus.WATCHING)
-                    }
-                    if (countdown != null) {
-                        Spacer(Modifier.height(5.dp))
-                        AniMetaChip(label = countdown)
-                    }
+                    Spacer(Modifier.height(8.dp))
+                    StatusPill(status = TrackingStatus.WATCHING)
                 }
             }
-            TextButton(
+            AniIconButton(
+                icon = Icons.Rounded.VisibilityOff,
+                contentDescription = "Hide ${event.anime.preferredTitle} from calendar",
                 onClick = onHide,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .padding(end = 4.dp),
-            ) {
-                Text(
-                    text = "Hide",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                modifier = Modifier.padding(end = 2.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 36.dp,
+            )
         }
     }
 }

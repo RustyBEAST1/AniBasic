@@ -1,10 +1,15 @@
 package app.anibasic.android.ui.screens.profile
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,20 +26,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,8 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,9 +72,6 @@ import app.anibasic.android.domain.model.TrackState
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniActionRow
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.AniBasicEmblem
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
@@ -82,24 +79,30 @@ import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniPrimaryButton
+import app.anibasic.android.ui.components.AniProgressBar
 import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.components.EpisodeProgressBar
 import app.anibasic.android.ui.components.GlassIconButton
 import app.anibasic.android.ui.components.GlassSurface
 import app.anibasic.android.ui.components.GlassVariant
 import app.anibasic.android.ui.components.ProfileSkeleton
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.ScreenHeader
-import app.anibasic.android.ui.components.SectionHeader
 import app.anibasic.android.ui.components.SectionHeading
-import app.anibasic.android.ui.components.StatCard
+import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.MidnightSuccess
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
 import app.anibasic.android.ui.theme.StatusNeutral
 import app.anibasic.android.ui.theme.StatusOnHold
+import app.anibasic.android.ui.theme.aniSurface
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun ProfileScreen(
@@ -130,28 +133,29 @@ fun ProfileScreen(
             item(key = "profile_header") {
                 ScreenHeader(
                     title = "Profile",
-                    subtitle = "Your shelf, your numbers, your corner of anime.",
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            GlassIconButton(
-                                icon = Icons.Rounded.Palette,
-                                contentDescription = "Appearance",
-                                onClick = onOpenAppearance,
-                            )
                             GlassIconButton(
                                 icon = Icons.Rounded.Settings,
                                 contentDescription = "Settings",
                                 onClick = onOpenSettings,
+                            )
+                            GlassIconButton(
+                                icon = Icons.Rounded.Edit,
+                                contentDescription = "Edit profile",
+                                onClick = onOpenProfileCustomizer,
                             )
                         }
                     },
                 )
             }
 
-            if (!state.isLoading && state.profile != ProfileCustomization()) {
+            if (!state.isLoading) {
                 item(key = "profile_identity") {
                     ProfileIdentityCard(
                         profile = state.profile,
+                        connectedProvider = state.accounts.firstOrNull()?.provider,
+                        joinedAt = state.joinedAt,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
@@ -167,8 +171,10 @@ fun ProfileScreen(
                         totalAnime = state.totalAnime,
                         completedAnime = state.completedAnime,
                         episodesWatched = state.episodesWatched,
-                        favourites = state.favourites.size,
+                        stats = state.stats,
                         overallProgressPercent = state.overallProgressPercent,
+                        currentStreakDays = state.currentStreakDays,
+                        averageRating = state.averageRating,
                         onOpenActivity = onOpenActivity,
                     )
                 }
@@ -178,13 +184,11 @@ fun ProfileScreen(
                         ProfileStatsSection(
                             stats = state.stats,
                             collectionsCount = state.collectionsCount,
+                            showStats = state.profile.showStats,
                             showCollections = state.profile.showCollections,
-                            averageRating = state.averageRating,
-                            ratedCount = state.ratedCount,
                             statusDistribution = state.statusDistribution,
                             genreDistribution = state.genreDistribution,
-                            totalTitles = state.totalAnime,
-                            modifier = Modifier.padding(top = 24.dp),
+                            modifier = Modifier.padding(top = 10.dp),
                         )
                     }
                 }
@@ -206,7 +210,7 @@ fun ProfileScreen(
                                     AniPoster(
                                         anime = item.anime,
                                         onClick = { onOpenAnime(item.anime.id) },
-                                        width = 132.dp,
+                                        width = 118.dp,
                                         aspectRatio = 0.72f,
                                         isFavourite = true,
                                     )
@@ -430,118 +434,277 @@ fun ProfileScreen(
 }
 
 @Composable
+private fun ProfileSubheading(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+            .padding(bottom = 10.dp)
+            .semantics { heading() },
+    )
+}
+
+private fun groupedNumber(value: Int): String =
+    NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
+
+@Composable
 private fun ProfileSummarySection(
     totalAnime: Int,
     completedAnime: Int,
     episodesWatched: Int,
-    favourites: Int,
+    stats: ProfileStats,
     overallProgressPercent: Int,
+    currentStreakDays: Int,
+    averageRating: Double?,
     onOpenActivity: () -> Unit,
 ) {
+    val hours = stats.estimatedWatchMinutes / 60
+    val streakLabel = "$currentStreakDays day${if (currentStreakDays == 1) "" else "s"} streak"
+    val trackedLabel = when {
+        episodesWatched <= 0 && stats.estimatedWatchMinutes <= 0 -> "No episodes tracked yet"
+        hours <= 0 -> "\u2248 under 1 h tracked  \u00B7  $streakLabel"
+        else -> "\u2248 ${groupedNumber(hours)} h tracked  \u00B7  $streakLabel"
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp)
+            .padding(top = 18.dp),
     ) {
+        ProfileSubheading("Your episode history.")
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
             variant = GlassVariant.ELEVATED,
             shape = MaterialTheme.shapes.large,
-            contentPadding = 18.dp,
+            contentPadding = 16.dp,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Overall progress",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "$overallProgressPercent%",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    TextButton(
-                        onClick = onOpenActivity,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.heightIn(min = 48.dp),
+                    ProgressRing(percent = overallProgressPercent)
+                    Spacer(Modifier.width(12.dp))
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.History,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                text = "Activity",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                        RingMetric(
+                            value = groupedNumber(episodesWatched),
+                            label = "Episodes",
+                            modifier = Modifier.weight(1f),
+                        )
+                        RingMetric(
+                            value = groupedNumber(hours),
+                            label = "Hours",
+                            modifier = Modifier.weight(1f),
+                        )
+                        RingMetric(
+                            value = groupedNumber(completedAnime),
+                            label = "Completed",
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                EpisodeProgressBar(
-                    progress = overallProgressPercent / 100f,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = if (totalAnime == 0) {
-                        "Your shelf is empty — start with Discover."
-                    } else {
-                        "$completedAnime of $totalAnime titles completed on this device."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = trackedLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onOpenActivity,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "See activity",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ProfileStatTile(
+                value = groupedNumber(totalAnime),
+                label = "Titles",
+                modifier = Modifier.weight(1f),
+            )
+            ProfileStatTile(
+                value = groupedNumber(episodesWatched),
+                label = "Episodes",
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ProfileStatTile(
+                value = groupedNumber(completedAnime),
+                label = "Completed",
+                modifier = Modifier.weight(1f),
+            )
+            ProfileStatTile(
+                value = groupedNumber(stats.currentlyWatching),
+                label = "Watching",
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ProfileStatTile(
+                value = averageRating?.let { formatRating(it) } ?: "\u2014",
+                label = if (averageRating != null) "Avg rating" else "Not rated yet",
+                modifier = Modifier.weight(1f),
+                compact = true,
+            )
+            ProfileStatTile(
+                value = ProfileStatsCalculator.formatWatchTime(stats.estimatedWatchMinutes),
+                label = "Watch time",
+                modifier = Modifier.weight(1f),
+                compact = true,
+            )
+            ProfileStatTile(
+                value = currentStreakDays.toString(),
+                label = "Day streak",
+                modifier = Modifier.weight(1f),
+                compact = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgressRing(percent: Int, modifier: Modifier = Modifier) {
+    val target = percent.coerceIn(0, 100) / 100f
+    val progress by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 700),
+        label = "profileRing",
+    )
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val progressColor = MaterialTheme.colorScheme.onSurface
+    Box(modifier = modifier.size(96.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = 10.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(
+                color = trackColor,
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            if (progress > 0f) {
+                drawArc(
+                    color = progressColor,
+                    startAngle = 135f,
+                    sweepAngle = 270f * progress,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            StatCard(
-                value = totalAnime.toString(),
-                label = "Titles",
-                icon = Icons.Rounded.Movie,
-                modifier = Modifier.weight(1f),
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "$percent%",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            StatCard(
-                value = completedAnime.toString(),
-                label = "Completed",
-                icon = Icons.Rounded.CheckCircle,
-                modifier = Modifier.weight(1f),
+            Text(
+                text = "Overall",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            StatCard(
-                value = episodesWatched.toString(),
-                label = "Episodes",
-                icon = Icons.Rounded.PlayArrow,
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                value = favourites.toString(),
-                label = "Favourites",
-                icon = Icons.Rounded.Favorite,
-                accent = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.weight(1f),
-            )
-        }
+    }
+}
+
+@Composable
+private fun RingMetric(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ProfileStatTile(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    Column(
+        modifier = modifier
+            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
+            .padding(
+                horizontal = if (compact) 12.dp else 14.dp,
+                vertical = if (compact) 10.dp else 12.dp,
+            ),
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = if (compact) 16.sp else 20.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -892,63 +1055,23 @@ private fun HistoryRow(record: SyncRecord) {
 @Composable
 private fun ProfileIdentityCard(
     profile: ProfileCustomization,
+    connectedProvider: Provider?,
+    joinedAt: String?,
     modifier: Modifier = Modifier,
 ) {
-    val accent = Color(profile.accentColor)
     AniCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        elevated = true,
-        contentPadding = PaddingValues(0.dp),
+        elevated = false,
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(104.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            accent.copy(alpha = 0.34f),
-                            MaterialTheme.colorScheme.surfaceVariant,
-                        ),
-                    ),
-                ),
-        ) {
-            val banner = profile.bannerUrl?.trim().orEmpty()
-            if (banner.startsWith("https://")) {
-                RemoteArtwork(
-                    url = banner,
-                    modifier = Modifier.fillMaxSize(),
-                    contentDescription = "Profile banner",
-                    sizePx = 900 to 300,
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            ),
-                        ),
-                    ),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(y = (-34).dp)
-                    .size(76.dp)
+                    .size(64.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), CircleShape)
+                    .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), CircleShape)
                     .padding(2.dp)
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center,
@@ -962,65 +1085,92 @@ private fun ProfileIdentityCard(
                         sizePx = 220 to 220,
                     )
                 } else {
-                    AniBasicEmblem(size = 38.dp)
+                    AniBasicEmblem(size = 32.dp)
                 }
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset(y = (-24).dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = profile.displayName.trim().ifBlank { "Your display name" },
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = AniDisplay),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = AniDisplay,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 21.sp,
+                    ),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
                 )
-                val tags = listOfNotNull(
-                    profile.favouriteCharacter.trim().takeIf { it.isNotEmpty() }?.let { "Character: $it" },
-                    profile.favouriteStudio.trim().takeIf { it.isNotEmpty() }?.let { "Studio: $it" },
-                ).joinToString("  \u00B7  ")
-                if (tags.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = tags,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
+                if (connectedProvider != null) {
+                    Spacer(Modifier.height(5.dp))
+                    val pillShape = AniShapes.pill
+                    Row(
+                        modifier = Modifier
+                            .clip(pillShape)
+                            .background(MidnightSuccess.copy(alpha = 0.14f))
+                            .border(1.dp, MidnightSuccess.copy(alpha = 0.40f), pillShape)
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MidnightSuccess),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = "${connectedProvider.displayName} Connected",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MidnightSuccess,
+                            maxLines = 1,
+                        )
+                    }
                 }
-                val bio = profile.bio.trim()
-                if (bio.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
+                if (joinedAt != null) {
+                    Spacer(Modifier.height(5.dp))
                     Text(
-                        text = bio,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                if (profile.favouriteGenres.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "Favourite genres",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        text = "Joined $joinedAt",
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = profile.favouriteGenres.joinToString("  \u00B7  "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
                     )
                 }
             }
+        }
+        val bio = profile.bio.trim()
+        val tags = listOfNotNull(
+            profile.favouriteCharacter.trim().takeIf { it.isNotEmpty() }?.let { "Character: $it" },
+            profile.favouriteStudio.trim().takeIf { it.isNotEmpty() }?.let { "Studio: $it" },
+        ).joinToString("  \u00B7  ")
+        if (bio.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = bio,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (tags.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = tags,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (profile.favouriteGenres.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Favourite genres: ${profile.favouriteGenres.joinToString(" \u00B7 ")}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1029,193 +1179,175 @@ private fun ProfileIdentityCard(
 private fun ProfileStatsSection(
     stats: ProfileStats,
     collectionsCount: Int,
+    showStats: Boolean,
     showCollections: Boolean,
-    averageRating: Double?,
-    ratedCount: Int,
     statusDistribution: List<Pair<TrackingStatus, Int>>,
     genreDistribution: List<Pair<String, Int>>,
-    totalTitles: Int,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        SectionHeader(
-            title = "Statistics",
-            subtitle = "Derived from your stored statuses, episode progress and episode history. Watch time assumes 24 minutes per episode.",
-        )
-        Column(
+    val showCollectionsTile = showCollections && collectionsCount > 0
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+    ) {
+        if (showStats || showCollectionsTile) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (showStats) {
+                    ProfileStatTile(
+                        value = stats.mostWatchedYear?.toString() ?: "\u2014",
+                        label = if (stats.mostWatchedYearEpisodes > 0) {
+                            "Busiest year \u00B7 ${stats.mostWatchedYearEpisodes} ep"
+                        } else {
+                            "Busiest year"
+                        },
+                        modifier = Modifier.weight(1f),
+                        compact = true,
+                    )
+                }
+                if (showCollectionsTile) {
+                    ProfileStatTile(
+                        value = groupedNumber(collectionsCount),
+                        label = "Collections",
+                        modifier = Modifier.weight(1f),
+                        compact = true,
+                    )
+                } else if (showStats) {
+                    ProfileStatTile(
+                        value = groupedNumber(stats.planned),
+                        label = "Planned",
+                        modifier = Modifier.weight(1f),
+                        compact = true,
+                    )
+                }
+            }
+        }
+
+        if (showStats) {
+            Spacer(Modifier.height(22.dp))
+            ProfileSubheading("Where your titles sit")
+            StatusDistributionCard(distribution = statusDistribution)
+
+            Spacer(Modifier.height(22.dp))
+            ProfileSubheading("Genres you gravitate to")
+            GenreDistributionCard(genres = genreDistribution)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StatusDistributionCard(distribution: List<Pair<TrackingStatus, Int>>) {
+    AniCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        contentPadding = PaddingValues(16.dp),
+    ) {
+        val barShape = AniShapes.pill
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .height(10.dp)
+                .clip(barShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatCard(
-                    value = ProfileStatsCalculator.formatWatchTime(stats.estimatedWatchMinutes),
-                    label = "Watch time",
-                    icon = Icons.Rounded.Timelapse,
-                    modifier = Modifier.weight(1f),
+            distribution.forEach { (status, count) ->
+                Box(
+                    modifier = Modifier
+                        .weight(count.toFloat().coerceAtLeast(0.001f))
+                        .height(10.dp)
+                        .clip(barShape)
+                        .background(adaptiveStatusColor(status)),
                 )
-                StatCard(
-                    value = averageRating?.let { formatRating(it) } ?: "—",
-                    label = if (ratedCount > 0) "Avg rating" else "Not rated yet",
-                    icon = Icons.Rounded.Star,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatCard(
-                    value = stats.mostWatchedYear?.toString() ?: "—",
-                    label = if (stats.mostWatchedYearEpisodes > 0) {
-                        "Busiest year · ${stats.mostWatchedYearEpisodes} ep"
-                    } else {
-                        "Busiest year"
-                    },
-                    icon = Icons.Rounded.CalendarMonth,
-                    modifier = Modifier.weight(1f),
-                )
-                if (showCollections) {
-                    StatCard(
-                        value = collectionsCount.toString(),
-                        label = "Collections",
-                        icon = Icons.Rounded.Bookmark,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    StatCard(
-                        value = stats.planned.toString(),
-                        label = "Planned",
-                        icon = Icons.Rounded.Schedule,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            if (statusDistribution.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    contentPadding = 16.dp,
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "Status distribution",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        val maxCount = statusDistribution.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
-                        val total = totalTitles.coerceAtLeast(1)
-                        statusDistribution.forEachIndexed { index, (status, count) ->
-                            if (index > 0) Spacer(Modifier.height(12.dp))
-                            DistributionBarRow(
-                                label = status.label,
-                                valueLabel = count.toString(),
-                                shareLabel = "${count * 100 / total}%",
-                                fraction = count.toFloat() / maxCount,
-                                color = statusDistributionColor(status),
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (genreDistribution.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    contentPadding = 16.dp,
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "Genre distribution",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "Titles per genre across non-dropped entries.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        val maxCount = genreDistribution.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
-                        genreDistribution.take(8).forEachIndexed { index, (genre, count) ->
-                            if (index > 0) Spacer(Modifier.height(12.dp))
-                            DistributionBarRow(
-                                label = genre,
-                                valueLabel = count.toString(),
-                                shareLabel = null,
-                                fraction = count.toFloat() / maxCount,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        if (genreDistribution.size > 8) {
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = "+${genreDistribution.size - 8} more genres",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
         }
-    }
-}
-
-@Composable
-private fun DistributionBarRow(
-    label: String,
-    valueLabel: String,
-    shareLabel: String?,
-    fraction: Float,
-    color: Color,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (distribution.isEmpty()) {
+            Spacer(Modifier.height(10.dp))
             Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = if (shareLabel != null) "$valueLabel  \u00B7  $shareLabel" else valueLabel,
-                style = MaterialTheme.typography.labelMedium,
+                text = "Track a title to see how your statuses split.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else {
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                distribution.forEach { (status, count) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(adaptiveStatusColor(status)),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "${status.label} ${groupedNumber(count)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        EpisodeProgressBar(
-            progress = fraction,
-            modifier = Modifier.fillMaxWidth(),
-            color = color,
-        )
     }
 }
 
 @Composable
-private fun statusDistributionColor(status: TrackingStatus): Color = when (status) {
-    TrackingStatus.WATCHING -> MaterialTheme.colorScheme.primary
-    TrackingStatus.COMPLETED -> StatusCompleted
-    TrackingStatus.PLANNING -> StatusNeutral
-    TrackingStatus.ON_HOLD -> StatusOnHold
-    TrackingStatus.DROPPED -> StatusDropped
+private fun GenreDistributionCard(genres: List<Pair<String, Int>>) {
+    AniCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        contentPadding = PaddingValues(16.dp),
+    ) {
+        if (genres.isEmpty()) {
+            Text(
+                text = "Add genres to your library and your top genres will appear here.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val top = genres.take(5)
+            val maxCount = top.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                top.forEach { (genre, count) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = genre,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(96.dp),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        AniProgressBar(
+                            progress = count.toFloat() / maxCount,
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = groupedNumber(count),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(38.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

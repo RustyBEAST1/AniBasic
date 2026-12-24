@@ -305,8 +305,8 @@ fun AnimeDetailsScreen(
                                         ) {
                                             Text(
                                                 text = if (synopsisExpanded) "Show less" else "Read more",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface,
                                             )
                                         }
                                     }
@@ -724,9 +724,9 @@ private fun DetailsHero(anime: Anime) {
                 .padding(bottom = 20.dp),
         ) {
             Text(
-                text = "Anime  ·  ${anime.sourceProvider.displayName}",
+                text = "Anime \u00B7 ${anime.sourceProvider.displayName}",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
+                color = OverlayOnArt.copy(alpha = 0.9f),
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -755,7 +755,7 @@ private fun DetailsHero(anime: Anime) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                anime.averageRating?.let { FactChip(formatRating(it), accent = true, leadingStar = true) }
+                anime.averageRating?.let { FactChip(formatRating(it), leadingStar = true) }
                 if (anime.format.label != "Unknown") FactChip(anime.format.label)
                 anime.releaseYear?.let { FactChip(it.toString()) }
                 anime.episodeCount?.let { FactChip("$it episodes") }
@@ -766,37 +766,33 @@ private fun DetailsHero(anime: Anime) {
 }
 
 @Composable
-private fun FactChip(text: String, accent: Boolean = false, leadingStar: Boolean = false) {
-    val primary = MaterialTheme.colorScheme.primary
-    val contentColor = if (accent) primary else OverlayOnArt
-    Box(
+private fun FactChip(text: String, leadingStar: Boolean = false) {
+    Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (accent) primary.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.45f))
+            .background(Color.Black.copy(alpha = 0.38f))
             .border(
                 width = 1.dp,
-                color = if (accent) primary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f),
+                color = Color.White.copy(alpha = 0.22f),
                 shape = CircleShape,
             )
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (leadingStar) {
-                Icon(
-                    imageVector = Icons.Rounded.Star,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(13.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor,
-                fontWeight = if (accent) FontWeight.SemiBold else FontWeight.Normal,
+        if (leadingStar) {
+            Icon(
+                imageVector = Icons.Rounded.Star,
+                contentDescription = null,
+                tint = OverlayOnArt,
+                modifier = Modifier.size(13.dp),
             )
+            Spacer(Modifier.width(4.dp))
         }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+            color = OverlayOnArt,
+        )
     }
 }
 
@@ -1169,8 +1165,9 @@ private fun TrailerSection(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .aspectRatio(16f / 9f)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, Color.White.copy(alpha = 0.16f), MaterialTheme.shapes.large)
                 .clickable(role = Role.Button, onClickLabel = "Play trailer") { onPlay(watchUrl) },
             contentAlignment = Alignment.Center,
         ) {
@@ -1183,20 +1180,25 @@ private fun TrailerSection(
                     sizePx = 640 to 360,
                     markSize = 28.dp,
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.22f)),
+                )
             }
             Box(
                 modifier = Modifier
-                    .size(60.dp)
+                    .size(64.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.62f))
-                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = "Play trailer",
                     tint = OverlayOnArtStrong,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(32.dp),
                 )
             }
         }
@@ -1313,11 +1315,22 @@ private fun RelatedCard(
         }
         related.averageRating?.let { rating ->
             Spacer(Modifier.height(2.dp))
-            Text(
-                text = "\u2605 ${formatRating(rating)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Star,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(11.dp),
+                )
+                Text(
+                    text = formatRating(rating),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -1340,7 +1353,10 @@ private fun vaRoleLabel(raw: String): String = when (raw.trim().uppercase()) {
 private fun CreditGroupLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        ),
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp)
@@ -1393,12 +1409,12 @@ private fun CreditRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
+            .aniSurface(shape = MaterialTheme.shapes.large, elevated = false)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CreditAvatar(name = name, imageUrl = imageUrl, size = 38.dp, shape = CircleShape)
+        CreditAvatar(name = name, imageUrl = imageUrl, size = 42.dp, shape = CircleShape)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1419,7 +1435,7 @@ private fun CreditRow(
         Icon(
             imageVector = Icons.Rounded.OpenInNew,
             contentDescription = "More about $name",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             modifier = Modifier.size(16.dp),
         )
     }
@@ -1433,9 +1449,9 @@ private fun CharacterCreditCard(
 ) {
     Column(
         modifier = Modifier
-            .width(132.dp)
-            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
+            .width(116.dp)
+            .aniSurface(shape = MaterialTheme.shapes.large, elevated = false)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1445,12 +1461,12 @@ private fun CharacterCreditCard(
                 .padding(vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CreditAvatar(name = character.name, imageUrl = character.imageUrl, size = 76.dp, shape = CircleShape)
+            CreditAvatar(name = character.name, imageUrl = character.imageUrl, size = 72.dp, shape = CircleShape)
             Spacer(Modifier.height(6.dp))
             Text(
                 text = character.name,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1471,15 +1487,14 @@ private fun CharacterCreditCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp)
                     .clip(RoundedCornerShape(AniRadius.compact))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f))
                     .clickable(role = Role.Button, onClick = { onOpenVoiceActor(va) })
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                    .padding(horizontal = 5.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CreditAvatar(name = va.name, imageUrl = va.imageUrl, size = 26.dp, shape = CircleShape)
-                Spacer(Modifier.width(6.dp))
+                CreditAvatar(name = va.name, imageUrl = va.imageUrl, size = 24.dp, shape = CircleShape)
+                Spacer(Modifier.width(5.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = va.name,
@@ -1596,7 +1611,7 @@ private fun CreditsSection(
             CreditGroupLabel("Characters & voice actors")
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 itemsIndexed(
                     items = extras.characters,
