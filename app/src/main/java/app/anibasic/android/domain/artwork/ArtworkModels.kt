@@ -1,6 +1,5 @@
 package app.anibasic.android.domain.artwork
 
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.Provider
 
@@ -51,17 +50,12 @@ object ArtworkPolicy {
     const val BANNER_TARGET_RATIO = 16.0 / 9.0
 
     private val trustedHostSuffixes = listOf(
-        "btttr.cc",
         "anilist.co",
-        "myanimelist.net",
-        "kitsu.io",
-        "kitsu.app",
-        "image.tmdb.org",
     )
 
     /**
-     * Validates an image URL without performing network I/O. Only HTTPS URLs on trusted
-     * artwork CDNs (BetterPosters primary + verified catalog providers) are accepted.
+     * Validates an image URL without performing network I/O. Only HTTPS URLs on AniList's
+     * artwork CDN are accepted: posters are sourced from AniList only.
      */
     fun isValidImageUrl(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
@@ -79,9 +73,6 @@ object ArtworkPolicy {
 /** Pure artwork selection logic shared by the repository and unit tests. */
 class ArtworkResolver {
     fun candidates(anime: Anime): List<ArtworkCandidate> = buildList {
-        BetterPosterUrl.forImdb(anime.imdbId)?.let { bpUrl ->
-            add(ArtworkCandidate(bpUrl, ArtworkKind.POSTER, anime.sourceProvider, 1000, 1500, "betterposter-qa"))
-        }
         val cover = anime.coverImage?.takeIf(ArtworkPolicy::isValidImageUrl)
         val poster = anime.posterImage?.takeIf(ArtworkPolicy::isValidImageUrl)
         val banner = anime.bannerImage?.takeIf(ArtworkPolicy::isValidImageUrl)
@@ -179,9 +170,7 @@ class ArtworkResolver {
         val ratioScore = if (ratio == null) 0.65 else (1.0 - (kotlin.math.abs(ratio - targetRatio) / targetRatio)).coerceIn(0.0, 1.0)
         val priorityIndex = priority.indexOf(candidate.source).let { if (it < 0) priority.size else it }
         val priorityScore = if (priority.isEmpty()) 0.5 else 1.0 - (priorityIndex.toDouble() / priority.size)
-        val isBetterPoster = candidate.label?.startsWith("betterposter") == true
-        val sourceBoost = if (isBetterPoster) 0.35 else 0.0
-        val score = resolutionScore * 0.65 + ratioScore * 0.25 + priorityScore * 0.10 + sourceBoost
+        val score = resolutionScore * 0.65 + ratioScore * 0.25 + priorityScore * 0.10
         return ArtworkSelection(
             url = ArtworkPolicy.normalizeUrl(candidate.url),
             kind = candidate.kind,
@@ -191,7 +180,7 @@ class ArtworkResolver {
             aspectRatio = ratio,
             score = score,
             isLowResolutionFallback = false,
-            sourceLabel = if (isBetterPoster) "BetterPosters" else candidate.source.displayName,
+            sourceLabel = candidate.source.displayName,
         )
     }
 

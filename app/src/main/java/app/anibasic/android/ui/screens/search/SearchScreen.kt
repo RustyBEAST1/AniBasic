@@ -76,12 +76,12 @@ import app.anibasic.android.domain.model.SearchFilters
 import app.anibasic.android.domain.model.SearchSort
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.components.BetterPosterImage
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.ErrorStateView
 import app.anibasic.android.ui.components.RatingBadge
@@ -673,7 +673,7 @@ private fun SearchResultRow(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            BetterPosterImage(
+            AniListPosterImage(
                 anime = anime,
                 contentDescription = anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),

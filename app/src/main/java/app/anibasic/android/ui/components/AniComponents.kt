@@ -43,8 +43,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import app.anibasic.android.R
-import app.anibasic.android.data.artwork.BetterPosterUrl
-import app.anibasic.android.data.artwork.PosterResolution
+import app.anibasic.android.domain.artwork.ArtworkPolicy
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AppearanceSettings
 import app.anibasic.android.domain.model.AppearanceStyle
@@ -60,8 +59,8 @@ import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
+import app.anibasic.android.ui.theme.LocalAniListPosterRepository
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
-import app.anibasic.android.ui.theme.LocalPosterRepository
 import app.anibasic.android.ui.theme.OverlayOnArt
 import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.RatingGold
@@ -137,14 +136,61 @@ fun AniDivider(modifier: Modifier = Modifier) {
 // Artwork
 // ---------------------------------------------------------------------------
 
+/** Current AniList-only poster URL for [anime] plus whether the lookup is still in flight. */
+data class AniListPosterState(
+    val url: String?,
+    val isLoading: Boolean,
+)
+
 /**
- * Centralized poster component:
- * 1. Always attempts BetterPoster (`https://btttr.cc/poster-qa/imdb/poster-default/{imdb_id}.jpg`) first.
- * 2. If BetterPoster has no IMDb match or fails HTTP loading, silently falls back to the verified
- *    AniList/MAL/Kitsu high-quality image, or the local placeholder when unavailable.
+ * Resolves the poster for [anime] from AniList only. AniList-sourced titles reuse their own
+ * cover immediately; MAL/Kitsu titles are matched to an AniList cover by the shared
+ * [app.anibasic.android.data.repository.AniListPosterRepository].
  */
 @Composable
-fun BetterPosterImage(
+fun rememberAniListPoster(anime: Anime?): AniListPosterState {
+    val repository = LocalAniListPosterRepository.current
+    val initialUrl = remember(anime?.coverImage, anime?.posterImage) {
+        anime?.let { record ->
+            listOfNotNull(record.coverImage, record.posterImage).firstOrNull(ArtworkPolicy::isValidImageUrl)
+        }
+    }
+    val lookupKey = remember(anime?.id, anime?.anilistId, anime?.malId, anime?.kitsuId, anime?.title, initialUrl) {
+        listOf(anime?.id, anime?.anilistId, anime?.malId, anime?.kitsuId, anime?.title, initialUrl)
+    }
+    val state by produceState(
+        initialValue = AniListPosterState(
+            url = initialUrl,
+            isLoading = anime != null && initialUrl == null,
+        ),
+        key1 = lookupKey,
+    ) {
+        if (anime == null) {
+            value = AniListPosterState(url = null, isLoading = false)
+            return@produceState
+        }
+        if (initialUrl != null) {
+            value = AniListPosterState(url = initialUrl, isLoading = false)
+            return@produceState
+        }
+        value = AniListPosterState(url = null, isLoading = true)
+        val resolved = repository?.resolvePoster(anime)
+        value = AniListPosterState(url = resolved, isLoading = false)
+    }
+    return state
+}
+
+/** Convenience wrapper for backdrops and other places that only need the resolved URL. */
+@Composable
+fun rememberAniListPosterUrl(anime: Anime?): String? = rememberAniListPoster(anime).url
+
+/**
+ * Centralized poster component. Artwork comes from AniList only; while a non-AniList title is
+ * being matched it shows the skeleton placeholder, and when AniList has no cover it falls back to
+ * the typographic tile or the local placeholder.
+ */
+@Composable
+fun AniListPosterImage(
     anime: Anime,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
@@ -152,48 +198,17 @@ fun BetterPosterImage(
     contentDescription: String? = anime.preferredTitle,
     onResolvedUrl: ((String?) -> Unit)? = null,
 ) {
-    val posterRepo = LocalPosterRepository.current
     val appearance = LocalAppearanceSettings.current
-    val initialPrimary = remember(anime.id, anime.imdbId, anime.posterImage) {
-        (BetterPosterUrl.forImdb(anime.imdbId) ?: BetterPosterUrl.sanitized(anime.posterImage))
-            ?.takeUnless { posterRepo?.isUrlMarkedFailed(it) == true }
+    val poster = rememberAniListPoster(anime)
+    val activeUrl = poster.url
+    LaunchedEffect(activeUrl, poster.isLoading) {
+        if (!poster.isLoading) onResolvedUrl?.invoke(activeUrl)
     }
 
-    val resolvedState by produceState(
-        initialValue = (initialPrimary != null) to PosterResolution(
-            animeId = anime.id,
-            imdbId = anime.imdbId,
-            primaryUrl = initialPrimary,
-        ),
-        key1 = anime.id,
-        key2 = anime.imdbId,
-        key3 = anime.title,
-    ) {
-        if (initialPrimary != null) {
-            value = true to value.second
-            onResolvedUrl?.invoke(initialPrimary)
-            return@produceState
-        }
-        val resolution = posterRepo?.resolvePoster(anime)
-            ?: PosterResolution(animeId = anime.id)
-        val sanitizedResolution = resolution.copy(
-            primaryUrl = BetterPosterUrl.sanitized(resolution.primaryUrl)
-                ?.takeUnless { posterRepo?.isUrlMarkedFailed(it) == true },
-        )
-        value = true to sanitizedResolution
-        onResolvedUrl?.invoke(sanitizedResolution.primaryUrl)
-    }
-
-    val (finished, resolution) = resolvedState
-    var primaryFailed by remember(resolution.primaryUrl) { mutableStateOf(false) }
-
-    if (!finished) {
-        // Still resolving which URL to try: cat-on-skeleton placeholder instead of a blank bone.
+    if (poster.isLoading) {
         SkeletonTile(modifier = modifier)
         return
     }
-
-    val activeUrl = if (!primaryFailed) BetterPosterUrl.sanitized(resolution.primaryUrl) else null
 
     val context = LocalContext.current
     val imageRequest = remember(activeUrl, sizePx.first, sizePx.second) {
@@ -203,7 +218,7 @@ fun BetterPosterImage(
             .size(sizePx.first, sizePx.second)
             .build()
     }
-    var isImageLoading by remember(activeUrl) { mutableStateOf(false) }
+    var isImageLoading by remember(activeUrl) { mutableStateOf(!activeUrl.isNullOrBlank()) }
     var loadFailed by remember(activeUrl) { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -220,16 +235,11 @@ fun BetterPosterImage(
             onError = {
                 isImageLoading = false
                 loadFailed = true
-                if (!primaryFailed && activeUrl != null) {
-                    posterRepo?.markBetterPosterFailed(activeUrl)
-                    primaryFailed = true
-                    onResolvedUrl?.invoke(null)
-                }
             },
             contentScale = contentScale,
             modifier = Modifier.fillMaxSize(),
         )
-        if (activeUrl != null && isImageLoading) {
+        if (!activeUrl.isNullOrBlank() && isImageLoading) {
             SkeletonTile(
                 modifier = Modifier.matchParentSize(),
                 shape = RoundedCornerShape(0.dp),
@@ -339,7 +349,7 @@ fun AniPoster(
                 .clip(artShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            BetterPosterImage(
+            AniListPosterImage(
                 anime = anime,
                 contentDescription = anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),

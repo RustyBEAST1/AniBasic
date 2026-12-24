@@ -74,7 +74,7 @@ internal object AniListMapper {
             studios = json.obj("studios")?.arr("nodes")?.mapNotNull { it.objOrNull()?.str("name") } ?: emptyList(),
             averageRating = (json.double("averageScore") ?: json.double("meanScore"))?.div(10.0),
             coverImage = extraLarge ?: large ?: medium,
-            posterImage = large ?: medium ?: extraLarge,
+            posterImage = extraLarge ?: large ?: medium,
             bannerImage = banner,
             sourceProvider = Provider.ANILIST,
             siteUrl = json.str("siteUrl"),

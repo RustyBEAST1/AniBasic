@@ -191,7 +191,7 @@ and the floating nav bar are fully rounded (`AniShapes.pill` / `AniShapes.nav`);
 ## Components
 
 - `AniBackground` — full-screen canvas + backdrop for every screen.
-- `AniPoster` / `BetterPosterImage` / `RemoteArtwork` — poster card with rating badge, status badge,
+- `AniPoster` / `AniListPosterImage` / `RemoteArtwork` — poster card with rating badge, status badge,
   rank numeral, favourite marker and glass rim; one press target per card.
 - `AniCard`, `AniStatTile`, `AniActionRow`, `AniMetaChip`, `SectionHeading` — shared glass containers
   and editorial building blocks. Chips and pill actions use `aniSurface(shadow = false)` so they

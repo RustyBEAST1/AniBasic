@@ -19,11 +19,6 @@ object ApiConfig {
     const val KITSU_BASE_URL = "https://kitsu.io/"
     const val KITSU_TOKEN_URL = "https://kitsu.io/api/oauth/token"
 
-    const val BETTERPOSTER_BASE_URL =
-        "https://btttr.cc/RYxBCoAgFETvMmu7gFeJFh8VCTRFf4sQ7x5q5u7NzGMKFDG5YDPkDkdsMm8eYmKGAAdNTy8HrY4goII_L9vnD_PCJnAyl57KH5oUQ7wdpT5MHucRh4A3TJCl1hc/"
-    const val BETTERPOSTER_POSTER_PREFIX = "https://btttr.cc/poster-qa/imdb/poster-default/"
-    const val CINEMETA_BASE_URL = "https://v3-cinemeta.strem.io/"
-
     val anilistClientId: String get() = BuildConfig.ANILIST_CLIENT_ID.trim()
     val anilistClientSecret: String get() = BuildConfig.ANILIST_CLIENT_SECRET.trim()
     val anilistRedirectUri: String get() = BuildConfig.ANILIST_REDIRECT_URI.trim()

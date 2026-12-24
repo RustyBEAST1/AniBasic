@@ -68,7 +68,7 @@ data class EpisodeProgress(
 
 /**
  * One entry in the watch timeline, derived from recorded episode progress joined with its anime.
- * `artworkUrl` prefers the BetterPoster IMDb URL and falls back to the stored poster/cover.
+ * `artworkUrl` is the stored AniList poster/cover.
  */
 data class ActivityItem(
     val animeId: Long,

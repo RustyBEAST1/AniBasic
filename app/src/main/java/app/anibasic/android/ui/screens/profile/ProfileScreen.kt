@@ -463,7 +463,7 @@ private fun SummaryCard(
 }
 
 private fun providerHint(provider: Provider): String = when (provider) {
-    Provider.ANILIST -> "Sign in with AniList OAuth"
+    Provider.ANILIST -> "Sign in with AniList inside the app"
     Provider.MYANIMELIST -> "Sign in with MyAnimeList OAuth"
     Provider.KITSU -> "Sign in with your Kitsu email and password"
 }

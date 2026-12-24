@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.userMessage
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.ActivityItem
 import app.anibasic.android.domain.model.AiringEpisode
 import app.anibasic.android.domain.model.Anime
@@ -25,7 +24,6 @@ import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.domain.repository.PreferencesRepository
 import app.anibasic.android.domain.usecase.GetHomeFeedUseCase
 import app.anibasic.android.domain.usecase.ObserveLibraryUseCase
-import app.anibasic.android.domain.usecase.ResolveArtworkUseCase
 import app.anibasic.android.domain.usecase.UpdateEpisodeProgressUseCase
 import app.anibasic.android.ui.theme.AnimeAtmosphere
 import app.anibasic.android.ui.theme.AtmosphereExtractor
@@ -35,17 +33,12 @@ import coil.request.SuccessResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -246,7 +239,6 @@ class DiscoverViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val libraryRepository: LibraryRepository,
     private val phase3Repository: Phase3Repository,
-    private val resolveArtwork: ResolveArtworkUseCase,
 ) : ViewModel() {
 
     private val zone: ZoneId = ZoneId.systemDefault()
@@ -377,50 +369,15 @@ class DiscoverViewModel @Inject constructor(
             )
 
             val hero = trendingList.firstOrNull() ?: popularList.firstOrNull()
-            // Lazily enrich top visible rail posters (including the hero) with BetterPosters.
-            // Fetch a few at a time and publish one aggregated state update instead of one per title.
-            val toEnrich = (listOfNotNull(hero) + trendingList.take(6) + seasonalList.take(6) + popularList.take(6))
-                .distinctBy { it.id }
-                .filter { it.id != 0L }
-            val posterUpdates: Map<Long, String> = coroutineScope {
-                val permits = Semaphore(4)
-                toEnrich.map { anime ->
-                    async {
-                        val newPoster = permits.withPermit { resolvePosterUrl(anime.id) } ?: return@async null
-                        if (BetterPosterUrl.isBetterPosterUrl(newPoster) && newPoster != anime.posterImage) {
-                            anime.id to newPoster
-                        } else {
-                            null
-                        }
-                    }
-                }.awaitAll().filterNotNull().toMap()
+            val heroUrl = hero?.let { anime ->
+                listOfNotNull(anime.posterImage, anime.coverImage, anime.bannerImage)
+                    .firstOrNull { it.isNotBlank() }
             }
-
-            if (hero != null) {
-                val resolvedUrl = posterUpdates[hero.id]
-                    ?: hero.posterImage
-                    ?: hero.coverImage
-                    ?: hero.bannerImage
-                if (resolvedUrl != null) {
-                    extractAtmosphere(resolvedUrl)
-                }
-            }
-
-            if (posterUpdates.isNotEmpty()) {
-                fun List<Anime>.withResolvedPosters(): List<Anime> = map { anime ->
-                    posterUpdates[anime.id]?.let { anime.copy(posterImage = it) } ?: anime
-                }
-                feedState.value = feedState.value.copy(
-                    trending = feedState.value.trending.withResolvedPosters(),
-                    seasonal = feedState.value.seasonal.withResolvedPosters(),
-                    popular = feedState.value.popular.withResolvedPosters(),
-                )
+            if (heroUrl != null) {
+                extractAtmosphere(heroUrl)
             }
         }
     }
-
-    private suspend fun resolvePosterUrl(animeId: Long): String? =
-        (resolveArtwork(animeId) as? AppResult.Success)?.data?.poster?.url
 
     fun incrementEpisode(animeId: Long) {
         viewModelScope.launch {

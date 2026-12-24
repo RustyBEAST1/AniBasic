@@ -102,7 +102,6 @@ import app.anibasic.android.domain.model.RelatedAnime
 import app.anibasic.android.domain.model.StaffCredit
 import app.anibasic.android.domain.model.TrailerInfo
 import app.anibasic.android.domain.model.VoiceActorCredit
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.model.LibraryEntry
@@ -111,11 +110,11 @@ import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniProgressBar
 import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.components.BetterPosterImage
 import app.anibasic.android.ui.components.DetailsSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
@@ -125,6 +124,7 @@ import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.SynopsisBlock
 import app.anibasic.android.ui.components.SynopsisParser
 import app.anibasic.android.ui.components.formatRating
+import app.anibasic.android.ui.components.rememberAniListPosterUrl
 import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
@@ -190,11 +190,7 @@ fun AnimeDetailsScreen(
     }
 
     // Artwork-led hero: the title's poster also feeds the blurred cinematic backdrop.
-    val backdropArt = remember(anime?.id, anime?.imdbId, anime?.posterImage) {
-        anime?.let { title ->
-            BetterPosterUrl.forImdb(title.imdbId) ?: BetterPosterUrl.sanitized(title.posterImage)
-        }
-    }
+    val backdropArt = rememberAniListPosterUrl(anime)
 
     AniBackground(glowColor = glow, artworkUrl = backdropArt) {
         when {
@@ -690,7 +686,7 @@ private fun DetailsHero(anime: Anime) {
             .fillMaxWidth()
             .height(heroHeight),
     ) {
-        BetterPosterImage(
+        AniListPosterImage(
             anime = anime,
             contentDescription = anime.preferredTitle,
             modifier = Modifier.fillMaxSize(),

@@ -63,25 +63,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniActionRow
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniProgressBar
 import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniStatTile
-import app.anibasic.android.ui.components.BetterPosterImage
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.StatusPill
 import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.gridCellsFor
 import app.anibasic.android.ui.components.metaLine
+import app.anibasic.android.ui.components.rememberAniListPosterUrl
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAniSurfaces
@@ -111,11 +111,7 @@ fun LibraryScreen(
     // The first library title drives the blurred backdrop; it only changes when that title changes,
     // never on scroll, so the backdrop is loaded once and reused from the LRU cache.
     val focusItem = state.items.firstOrNull()?.anime
-    val backdropArt = remember(focusItem?.id, focusItem?.imdbId, focusItem?.posterImage) {
-        focusItem?.let { anime ->
-            BetterPosterUrl.forImdb(anime.imdbId) ?: BetterPosterUrl.sanitized(anime.posterImage)
-        }
-    }
+    val backdropArt = rememberAniListPosterUrl(focusItem)
 
     AniBackground(artworkUrl = backdropArt) {
         LazyVerticalGrid(
@@ -556,7 +552,7 @@ private fun LibraryListRow(
                 .clip(posterShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            BetterPosterImage(
+            AniListPosterImage(
                 anime = item.anime,
                 contentDescription = item.anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),

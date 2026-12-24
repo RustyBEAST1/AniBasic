@@ -42,6 +42,7 @@ data class SettingsUiState(
     val accounts: Map<Provider, ConnectedAccount> = emptyMap(),
     val showKitsuLoginDialog: Boolean = false,
     val showAniListCallbackDialog: Boolean = false,
+    val aniListAuthUrl: String? = null,
     val statusMessage: String? = null,
 )
 
@@ -55,6 +56,7 @@ class SettingsViewModel @Inject constructor(
 
     private val kitsuDialogFlow = MutableStateFlow(false)
     private val anilistDialogFlow = MutableStateFlow(false)
+    private val anilistAuthUrlFlow = MutableStateFlow<String?>(null)
     private val messageFlow = MutableStateFlow<String?>(null)
 
     init {
@@ -62,6 +64,7 @@ class SettingsViewModel @Inject constructor(
             authRepository.observeAccounts().collect { accounts ->
                 if (accounts.any { it.provider == Provider.ANILIST }) {
                     anilistDialogFlow.value = false
+                    anilistAuthUrlFlow.value = null
                 }
             }
         }
@@ -71,9 +74,9 @@ class SettingsViewModel @Inject constructor(
         preferencesRepository.preferences,
         preferencesRepository.observeAppearance(),
         authRepository.observeAccounts(),
-        combine(kitsuDialogFlow, anilistDialogFlow) { k, a -> k to a },
+        combine(kitsuDialogFlow, anilistDialogFlow, anilistAuthUrlFlow) { k, a, url -> Triple(k, a, url) },
         messageFlow,
-    ) { prefs, app, accounts, (showKitsu, showAnilist), msg ->
+    ) { prefs, app, accounts, (showKitsu, showAnilist, aniListAuthUrl), msg ->
         val preset = when (app.accentPalette) {
             AccentPalette.SILVER -> AccentPreset.SILVER
             AccentPalette.RED, AccentPalette.CRIMSON, AccentPalette.ROSE -> AccentPreset.RED
@@ -91,6 +94,7 @@ class SettingsViewModel @Inject constructor(
             accounts = accounts.associateBy { it.provider },
             showKitsuLoginDialog = showKitsu,
             showAniListCallbackDialog = showAnilist,
+            aniListAuthUrl = aniListAuthUrl,
             statusMessage = msg,
         )
     }.stateIn(
@@ -174,15 +178,19 @@ class SettingsViewModel @Inject constructor(
                     when (launch.data.flowType) {
                         AuthFlowType.BROWSER_REDIRECT -> {
                             val url = launch.data.authorizationUrl ?: return@launch
+                            if (provider == Provider.ANILIST) {
+                                // AniList sign-in opens in the in-app browser dialog instead of
+                                // leaving the app for a Custom Tab.
+                                anilistDialogFlow.value = false
+                                anilistAuthUrlFlow.value = url
+                                return@launch
+                            }
                             val intent = CustomTabsIntent.Builder().build().intent.apply {
                                 data = url.toUri()
                                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             try {
                                 context.startActivity(intent)
-                                if (provider == Provider.ANILIST) {
-                                    anilistDialogFlow.value = true
-                                }
                             } catch (_: ActivityNotFoundException) {
                                 messageFlow.value = "No browser app found to open ${provider.displayName} sign-in."
                             }
@@ -225,12 +233,23 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissAniListDialog() {
         anilistDialogFlow.value = false
+        anilistAuthUrlFlow.value = null
+    }
+
+    fun dismissAniListAuth() {
+        anilistAuthUrlFlow.value = null
+    }
+
+    fun openAniListManualEntry() {
+        anilistAuthUrlFlow.value = null
+        anilistDialogFlow.value = true
     }
 
     fun completeAniListRedirect(input: String) {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return
         anilistDialogFlow.value = false
+        anilistAuthUrlFlow.value = null
         val uriString = if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("anibasic://")) {
             trimmed
         } else {

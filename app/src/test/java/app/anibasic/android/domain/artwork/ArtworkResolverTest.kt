@@ -14,37 +14,40 @@ class ArtworkResolverTest {
     private val resolver = ArtworkResolver()
 
     @Test
-    fun `accepts BetterPoster and verified provider CDN URLs while rejecting untrusted hosts`() {
+    fun `accepts only AniList CDN URLs while rejecting other hosts`() {
         assertFalse(ArtworkPolicy.isValidImageUrl(null))
         assertFalse(ArtworkPolicy.isValidImageUrl(""))
         assertFalse(ArtworkPolicy.isValidImageUrl("http://insecure.anilist.co/poster.jpg"))
         assertFalse(ArtworkPolicy.isValidImageUrl("https://evil.example.com/poster.jpg"))
-        assertTrue(ArtworkPolicy.isValidImageUrl("https://btttr.cc/poster-qa/imdb/poster-default/tt26743760.jpg"))
+        assertFalse(ArtworkPolicy.isValidImageUrl("https://btttr.cc/poster-qa/imdb/poster-default/tt26743760.jpg"))
+        assertFalse(ArtworkPolicy.isValidImageUrl("https://cdn.myanimelist.net/images/anime/4/19644l.jpg"))
+        assertFalse(ArtworkPolicy.isValidImageUrl("https://media.kitsu.app/poster.jpg"))
+        assertFalse(ArtworkPolicy.isValidImageUrl("https://image.tmdb.org/t/p/w500/poster.jpg"))
+        assertFalse(ArtworkPolicy.isValidImageUrl("https://anilist.co.evil.example.com/poster.jpg"))
         assertTrue(ArtworkPolicy.isValidImageUrl("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1.jpg"))
-        assertTrue(ArtworkPolicy.isValidImageUrl("https://cdn.myanimelist.net/images/anime/4/19644l.jpg"))
-        assertTrue(ArtworkPolicy.isValidImageUrl("https://media.kitsu.app/poster.jpg"))
+        assertTrue(ArtworkPolicy.isValidImageUrl("https://anilist.co/file/anilistcdn/media/anime/cover/large/bx1.jpg"))
     }
 
     @Test
-    fun `prioritizes BetterPoster over AniList fallback when IMDb ID is resolved`() {
+    fun `uses the AniList poster and ignores non-AniList artwork`() {
         val anime = Anime(
             id = 7L,
             imdbId = "tt0213338",
             title = "Cowboy Bebop",
             posterImage = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1.jpg",
             coverImage = "https://cdn.myanimelist.net/images/anime/4/19644l.jpg",
-            sourceProvider = Provider.ANILIST,
+            sourceProvider = Provider.MYANIMELIST,
         )
 
         val resolved = resolver.resolve(anime, highQualityOnly = true)
         assertEquals(7L, resolved.animeId)
         assertNotNull(resolved.poster)
-        assertEquals("https://btttr.cc/poster-qa/imdb/poster-default/tt0213338.jpg", resolved.poster?.url)
+        assertEquals("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1.jpg", resolved.poster?.url)
         assertFalse(resolved.usePosterFallback)
     }
 
     @Test
-    fun `falls back to verified provider artwork when no IMDb ID exists`() {
+    fun `resolves AniList artwork when available`() {
         val anime = Anime(
             id = 8L,
             title = "Frieren",

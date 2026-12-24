@@ -15,14 +15,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.userMessage
-import app.anibasic.android.data.artwork.BetterPosterRepository
+import app.anibasic.android.data.repository.AniListPosterRepository
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
 import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.SyncTrigger
 import app.anibasic.android.domain.repository.AuthRepository
 import app.anibasic.android.domain.usecase.SyncProviderUseCase
 import app.anibasic.android.ui.navigation.AniBasicAppShell
-import app.anibasic.android.ui.theme.LocalPosterRepository
+import app.anibasic.android.ui.theme.LocalAniListPosterRepository
 import app.anibasic.android.ui.theme.AniBasicTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var preferencesRepository: PreferencesRepositoryImpl
     @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var syncProvider: SyncProviderUseCase
-    @Inject lateinit var betterPosterRepository: BetterPosterRepository
+    @Inject lateinit var aniListPosterRepository: AniListPosterRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            CompositionLocalProvider(LocalPosterRepository provides betterPosterRepository) {
+            CompositionLocalProvider(LocalAniListPosterRepository provides aniListPosterRepository) {
                 AniBasicTheme(appearance = appearance) {
                     AniBasicAppShell()
                 }

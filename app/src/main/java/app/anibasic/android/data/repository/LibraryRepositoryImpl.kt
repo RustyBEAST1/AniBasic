@@ -16,7 +16,6 @@ import app.anibasic.android.data.local.entity.FavouriteEntity
 import app.anibasic.android.data.local.entity.LibraryTombstoneEntity
 import app.anibasic.android.data.local.mapper.toDomain
 import app.anibasic.android.data.local.mapper.toEntity
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.ActivityItem
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.EpisodeProgress
@@ -75,8 +74,7 @@ class LibraryRepositoryImpl @Inject constructor(
                     episodeNumber = row.episodeNumber,
                     totalEpisodes = row.episodeCount,
                     watchedAt = row.watchedAt,
-                    artworkUrl = BetterPosterUrl.forImdb(row.imdbId)
-                        ?: BetterPosterUrl.sanitized(row.posterImage ?: row.coverImage),
+                    artworkUrl = row.posterImage ?: row.coverImage,
                 )
             }
         }

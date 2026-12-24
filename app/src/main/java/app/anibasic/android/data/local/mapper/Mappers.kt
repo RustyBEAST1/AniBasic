@@ -1,6 +1,5 @@
 package app.anibasic.android.data.local.mapper
 
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.data.local.entity.AnimeEntity
 import app.anibasic.android.data.local.entity.CachedArtworkEntity
 import app.anibasic.android.data.local.entity.ConnectedAccountEntity
@@ -127,9 +126,7 @@ fun LibraryEntryWithAnime.toDomain(): LibraryItem {
     return LibraryItem(
         entry = entry.toDomain(),
         anime = domainAnime,
-        primaryArtwork = BetterPosterUrl.forImdb(domainAnime.imdbId)
-            ?: domainAnime.posterImage
-            ?: domainAnime.coverImage,
+        primaryArtwork = domainAnime.coverImage ?: domainAnime.posterImage,
         bannerArtwork = domainAnime.bannerImage,
     )
 }

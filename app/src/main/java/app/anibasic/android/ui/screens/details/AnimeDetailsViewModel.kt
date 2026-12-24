@@ -10,8 +10,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.userMessage
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
+import app.anibasic.android.domain.artwork.ArtworkPolicy
 import app.anibasic.android.domain.artwork.ResolvedArtwork
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.CreditKind
@@ -364,8 +364,9 @@ class AnimeDetailsViewModel @Inject constructor(
     }
 
     private fun extractAtmosphereFor(anime: Anime) {
-        val url = artworkState.value?.poster?.url?.let(BetterPosterUrl::sanitized)
-            ?: BetterPosterUrl.forImdb(anime.imdbId)
+        val url = artworkState.value?.poster?.url?.takeIf(ArtworkPolicy::isValidImageUrl)
+            ?: anime.posterImage?.takeIf(ArtworkPolicy::isValidImageUrl)
+            ?: anime.coverImage?.takeIf(ArtworkPolicy::isValidImageUrl)
             ?: return
 
         // Same artwork URL is already loaded/loading: avoid a duplicate Coil request.

@@ -3,8 +3,6 @@ package app.anibasic.android.di
 import android.content.Context
 import androidx.room.Room
 import app.anibasic.android.core.ApiConfig
-import app.anibasic.android.data.artwork.BetterPosterApi
-import app.anibasic.android.data.artwork.CinemetaApi
 import app.anibasic.android.data.local.DatabaseMigrations
 import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
@@ -153,26 +151,6 @@ object NetworkModule {
             .addConverterFactory(NetworkJson.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(OAuthTokenApi::class.java)
-
-    @Provides
-    @Singleton
-    fun provideBetterPosterApi(client: OkHttpClient): BetterPosterApi =
-        Retrofit.Builder()
-            .baseUrl(ApiConfig.BETTERPOSTER_BASE_URL)
-            .client(client)
-            .addConverterFactory(NetworkJson.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(BetterPosterApi::class.java)
-
-    @Provides
-    @Singleton
-    fun provideCinemetaApi(client: OkHttpClient): CinemetaApi =
-        Retrofit.Builder()
-            .baseUrl(ApiConfig.CINEMETA_BASE_URL)
-            .client(client)
-            .addConverterFactory(NetworkJson.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(CinemetaApi::class.java)
 
     @Provides
     @Singleton

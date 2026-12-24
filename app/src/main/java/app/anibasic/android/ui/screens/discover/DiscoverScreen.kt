@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.anibasic.android.data.artwork.BetterPosterUrl
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.HomeSectionType
 import app.anibasic.android.domain.model.LibraryItem
@@ -79,12 +78,12 @@ import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.components.AniBasicEmblem
+import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniProgressBar
-import app.anibasic.android.ui.components.BetterPosterImage
 import app.anibasic.android.ui.components.DiscoverSkeleton
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.ErrorStateView
@@ -94,6 +93,7 @@ import app.anibasic.android.ui.components.StatusBadge
 import app.anibasic.android.ui.components.asSynopsis
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.metaLine
+import app.anibasic.android.ui.components.rememberAniListPosterUrl
 import app.anibasic.android.ui.screens.browse.BrowseCategory
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
@@ -138,11 +138,7 @@ fun DiscoverScreen(
 
     // The spotlight cover drives the blurred cinematic backdrop under the glass bento.
     val cover = state.featuredItems.firstOrNull()
-    val backdropArt = remember(cover?.id, cover?.imdbId, cover?.posterImage) {
-        cover?.let { anime ->
-            BetterPosterUrl.forImdb(anime.imdbId) ?: BetterPosterUrl.sanitized(anime.posterImage)
-        }
-    }
+    val backdropArt = rememberAniListPosterUrl(cover)
 
     AniBackground(glowColor = glow, artworkUrl = backdropArt) {
         when {
@@ -1027,7 +1023,7 @@ private fun CoverCard(
             return@CoverArtSlot
         }
 
-        BetterPosterImage(
+        AniListPosterImage(
             anime = anime,
             contentDescription = anime.preferredTitle,
             modifier = Modifier.fillMaxSize(),
@@ -1236,7 +1232,7 @@ private fun UpNextCard(
                         .clip(RoundedCornerShape(AniRadius.compact))
                         .background(scheme.surfaceVariant),
                 ) {
-                    BetterPosterImage(
+                    AniListPosterImage(
                         anime = item.anime,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
@@ -1415,7 +1411,7 @@ private fun TrendingPoster(
                 .clip(RoundedCornerShape(AniRadius.compact))
                 .background(scheme.surfaceVariant),
         ) {
-            BetterPosterImage(
+            AniListPosterImage(
                 anime = anime,
                 contentDescription = anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),
@@ -1599,7 +1595,7 @@ private fun ContinueCard(
                 .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            BetterPosterImage(
+            AniListPosterImage(
                 anime = item.anime,
                 contentDescription = item.anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),
@@ -1767,7 +1763,7 @@ private fun SeasonalRow(
                     .clip(RoundedCornerShape(AniRadius.compact))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                BetterPosterImage(
+                AniListPosterImage(
                     anime = anime,
                     contentDescription = anime.preferredTitle,
                     modifier = Modifier.fillMaxSize(),
@@ -1859,7 +1855,7 @@ private fun DiscoverFooter() {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Catalog data from AniList, MyAnimeList & Kitsu  ·  Posters via BetterPoster",
+            text = "Catalog data from AniList, MyAnimeList & Kitsu  ·  Posters via AniList",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

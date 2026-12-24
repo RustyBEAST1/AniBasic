@@ -5,7 +5,7 @@ import app.anibasic.android.core.AppError
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.appCall
 import app.anibasic.android.core.runSuspendCatching
-import app.anibasic.android.data.artwork.BetterPosterUrl
+import app.anibasic.android.domain.artwork.ArtworkPolicy
 import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
 import app.anibasic.android.data.local.mapper.toDomain
@@ -215,6 +215,13 @@ class AnimeRepositoryImpl @Inject constructor(
         return sanitized
     }
 
+    /** Posters come from AniList only, so a valid AniList image always wins over provider CDN art. */
+    private fun preferAniListArtwork(incoming: String?, existing: String?): String? = when {
+        incoming != null && ArtworkPolicy.isValidImageUrl(incoming) -> incoming
+        existing != null && ArtworkPolicy.isValidImageUrl(existing) -> existing
+        else -> incoming ?: existing
+    }
+
     private fun mergeAnime(existing: Anime, incoming: Anime): Anime {
         val mergedTitle = incoming.title.ifBlank { existing.title }
         val normalizedMergedTitle = mergedTitle.trim().lowercase()
@@ -247,8 +254,8 @@ class AnimeRepositoryImpl @Inject constructor(
             airingStatus = if (incoming.airingStatus != app.anibasic.android.domain.model.AiringStatus.UNKNOWN) incoming.airingStatus else existing.airingStatus,
             studios = incoming.studios.ifEmpty { existing.studios },
             averageRating = incoming.averageRating ?: existing.averageRating,
-            coverImage = incoming.coverImage ?: existing.coverImage,
-            posterImage = incoming.posterImage ?: existing.posterImage,
+            coverImage = preferAniListArtwork(incoming.coverImage, existing.coverImage),
+            posterImage = preferAniListArtwork(incoming.posterImage, existing.posterImage),
             bannerImage = incoming.bannerImage ?: existing.bannerImage,
             siteUrl = incoming.siteUrl ?: existing.siteUrl,
             // Keep cached relations/credits/trailer when a lighter provider payload arrives.

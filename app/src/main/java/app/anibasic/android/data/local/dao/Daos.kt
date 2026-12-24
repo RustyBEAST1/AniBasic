@@ -51,6 +51,9 @@ interface AnimeDao {
     @Query("UPDATE anime SET imdb_id = :imdbId WHERE id = :animeId")
     suspend fun updateImdbId(animeId: Long, imdbId: String)
 
+    @Query("UPDATE anime SET cover_image = :url, poster_image = :url WHERE id = :animeId")
+    suspend fun updatePosterArtwork(animeId: Long, url: String)
+
     /**
      * Fetches candidate rows for any title field, including the JSON-encoded alternative titles.
      * Callers must verify matches with the normalized identity rules in `AnimeMatcher`.
