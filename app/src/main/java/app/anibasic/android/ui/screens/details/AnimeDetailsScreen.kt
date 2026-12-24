@@ -781,7 +781,6 @@ private fun statusHint(status: TrackingStatus): String = when (status) {
 }
 
 /**
-/**
  * Smoked-glass synopsis panel. Long synopses clip to six lines and expand smoothly with the
  * header-right "Read more" toggle (snapping instantly when reduced motion is active).
  */
