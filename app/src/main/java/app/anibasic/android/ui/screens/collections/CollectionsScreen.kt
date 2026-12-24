@@ -361,7 +361,7 @@ internal fun CollectionEditorDialog(
     var name by rememberSaveable(editing?.id) { mutableStateOf(editing?.name ?: "") }
     var description by rememberSaveable(editing?.id) { mutableStateOf(editing?.description ?: "") }
     var cover by rememberSaveable(editing?.id) { mutableStateOf(editing?.coverImageUrl ?: "") }
-    var accent by rememberSaveable(editing?.id) { mutableLongStateOf(editing?.accentColor ?: 0xFFD2DDEE) }
+    var accent by rememberSaveable(editing?.id) { mutableLongStateOf(editing?.accentColor ?: 0xFFF2CE7A) }
     var isPublic by rememberSaveable(editing?.id) { mutableStateOf(editing?.isPublic ?: false) }
 
     AlertDialog(

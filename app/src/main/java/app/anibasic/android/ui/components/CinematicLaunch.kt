@@ -56,7 +56,7 @@ object LaunchGate {
 }
 
 /**
- * Cinematic launch: graphite silver ink -> ice bloom light -> a thin streak crossing the frame ->
+ * Cinematic launch: smoked ink -> warm gold bloom light -> a thin gold streak crossing the frame ->
  * blossom emblem and wordmark rising into view -> dissolve into Discover. Discover initialises
  * underneath, so this overlay never gates navigation or data loading. Reduced-motion users get a
  * short, still title card with no streak or movement.
@@ -115,8 +115,8 @@ fun CinematicLaunchOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width * 0.5f, size.height * 0.46f)
             val radius = max(size.width, size.height) * 0.58f
-            // Ice-blue bloom wash in the upper corners, independent of the reveal clock so the
-            // first frame already carries the silver-chrome atmosphere.
+            // Warm gold bloom wash in the upper corners, independent of the reveal clock so the
+            // first frame already carries the smoked-gold atmosphere.
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(sakura.copy(alpha = 0.16f), Color.Transparent),

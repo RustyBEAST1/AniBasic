@@ -36,7 +36,7 @@ fun AniBasicTheme(
     }
     val palettePrimary = world.accent
     val primary = if (appearance.dynamicDetailAtmosphere && atmosphere != null) atmosphere.accent else palettePrimary
-    // Warm gold, silver and other bright accents take deep ink; deeper accents keep white ink.
+    // Warm gold and other bright accents take deep ink; deeper accents keep white ink.
     val onPrimary = if (primary.luminance() > 0.32f) Color(0xFF1A1408) else Color.White
 
     val colorScheme = if (isDark) {

@@ -21,7 +21,7 @@ interface Phase3Repository {
         name: String,
         description: String = "",
         coverImageUrl: String? = null,
-        accentColor: Long = 0xFFD2DDEE,
+        accentColor: Long = 0xFFF2CE7A,
     ): Long
     suspend fun updateCollection(
         id: Long,

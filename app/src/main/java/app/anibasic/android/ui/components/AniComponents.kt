@@ -61,6 +61,7 @@ import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAniListPosterRepository
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.OverlayOnArt
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.RatingGold
 import app.anibasic.android.ui.theme.StatusCompleted
@@ -361,7 +362,7 @@ fun AniPoster(
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.34f), Color.Transparent),
+                            listOf(OverlayScrim.copy(alpha = 0.34f), Color.Transparent),
                         ),
                     ),
             )
@@ -372,7 +373,7 @@ fun AniPoster(
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.74f)),
+                            listOf(Color.Transparent, OverlayScrim.copy(alpha = 0.74f)),
                         ),
                     ),
             )
@@ -404,7 +405,7 @@ fun AniPoster(
                         .align(Alignment.TopStart)
                         .padding(8.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .background(OverlayScrim.copy(alpha = 0.5f))
                         .padding(5.dp),
                 ) {
                     Icon(
@@ -429,13 +430,13 @@ fun AniPoster(
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
+                        .background(OverlayScrim.copy(alpha = 0.6f))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = OverlayOnArtStrong,
                         maxLines = 1,
                     )
                 }
@@ -693,7 +694,7 @@ fun AniPrimaryButton(
         if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
             filled.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), shape)
         } else {
-            filled.border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+            filled.border(1.dp, OverlayOnArtStrong.copy(alpha = 0.16f), shape)
         }
     } else {
         Modifier
@@ -822,7 +823,7 @@ fun AniIconButton(
             if (glassRim) {
                 filledCircle.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), CircleShape)
             } else {
-                filledCircle.border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                filledCircle.border(1.dp, OverlayOnArtStrong.copy(alpha = 0.18f), CircleShape)
             }
         } else {
             circle.aniSurface(shape = CircleShape, floating = true, shadow = false)
@@ -890,7 +891,7 @@ fun StatusPill(
 
 /**
  * Compact status badge for use on top of artwork or in dense rows. Uses a fixed dark scrim so
- * the coloured dot and porcelain label stay legible over any poster in either theme.
+ * the coloured dot and ivory label stay legible over any poster in either theme.
  */
 @Composable
 fun StatusBadge(

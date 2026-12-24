@@ -64,6 +64,7 @@ import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.AppMotion
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
+import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.rememberReducedMotion
@@ -109,10 +110,10 @@ enum class GlassVariant {
 }
 
 /**
- * Frosted blue-grey pane with a fine silver-blue rim and a soft ambient shadow.
+ * Frosted smoked-glass pane with a fine warm-gold rim and a soft ambient shadow.
  *
  * Standard and elevated panes keep a readable tonal fill; navigation panes use the slightly
- * brighter dock wash; interactive panes add a restrained cyan edge. Reduced-effects preferences
+ * brighter dock wash; interactive panes add a restrained gold edge. Reduced-effects preferences
  * (Simplified glass / Minimal style) fall back to an opaque tonal fill automatically through
  * [aniSurface].
  */
@@ -530,7 +531,7 @@ fun AnimeListItem(
                         .align(Alignment.TopStart)
                         .padding(6.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .background(OverlayScrim.copy(alpha = 0.5f))
                         .padding(4.dp),
                 ) {
                     Icon(
@@ -640,7 +641,7 @@ fun LogEpisodeButton(
     }
 }
 
-/** Cyan progress bar used for episode and completion progress. */
+/** Gold progress bar used for episode and completion progress. */
 @Composable
 fun EpisodeProgressBar(
     progress: Float,

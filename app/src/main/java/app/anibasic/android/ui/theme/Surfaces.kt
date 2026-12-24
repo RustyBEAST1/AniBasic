@@ -233,8 +233,8 @@ fun Modifier.aniSurface(
         }
         modifier = modifier.background(Brush.verticalGradient(sheen), shape)
     }
-    // Midnight Glass refraction: a restrained top-left light wash, a faint cyan glint catching the
-    // top-right corner and a soft blue-grey bounce rising from the bottom-right. Drawn after the
+    // Smoked Liquid Glass refraction: a restrained top-left light wash, a faint gold glint catching
+    // the top-right corner and a soft warm bounce rising from the bottom-right. Drawn after the
     // body fills so the glass reads as lit rather than tinted.
     if (tokens.useGlass) {
         val sheenStrength = tokens.sheenAlpha.coerceIn(0f, 1f)
@@ -269,7 +269,7 @@ fun Modifier.aniSurface(
     }
     if (border) {
         modifier = if (tokens.useGlass && tokens.glassBorderHighlight && gradients.glassRim.isNotEmpty()) {
-            // Fine silver-blue rim: subtle catch-light top-left fading to a faint edge bottom-right.
+            // Fine warm-gold rim: subtle catch-light top-left fading to a faint edge bottom-right.
             modifier.border(
                 width = 1.dp,
                 brush = Brush.linearGradient(

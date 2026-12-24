@@ -2,7 +2,7 @@ package app.anibasic.android.ui.theme
 
 /** Editorial accent palette for collections and profile customisation (opaque ARGB values). */
 val Phase3AccentPalette: List<Long> = listOf(
-    0xFFD2DDEE,
+    0xFFF2CE7A,
     0xFF8A99B2,
     0xFF8FB8F0,
     0xFF5C7FB8,

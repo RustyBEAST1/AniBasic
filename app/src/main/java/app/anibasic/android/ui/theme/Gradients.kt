@@ -41,7 +41,7 @@ data class AniGradients(
      */
     val glassRim: List<Color> = emptyList(),
     /**
-     * Liquid Glass call-to-action: the signature silver-chrome gradient used by primary
+     * Liquid Glass call-to-action: the signature warm-gold gradient used by primary
      * buttons, selected destinations and progress fills while the glass style is active.
      */
     val glassCta: List<Color> = emptyList(),

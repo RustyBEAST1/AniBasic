@@ -36,6 +36,8 @@ import kotlinx.coroutines.withContext
 import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAniWorld
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
+import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlin.math.roundToInt
 
@@ -126,7 +128,7 @@ internal fun blurBitmapForBackdrop(source: Bitmap): ImageBitmap? {
  * 1. a restrained radial ambient glow in the accent / art-derived tint,
  * 2. the pre-blurred, downsampled artwork stretched to fill the screen and cross-faded in,
  * 3. a tonal scrim (from [LocalAniGradients]) on top so text and controls stay readable,
- * 4. a warm ember wash near the bottom to blend the artwork into the canvas.
+ * 4. a warm gold-ink wash near the bottom to blend the artwork into the canvas.
  *
  * When the chosen style/background is flat (Minimal / Minimal Solid) the backdrop is skipped.
  * Foreground artwork, text and controls are drawn above this layer and are never blurred.
@@ -179,7 +181,7 @@ fun CinematicBackdrop(
             val glassField = surfaces.useGlass && backdropAlpha > 0.001f
 
             // Active color-world field: a vertical gradient carries the world's pools while the
-            // light canvas stays soft and porcelain-tinted. Skipped for Minimal/Solid backgrounds
+            // light canvas stays soft and warm-ivory-tinted. Skipped for Minimal/Solid backgrounds
             // (no glass or no backdrop alpha).
             if (glassField) {
                 drawRect(brush = Brush.verticalGradient(world.fieldBase))
@@ -252,16 +254,16 @@ fun CinematicBackdrop(
                 drawRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (surfaces.isDark) 0.035f else 0.22f),
+                            OverlayOnArtStrong.copy(alpha = if (surfaces.isDark) 0.035f else 0.22f),
                             Color.Transparent,
-                            Color.Black.copy(alpha = if (surfaces.isDark) 0.20f else 0.0f),
+                            OverlayScrim.copy(alpha = if (surfaces.isDark) 0.20f else 0.0f),
                         ),
                     ),
                 )
             }
 
             if (glassField) {
-                // Color-world pools (Silver Chrome by default) sit under each tile plus pin
+                // Color-world pools (Smoked Gold by default) sit under each tile plus pin
                 // glints so glass visibly refracts the world's palette.
                 val u = minOf(size.width / 316f, size.height / 656f)
                 world.pools.forEach { pool ->
