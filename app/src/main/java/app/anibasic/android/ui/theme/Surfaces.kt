@@ -56,11 +56,11 @@ data class AniSurfaces(
 val LocalAniSurfaces = staticCompositionLocalOf {
     AniSurfaces(
         isDark = true,
-        card = Color(0xCC172332),
-        cardElevated = Color(0xD91C2B3B),
-        cardBorder = Color(0x339BB5CC),
-        floatingBar = Color(0xDB101722),
-        floatingBorder = Color(0x4D9BB5CC),
+        card = Color(0xCC172433),
+        cardElevated = Color(0xD91B2A3B),
+        cardBorder = Color(0x40526171),
+        floatingBar = Color(0xE60C141E),
+        floatingBorder = Color(0x66526171),
         useGlass = false,
         showBorder = true,
         depthShadow = true,

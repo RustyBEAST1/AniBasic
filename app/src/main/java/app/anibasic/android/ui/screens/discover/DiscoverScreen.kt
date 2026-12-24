@@ -697,9 +697,9 @@ private fun WeeklyPulseCard(
             if (pulse.streakDays > 0) {
                 Row(
                     modifier = Modifier
-                        .clip(AniShapes.pill)
+                        .clip(RoundedCornerShape(AniRadius.compact))
                         .background(streakGreen.copy(alpha = if (surfaces.isDark) 0.16f else 0.14f))
-                        .border(1.dp, streakGreen.copy(alpha = 0.40f), AniShapes.pill)
+                        .border(1.dp, streakGreen.copy(alpha = 0.40f), RoundedCornerShape(AniRadius.compact))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                         .semantics(mergeDescendants = true) {
                             contentDescription = "${pulse.streakDays}-day logging streak"
@@ -1114,9 +1114,9 @@ private fun CoverCard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.16f),
+                        0.0f to OverlayScrim.copy(alpha = 0.16f),
                         0.40f to Color.Transparent,
-                        1.0f to Color.Black.copy(alpha = 0.88f),
+                        1.0f to OverlayScrim.copy(alpha = 0.88f),
                     ),
                 ),
         )
@@ -1129,9 +1129,9 @@ private fun CoverCard(
         ) {
             Box(
                 modifier = Modifier
-                    .clip(AniShapes.pill)
+                    .clip(RoundedCornerShape(AniRadius.compact))
                     .background(OverlayScrim.copy(alpha = 0.70f))
-                    .border(1.dp, Color.White.copy(alpha = 0.26f), AniShapes.pill)
+                    .border(1.dp, OverlayOnArt.copy(alpha = 0.26f), RoundedCornerShape(AniRadius.compact))
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -1144,7 +1144,7 @@ private fun CoverCard(
             anime.averageRating?.let { rating ->
                 Row(
                     modifier = Modifier
-                        .clip(AniShapes.pill)
+                        .clip(RoundedCornerShape(AniRadius.compact))
                         .background(OverlayScrim.copy(alpha = 0.70f))
                         .padding(horizontal = 9.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1227,7 +1227,7 @@ private fun CoverCard(
                         progress = fraction,
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.White.copy(alpha = 0.24f),
+                        trackColor = OverlayOnArt.copy(alpha = 0.24f),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -1275,9 +1275,9 @@ private fun UpNextCard(
             )
             Row(
                 modifier = Modifier
-                    .clip(AniShapes.pill)
+                    .clip(RoundedCornerShape(AniRadius.compact))
                     .background(scheme.primary.copy(alpha = 0.14f))
-                    .border(1.dp, scheme.primary.copy(alpha = 0.30f), AniShapes.pill)
+                    .border(1.dp, scheme.primary.copy(alpha = 0.30f), RoundedCornerShape(AniRadius.compact))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1427,9 +1427,9 @@ private fun TrendingShelf(
             }
             Box(
                 modifier = Modifier
-                    .clip(AniShapes.pill)
+                    .clip(RoundedCornerShape(AniRadius.compact))
                     .background(scheme.primary.copy(alpha = 0.14f))
-                    .border(1.dp, scheme.primary.copy(alpha = 0.30f), AniShapes.pill)
+                    .border(1.dp, scheme.primary.copy(alpha = 0.30f), RoundedCornerShape(AniRadius.compact))
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -1461,8 +1461,8 @@ private fun TrendingShelf(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .clip(AniShapes.pill)
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(AniRadius.compact))
                 .clickable(role = Role.Button, onClick = onViewAll)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.Center,
@@ -1522,9 +1522,9 @@ private fun TrendingPoster(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(6.dp)
-                    .clip(AniShapes.pill)
+                    .clip(RoundedCornerShape(AniRadius.compact))
                     .background(OverlayScrim.copy(alpha = 0.74f))
-                    .border(1.dp, Color.White.copy(alpha = 0.24f), AniShapes.pill)
+                    .border(1.dp, OverlayOnArt.copy(alpha = 0.24f), RoundedCornerShape(AniRadius.compact))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 Text(
@@ -1580,9 +1580,9 @@ private fun RecommendationSpotlight(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(interactionSource, 0.985f)
-            .clip(AniShapes.pill)
-            .background(Brush.horizontalGradient(gradients.featured), AniShapes.pill)
-            .border(1.dp, scheme.primary.copy(alpha = 0.22f), AniShapes.pill)
+            .clip(RoundedCornerShape(AniRadius.control))
+            .background(Brush.horizontalGradient(gradients.featured), RoundedCornerShape(AniRadius.control))
+            .border(1.dp, scheme.primary.copy(alpha = 0.22f), RoundedCornerShape(AniRadius.control))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1711,7 +1711,7 @@ private fun ContinueCard(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
+                            listOf(Color.Transparent, OverlayScrim.copy(alpha = 0.78f)),
                         ),
                     ),
             )
@@ -1719,14 +1719,14 @@ private fun ContinueCard(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(9.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.58f))
+                    .clip(RoundedCornerShape(AniRadius.compact))
+                    .background(OverlayScrim.copy(alpha = 0.58f))
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "EP ${entry.currentEpisode}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
+                    color = OverlayOnArt,
                 )
             }
             Box(

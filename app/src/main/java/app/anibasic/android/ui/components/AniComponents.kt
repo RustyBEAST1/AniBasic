@@ -50,6 +50,7 @@ import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.TrackingStatus
 import androidx.compose.ui.text.style.TextAlign
 import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.AppDimensions
 import app.anibasic.android.ui.theme.AppMotion
@@ -495,8 +496,8 @@ fun RatingBadge(
     Row(
         modifier = modifier
             .clip(shape)
-            .background(Color(0xFF0B111A).copy(alpha = 0.72f))
-            .border(1.dp, Color(0xFF9BB5CC).copy(alpha = 0.28f), shape)
+            .background(OverlayScrim.copy(alpha = 0.74f))
+            .border(1.dp, OverlayOnArt.copy(alpha = 0.24f), shape)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -511,7 +512,7 @@ fun RatingBadge(
             text = formatRating(rating),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = Color(0xFFF3F6FA),
+            color = OverlayOnArt,
         )
     }
 }
@@ -614,21 +615,21 @@ fun AniPill(
     leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val shape = AniShapes.pill
+    val shape = RoundedCornerShape(AniRadius.compact)
     val base = modifier
         .defaultMinSize(minHeight = 48.dp)
         .pressScale(interactionSource, 0.96f)
-    // Midnight Glass: selected filters are cyan-tinted glass with a fine cyan rim, never a
-    // solid call-to-action pill, so filters stay quieter than primary actions.
+    // Smoked Gold: chips are rectangular; the selected state is a solid warm-gold fill with deep
+    // ink so selection reads through shape and fill, not colour alone.
     val styled = if (selected) {
         base
             .clip(shape)
-            .background(accent.copy(alpha = 0.16f), shape)
-            .border(1.dp, accent.copy(alpha = 0.42f), shape)
+            .background(accent, shape)
+            .border(1.dp, accent.copy(alpha = 0.9f), shape)
     } else {
         base.aniSurface(shape = shape, floating = true, shadow = false)
     }
-    val contentColor = if (selected) accent else MaterialTheme.colorScheme.onSurface
+    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = styled
             .semantics(mergeDescendants = true) {
@@ -870,11 +871,12 @@ fun StatusPill(
     modifier: Modifier = Modifier,
 ) {
     val color = adaptiveStatusColor(status)
+    val shape = RoundedCornerShape(AniRadius.compact)
     Box(
         modifier = modifier
-            .clip(CircleShape)
+            .clip(shape)
             .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.42f), CircleShape)
+            .border(1.dp, color.copy(alpha = 0.42f), shape)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(

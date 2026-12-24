@@ -82,7 +82,11 @@ import app.anibasic.android.ui.components.AppBackground
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.ErrorState
 import app.anibasic.android.ui.components.GlassChip
+import app.anibasic.android.ui.components.GlassSegment
+import app.anibasic.android.ui.components.GlassSegmentedControl
 import app.anibasic.android.ui.components.GlassSurface
+import app.anibasic.android.ui.components.GlassTagGroup
+import app.anibasic.android.ui.components.GlassVariant
 import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SearchSkeleton
@@ -137,6 +141,17 @@ fun SearchScreen(
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                     Spacer(Modifier.height(12.dp))
+                    // Provider selection: a clear segmented control, scrollable on narrow screens.
+                    GlassSegmentedControl(
+                        segments = Provider.entries.map { GlassSegment(it.displayName) },
+                        selectedIndex = Provider.entries.indexOf(state.provider).coerceAtLeast(0),
+                        onSelect = { index ->
+                            Provider.entries.getOrNull(index)?.let { viewModel.selectProvider(it) }
+                        },
+                        scrollable = true,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
                     // Quick genre/format filters stay visible above results.
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
@@ -170,24 +185,6 @@ fun SearchScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    SearchSectionLabel(
-                        text = "Catalog",
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(Provider.entries) { provider ->
-                            AniPill(
-                                label = provider.displayName,
-                                selected = state.provider == provider,
-                                onClick = { viewModel.selectProvider(provider) },
-                            )
-                        }
-                    }
                     if (state.filters.isActive) {
                         Spacer(Modifier.height(10.dp))
                         ActiveFilterSummary(
@@ -203,15 +200,14 @@ fun SearchScreen(
             // ---- Type-ahead suggestions -------------------------------------------------
             if (state.trimmedQuery.isNotEmpty() && state.suggestions.isNotEmpty() && !state.isLoading && !state.hasSearched) {
                 item(key = "suggestions") {
-                    ChipSection(
+                    GlassTagGroup(
                         title = "Suggestions",
-                        terms = state.suggestions,
-                        selectedTerms = emptySet(),
-                        onPick = { term ->
+                        tags = state.suggestions,
+                        onTagClick = { term ->
                             viewModel.selectSuggestion(term)
                             keyboard?.hide()
                         },
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -223,19 +219,35 @@ fun SearchScreen(
                         val currentSeason = remember { AnimeSeason.fromMonth(java.time.LocalDate.now().monthValue) }
                         val categories = remember(currentSeason) {
                             listOf(
-                                "Top rated" to SearchFilters(sort = SearchSort.RATING),
-                                "Seasonal airing" to SearchFilters(
-                                    season = currentSeason,
-                                    airingStatus = AiringStatus.AIRING,
-                                    sort = SearchSort.POPULARITY,
+                                BrowseCategory(
+                                    label = "Top rated",
+                                    subtitle = "Highest catalog scores",
+                                    filters = SearchFilters(sort = SearchSort.RATING),
                                 ),
-                                "Popular movies" to SearchFilters(
-                                    format = AnimeFormat.MOVIE,
-                                    sort = SearchSort.POPULARITY,
+                                BrowseCategory(
+                                    label = "Seasonal airing",
+                                    subtitle = "Airing now",
+                                    filters = SearchFilters(
+                                        season = currentSeason,
+                                        airingStatus = AiringStatus.AIRING,
+                                        sort = SearchSort.POPULARITY,
+                                    ),
                                 ),
-                                "Upcoming titles" to SearchFilters(
-                                    airingStatus = AiringStatus.NOT_YET_AIRED,
-                                    sort = SearchSort.POPULARITY,
+                                BrowseCategory(
+                                    label = "Popular movies",
+                                    subtitle = "Feature films",
+                                    filters = SearchFilters(
+                                        format = AnimeFormat.MOVIE,
+                                        sort = SearchSort.POPULARITY,
+                                    ),
+                                ),
+                                BrowseCategory(
+                                    label = "Upcoming titles",
+                                    subtitle = "Not yet aired",
+                                    filters = SearchFilters(
+                                        airingStatus = AiringStatus.NOT_YET_AIRED,
+                                        sort = SearchSort.POPULARITY,
+                                    ),
                                 ),
                             )
                         }
@@ -245,16 +257,28 @@ fun SearchScreen(
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
                             Spacer(Modifier.height(10.dp))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            Column(
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                items(categories, key = { it.first }) { (label, filters) ->
-                                    GlassChip(
-                                        label = label,
-                                        selected = state.filters.normalized() == filters.normalized(),
-                                        onClick = { viewModel.applyFilters(filters) },
-                                    )
+                                categories.chunked(2).forEach { rowItems ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        rowItems.forEach { category ->
+                                            BrowseCategoryCard(
+                                                label = category.label,
+                                                subtitle = category.subtitle,
+                                                selected = state.filters.normalized() == category.filters.normalized(),
+                                                onClick = { viewModel.applyFilters(category.filters) },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        if (rowItems.size == 1) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -304,12 +328,13 @@ fun SearchScreen(
 
                 if (state.genreSuggestions.isNotEmpty()) {
                     item(key = "genre_ideas") {
-                        ChipSection(
+                        GlassTagGroup(
                             title = if (state.genres.isEmpty()) "Popular genres" else "Browse ${state.provider.displayName} by genre",
-                            terms = state.genreSuggestions,
-                            selectedTerms = state.filters.genres.map { it.lowercase() }.toSet(),
-                            onPick = { genre -> viewModel.selectGenreSuggestion(genre) },
-                            modifier = Modifier.padding(top = 8.dp),
+                            subtitle = "Tap a genre to filter the catalog.",
+                            tags = state.genreSuggestions,
+                            selectedTags = state.filters.genres,
+                            onTagClick = { genre -> viewModel.selectGenreSuggestion(genre) },
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -577,7 +602,7 @@ private fun SearchField(
         Row(
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .clip(AniShapes.pill)
+                .clip(RoundedCornerShape(AniRadius.compact))
                 .background(
                     if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                     else surfaces.card,
@@ -585,7 +610,7 @@ private fun SearchField(
                 .border(
                     width = 1.dp,
                     color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else surfaces.cardBorder,
-                    shape = AniShapes.pill,
+                    shape = RoundedCornerShape(AniRadius.compact),
                 )
                 .clickable(role = Role.Button, onClickLabel = "Open filters", onClick = onOpenFilters)
                 .padding(horizontal = 12.dp),
@@ -673,67 +698,91 @@ private fun RecentSearchChip(
     onClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        GlassSurface(
-            shape = AniShapes.pill,
-            contentPadding = 0.dp,
+    val shape = RoundedCornerShape(AniRadius.compact)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .aniSurface(shape = shape, floating = true, shadow = false),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = term,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = "Search $term", onClick = onClick)
+                .padding(start = 14.dp, end = 6.dp)
+                .wrapContentHeight(),
+        )
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(shape)
+                .clickable(role = Role.Button, onClickLabel = "Remove $term", onClick = onRemove),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = term,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button, onClickLabel = "Search $term", onClick = onClick)
-                        .padding(start = 14.dp, end = 6.dp)
-                        .wrapContentHeight(),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(AniShapes.pill)
-                        .clickable(role = Role.Button, onClickLabel = "Remove $term", onClick = onRemove),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Remove $term",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
-            }
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "Remove $term",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(15.dp),
+            )
         }
-        Spacer(Modifier.width(2.dp))
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private data class BrowseCategory(
+    val label: String,
+    val subtitle: String,
+    val filters: SearchFilters,
+)
+
 @Composable
-private fun ChipSection(
-    title: String,
-    terms: List<String>,
-    selectedTerms: Set<String>,
-    onPick: (String) -> Unit,
+private fun BrowseCategoryCard(
+    label: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(horizontal = 20.dp)) {
-        SearchSectionLabel(text = title)
-        Spacer(Modifier.height(10.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    GlassSurface(
+        modifier = modifier
+            .heightIn(min = 88.dp)
+            .pressScale(interactionSource, 0.97f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        variant = if (selected) GlassVariant.INTERACTIVE else GlassVariant.STANDARD,
+        shape = shape,
+        contentPadding = 14.dp,
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.CenterStart),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            terms.forEach { term ->
-                AniPill(
-                    label = term,
-                    selected = term.lowercase() in selectedTerms,
-                    onClick = { onPick(term) },
-                )
-            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

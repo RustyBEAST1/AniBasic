@@ -1,16 +1,21 @@
 package app.anibasic.android.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +47,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -59,13 +66,15 @@ import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
+import app.anibasic.android.ui.theme.rememberReducedMotion
 
 /**
- * Midnight Glass design system.
+ * Smoked Liquid Glass × Warm Gold design system.
  *
- * One shared vocabulary for every screen: a deep navy canvas, frosted blue-grey glass surfaces,
- * fine silver-blue borders and restrained cyan accents. Screens compose these components instead
- * of re-styling cards, chips, rows and navigation locally.
+ * One shared vocabulary for every screen: a smoked navy canvas, layered frosted-glass surfaces
+ * with a rim highlight and sheen, low-opacity cool outlines and a restrained warm gold accent.
+ * Screens compose these components instead of re-styling cards, chips, rows and navigation
+ * locally. Reduced-effects preferences fall back to opaque tonal fills through [aniSurface].
  */
 
 /** Full-screen canvas. Delegates to the shared cinematic backdrop so every screen matches. */
@@ -182,8 +191,9 @@ fun GlassIconButton(
 }
 
 /**
- * Filter chip. Selected chips use a cyan-tinted glass fill with a cyan label instead of the
- * bright call-to-action pill, so filters never compete with primary actions.
+ * Filter chip. Chips are rectangular (12dp corners); selected chips use a solid warm-gold fill
+ * with deep ink while unselected chips stay as smoked glass, so selection is shape and fill, not
+ * colour alone.
  */
 @Composable
 fun GlassChip(
@@ -195,19 +205,24 @@ fun GlassChip(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val primary = MaterialTheme.colorScheme.primary
-    val shape = AniShapes.pill
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val shape = RoundedCornerShape(AniRadius.compact)
     val base = modifier
         .defaultMinHeight()
         .pressScale(interactionSource, 0.96f)
         .clip(shape)
     val styled = if (selected) {
         base
-            .background(primary.copy(alpha = 0.16f), shape)
-            .border(1.dp, primary.copy(alpha = 0.42f), shape)
+            .background(primary, shape)
+            .border(1.dp, primary.copy(alpha = 0.9f), shape)
     } else {
         base.aniSurface(shape = shape, floating = true, shadow = false)
     }
-    val content = if (selected) primary else MaterialTheme.colorScheme.onSurface
+    val content by animateColorAsState(
+        targetValue = if (selected) onPrimary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(180),
+        label = "chipContent",
+    )
     Row(
         modifier = styled
             .semantics(mergeDescendants = true) {
@@ -243,8 +258,8 @@ data class GlassNavDestination(
 )
 
 /**
- * Floating translucent navigation bar: outline icons, cyan selected icon and label, a subtle
- * cyan-tinted active capsule, 48dp targets and safe-area padding supplied by the caller.
+ * Floating smoked-glass navigation bar: a soft gold capsule glides behind the active destination
+ * with a gentle spring, the active icon and label switch to deep ink, and every target is 48dp.
  */
 @Composable
 fun GlassNavigationBar(
@@ -257,8 +272,10 @@ fun GlassNavigationBar(
     shape: Shape = AniShapes.nav,
 ) {
     val appearance = LocalAppearanceSettings.current
+    val reducedMotion = rememberReducedMotion()
     val motionMillis = AppMotion.duration(220, appearance)
     val selectedColor = MaterialTheme.colorScheme.primary
+    val selectedInk = MaterialTheme.colorScheme.onPrimary
     val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier
@@ -271,13 +288,17 @@ fun GlassNavigationBar(
         destinations.forEach { dest ->
             val selected = currentRoute == dest.route
             val contentColor by animateColorAsState(
-                targetValue = if (selected) selectedColor else idleColor,
+                targetValue = if (selected) selectedInk else idleColor,
                 animationSpec = tween(motionMillis.coerceAtLeast(0)),
                 label = "navTint",
             )
-            val activeAlpha by animateFloatAsState(
+            val activeFraction by animateFloatAsState(
                 targetValue = if (selected) 1f else 0f,
-                animationSpec = AppMotion.standardTween(220),
+                animationSpec = if (reducedMotion) {
+                    tween(0)
+                } else {
+                    spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+                },
                 label = "navActive",
             )
             val interactionSource = remember { MutableInteractionSource() }
@@ -288,9 +309,11 @@ fun GlassNavigationBar(
                     .pressScale(interactionSource, 0.95f)
                     .clip(AniShapes.pill)
                     .drawBehind {
-                        if (activeAlpha > 0.001f) {
+                        if (activeFraction > 0.001f) {
+                            // Soft gold capsule fill: the active state is carried by fill + shape,
+                            // not by colour of the icon alone.
                             drawRoundRect(
-                                color = selectedColor.copy(alpha = 0.14f * activeAlpha),
+                                color = selectedColor.copy(alpha = activeFraction),
                                 cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
                             )
                         }
@@ -723,4 +746,287 @@ fun ErrorState(
     modifier: Modifier = Modifier,
 ) {
     ErrorStateView(message = message, onRetry = onRetry, modifier = modifier)
+}
+
+/** One option in a [GlassSegmentedControl]. */
+data class GlassSegment(
+    val label: String,
+    val badge: String? = null,
+    val enabled: Boolean = true,
+)
+
+/**
+ * Rectangular segmented control used for top-level filters and tabs. The selected segment is a
+ * warm-gold fill with deep ink; inactive segments stay transparent over the smoked glass track.
+ * Set [scrollable] when there are more segments than fit on a narrow screen.
+ */
+@Composable
+fun GlassSegmentedControl(
+    segments: List<GlassSegment>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    scrollable: Boolean = false,
+) {
+    val trackShape = RoundedCornerShape(AniRadius.control)
+    val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val idle = MaterialTheme.colorScheme.onSurfaceVariant
+    val rowModifier = if (scrollable) {
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .aniSurface(shape = trackShape, floating = true, shadow = false)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = rowModifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            segments.forEachIndexed { index, segment ->
+                val selected = index == selectedIndex
+                val interactionSource = remember { MutableInteractionSource() }
+                val contentColor by animateColorAsState(
+                    targetValue = when {
+                        !segment.enabled -> idle.copy(alpha = 0.45f)
+                        selected -> onPrimary
+                        else -> idle
+                    },
+                    animationSpec = tween(180),
+                    label = "segmentTint",
+                )
+                val itemShape = RoundedCornerShape(AniRadius.compact)
+                val base = if (scrollable) Modifier else Modifier.weight(1f)
+                Row(
+                    modifier = base
+                        .heightIn(min = 44.dp)
+                        .pressScale(interactionSource, 0.97f)
+                        .clip(itemShape)
+                        .background(if (selected) primary else Color.Transparent, itemShape)
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Tab
+                            this.selected = selected
+                            if (!segment.enabled) disabled()
+                        }
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            enabled = segment.enabled,
+                        ) { onSelect(index) }
+                        .padding(horizontal = if (scrollable) 14.dp else 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = segment.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = contentColor,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!segment.badge.isNullOrBlank()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = segment.badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = contentColor.copy(alpha = 0.78f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Rectangular tag chip used inside a nested [GlassTagGroup] container. */
+@Composable
+fun GlassTagChip(
+    label: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(AniRadius.compact)
+    val interactionSource = remember { MutableInteractionSource() }
+    val primary = MaterialTheme.colorScheme.primary
+    val base = modifier
+        .pressScale(interactionSource, 0.96f)
+        .clip(shape)
+        .then(
+            if (selected) {
+                Modifier
+                    .background(primary, shape)
+                    .border(1.dp, primary.copy(alpha = 0.9f), shape)
+            } else {
+                Modifier
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f), shape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape)
+            },
+        )
+    val interactive = if (onClick != null) {
+        base
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                this.selected = selected
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .heightIn(min = 48.dp)
+    } else {
+        base
+            .semantics(mergeDescendants = true) { this.selected = selected }
+            .heightIn(min = 36.dp)
+    }
+    Box(
+        modifier = interactive.padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Nested rectangular panel that groups tags (genres, themes, demographics) inside one glass
+ * container. Tags wrap in a flow row; the panel is hidden when there are no real tags.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GlassTagGroup(
+    title: String,
+    tags: List<String>,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    selectedTags: Set<String> = emptySet(),
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    onTagClick: ((String) -> Unit)? = null,
+) {
+    val selectedLookup = remember(selectedTags) { selectedTags.map { it.lowercase() }.toSet() }
+    if (tags.isEmpty()) return
+    val actionInteraction = remember { MutableInteractionSource() }
+    GlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        variant = GlassVariant.STANDARD,
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = 16.dp,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (actionLabel != null && onAction != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .pressScale(actionInteraction, 0.95f)
+                            .clip(RoundedCornerShape(AniRadius.compact))
+                            .clickable(
+                                interactionSource = actionInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onAction,
+                            )
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                tags.forEach { tag ->
+                    GlassTagChip(
+                        label = tag,
+                        selected = tag.lowercase() in selectedLookup,
+                        onClick = onTagClick?.let { click -> { click(tag) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Compact numeric score block: the real value and its source label, nothing invented. Used on the
+ * details hero and in compact summary rows.
+ */
+@Composable
+fun ScoreBlock(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    emphasized: Boolean = true,
+) {
+    val shape = RoundedCornerShape(AniRadius.control)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.86f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 24.sp,
+                lineHeight = 26.sp,
+            ),
+            color = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }

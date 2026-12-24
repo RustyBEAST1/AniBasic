@@ -1103,7 +1103,7 @@ private fun ProfileIdentityCard(
                 )
                 if (connectedProvider != null) {
                     Spacer(Modifier.height(5.dp))
-                    val pillShape = AniShapes.pill
+                    val pillShape = RoundedCornerShape(AniRadius.compact)
                     Row(
                         modifier = Modifier
                             .clip(pillShape)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +23,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
@@ -61,6 +62,7 @@ import app.anibasic.android.ui.components.ErrorStateView
 import app.anibasic.android.ui.components.GridSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.gridCellsFor
+import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
@@ -333,10 +335,11 @@ private fun SortMenu(
     Box {
         Row(
             modifier = Modifier
+                .heightIn(min = 48.dp)
                 .pressScale(interactionSource, 0.96f)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(AniRadius.compact))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(AniRadius.compact))
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,

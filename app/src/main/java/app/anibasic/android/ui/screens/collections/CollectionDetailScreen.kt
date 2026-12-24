@@ -356,7 +356,7 @@ private fun CollectionHeroCard(
                 Text(
                     text = collection.name.trim().take(1).uppercase(),
                     style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
                     modifier = Modifier.align(Alignment.Center),
                 )
             }

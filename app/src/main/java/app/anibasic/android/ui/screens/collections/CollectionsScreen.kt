@@ -243,7 +243,7 @@ private fun CollectionCard(
                 Text(
                     text = collection.name.trim().take(1).uppercase(),
                     style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
-                    color = Color.White.copy(alpha = 0.88f),
+                    color = OverlayOnArtStrong.copy(alpha = 0.88f),
                     modifier = Modifier.align(Alignment.Center),
                 )
             }

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppSpacing
@@ -112,7 +113,7 @@ fun AniMetaChip(
 ) {
     Row(
         modifier = modifier
-            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+            .aniSurface(shape = RoundedCornerShape(AniRadius.compact), floating = true, shadow = false)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),

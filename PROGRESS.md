@@ -7,7 +7,7 @@
 - Repository: https://github.com/kusokohei/AniBasic-2.0.git (origin; plan text mentions RustyBEAST1/AniBasic)
 - Baseline branch: `main`
 - Baseline commit: `b0fc86c`
-- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; now `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle
+- App version: `1.4.0` (versionCode 6) before this pass; `2.0.0` (versionCode 7) on `0822ada`; `2.0.1` (versionCode 8) after Phase 2 fixes; `2.0.2` (versionCode 9) after Phase 3; `2.2.0` (versionCode 11) on `e7cfd3b`; `2.3.0` (versionCode 12) on `2a80a86`; `2.3.1` (versionCode 13) on `8e1af48`; `2.3.2` (versionCode 14) with a bundled AniList API client ID for one-tap sign-in; `2.4.0` (versionCode 15) with the Midnight Glass UI overhaul; `2.4.1` (versionCode 16) with the reference-driven Profile, Calendar and Anime Details restyle; now `2.5.0` (versionCode 17) with the Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul
 - Working tree before changes: clean except pre-existing untracked plan documents (`00_MASTER_PLAN.md` … `07_RELEASE.md`, `PROGRESS.md`)
 - Development branch: `anibasic-2.0-overhaul`
 - Build environment note: host default Java 27 crashes bundled Kotlin tooling; verified builds used JDK 17 and an Android SDK supplied via environment variables.
@@ -126,6 +126,17 @@
 - Lint dependency/plugin version notices (35) were intentionally left; no dependency upgrades were made during Phase 3.
 
 ## Session log
+
+### 2026-12-24 - Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition UI overhaul (release 2.5.0)
+
+- Task: full-app gold overhaul per `AniBasic_2.0_Gold_Liquid_Glass_UI_Overhaul.md` (reference `uploads/showcase-gold.webp`) preserving Kotlin/Compose/M3/MVVM/repositories/Room v5/Retrofit/Flow/Hilt/Navigation/DataStore and all existing behavior; no new heavy dependencies.
+- Theme: re-authored default `midnightDark`/`midnightLight` worlds + `AccentPalette.MIDNIGHT` label as "Smoked Gold" (`#F2CE7A` / `#8E6B2D`) so existing default users get gold with no preference migration; other worlds unchanged. Updated `Color.kt`, `Surfaces.kt`, `Gradients.kt` warm fallbacks, `Theme.kt` onPrimary deep ink `#1A1408`, `Atmosphere.kt` untouched, warm `OverlayOnArt*`/`OverlayScrim` tokens (`#FFF9EC`/`#F7F1E3`/`#E9E0CC`/`#080D14`), Appearance custom preset "Gold".
+- Shared components: `MidnightGlass.kt` rectangular `GlassChip`, new `GlassSegmentedControl`/`GlassSegment` (selected gold fill, badges, scrollable, `selected` semantics, 44–48dp), `GlassTagChip`/`GlassTagGroup` nested rectangular tag panel, `GlassNavigationBar` spring gold capsule with ink content, `ScoreBlock` value+label only; `AniComponents.kt` rectangular `AniPill` (gold fill + ink), rectangular `StatusPill`, rating badge tokens; `EditorialComponents.kt` rectangular `AniMetaChip`.
+- Screens: `AnimeDetailsScreen` hero `ScoreBlock`, rectangular facts/status choices, `SynopsisPanel` smooth reduced-motion-aware Read more, `GlassTagGroup` tags below synopsis (no hero tags) with "Staff & cast" action, Credits "View all"; new `CreditsScreen`/`CreditsViewModel` (route `credits/{animeId}`, real-data-only Main Staff / Cast / Production, language badges, initials, CreditInfoSheet); `SearchScreen` provider segments, 2×2 category grid, tag-group suggestions/genres, rectangular recent chip; `LibraryScreen` status segments with counts, feature card, rectangular sort/+1; `CalendarScreen` mode segments, `NextAiringCard` from real `nextEvent`, solid-gold selected day, local `zone.id` footnote; Discover/Browse/Collections/Details/Profile/MidnightGlass hardcoded black/white art overlays replaced with warm overlay tokens; Browse sort rectangular; pill badges made rectangular.
+- A11y/regression: 48dp targets on new controls, content descriptions, selected/heading semantics, reduced-motion aware spring/tween/press scale, gold never sole status signal (StatusPill label + colour). No ViewModel/data behavior changed except new read-only CreditsViewModel wrapping existing credit/artwork repositories.
+- Docs: `DESIGN.md` rewritten for Smoked Gold; README version/design notes updated. Version bumped to `2.5.0` / versionCode `17` because `releases/v2.4.1` exists (AGENTS.md APK rule).
+- Verification: local Android SDK/emulator/gradle unavailable; static `kt-balance-am.js` flagged=0 on all modified/new Kotlin files, `git diff --check` clean. CI results/artifact recorded after push.
+- Known gaps: no on-device running-app screenshots, TalkBack/font-scale/AMOLED visual QA or performance trace possible in this environment; no new unit/UI tests added.
 
 ### 2026-12-24 - Reference-driven Profile, Calendar and Anime Details restyle (release 2.4.1)
 

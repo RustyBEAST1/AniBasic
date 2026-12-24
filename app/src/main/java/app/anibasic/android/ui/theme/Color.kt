@@ -10,7 +10,7 @@ enum class AccentPreset(
     val secondaryDark: Color,
     val secondaryLight: Color,
 ) {
-    MIDNIGHT("midnight", "Midnight Glass", Color(0xFF45C5E3), Color(0xFF127C96), Color(0xFF66D7EB), Color(0xFF2A9BB8)),
+    MIDNIGHT("midnight", "Smoked Gold", Color(0xFFF2CE7A), Color(0xFF8E6B2D), Color(0xFFE8C77E), Color(0xFFB8944A)),
     SILVER("silver", "Silver", Color(0xFFD2DDEE), Color(0xFF44536C), Color(0xFFEAF2FF), Color(0xFF5E6F8A)),
     RED("red", "Red", Color(0xFFFF9AA2), Color(0xFFC8283E), Color(0xFFFFC9B4), Color(0xFFE86A4E)),
     YELLOW("yellow", "Yellow", Color(0xFFFFD964), Color(0xFFB87E05), Color(0xFFFFF0A8), Color(0xFFD99A18)),
@@ -24,49 +24,50 @@ enum class AccentPreset(
     }
 }
 
-// AniBasic "Midnight Glass" dark palette — deep navy canvas with frosted blue-grey glass.
-val DarkBackground = Color(0xFF101722)
-val DarkSurface = Color(0xFF172332)
-val DarkSurfaceVariant = Color(0xFF1C2B3B)
-val DarkSurfaceElevated = Color(0xFF203246)
-val DarkOnBackground = Color(0xFFF3F6FA)
-val DarkOnSurface = Color(0xFFF3F6FA)
-val DarkOnSurfaceVariant = Color(0xFFAAB7C7)
-val DarkOutline = Color(0x4D9BB5CC)
-val DarkOutlineSubtle = Color(0x339BB5CC)
+// AniBasic "Smoked Gold" dark palette — smoked navy canvas with layered frosted glass.
+val DarkBackground = Color(0xFF080D14)
+val DarkSurface = Color(0xFF101925)
+val DarkSurfaceVariant = Color(0xFF142030)
+val DarkSurfaceElevated = Color(0xFF172433)
+val DarkOnBackground = Color(0xFFF3F5F7)
+val DarkOnSurface = Color(0xFFF3F5F7)
+val DarkOnSurfaceVariant = Color(0xFFAAB5C2)
+val DarkOutline = Color(0x66526171)
+val DarkOutlineSubtle = Color(0x33526171)
 
-// Midnight Glass semantic accents.
-val MidnightCyan = Color(0xFF45C5E3)
-val MidnightCyanSecondary = Color(0xFF66D7EB)
-val MidnightCyanDeep = Color(0xFF127C96)
-val MidnightMuted = Color(0xFF78899B)
-val MidnightSuccess = Color(0xFF42C99A)
-val MidnightWarning = Color(0xFFE9B45F)
+// Smoked Gold semantic accents. The legacy *Cyan names are kept so existing call sites compile;
+// their values now carry the warm-gold accent family.
+val MidnightCyan = Color(0xFFF2CE7A)
+val MidnightCyanSecondary = Color(0xFFE8C77E)
+val MidnightCyanDeep = Color(0xFF8E6B2D)
+val MidnightMuted = Color(0xFF7A8796)
+val MidnightSuccess = Color(0xFF57C99A)
+val MidnightWarning = Color(0xFFE8C77E)
 val MidnightError = Color(0xFFF07178)
-val MidnightInk = Color(0xFF08161D)
+val MidnightInk = Color(0xFF1A1408)
 
-// Light palette — cool porcelain paper and slate ink.
-val LightBackground = Color(0xFFF5F8FC)
+// Light palette — warm ivory paper and slate ink.
+val LightBackground = Color(0xFFF8F5EE)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE8EEF7)
-val LightSurfaceElevated = Color(0xFFF7FAFD)
-val LightOnBackground = Color(0xFF151C2A)
-val LightOnSurface = Color(0xFF1B2333)
-val LightOnSurfaceVariant = Color(0xFF5F6B7E)
-val LightOutline = Color(0x2E44536C)
-val LightOutlineSubtle = Color(0x1A44536C)
+val LightSurfaceVariant = Color(0xFFEAE6DC)
+val LightSurfaceElevated = Color(0xFFFBF8F1)
+val LightOnBackground = Color(0xFF15181D)
+val LightOnSurface = Color(0xFF1B1F25)
+val LightOnSurfaceVariant = Color(0xFF5E6670)
+val LightOutline = Color(0x66526171)
+val LightOutlineSubtle = Color(0x33526171)
 
-// Signature hues — restrained cyan and turquoise are the accents over a deep navy canvas.
+// Signature hues — soft gold and deep gold over a smoked navy canvas.
 val AniViolet = MidnightCyan
 val AniVioletDeep = MidnightCyanDeep
 val SakuraPink = MidnightCyanSecondary
-val SakuraRose = Color(0xFF3AAFCB)
-val AuroraBlue = Color(0xFF5BCBE4)
-val AuroraMagenta = Color(0xFF2A9BB8)
+val SakuraRose = Color(0xFFB8944A)
+val AuroraBlue = Color(0xFFD9B45E)
+val AuroraMagenta = Color(0xFF8E6B2D)
 // Legacy aliases kept so existing call sites and previews compile unchanged.
 val AniEmber = AniViolet
-val AniInk = Color(0xFF0B111A)
-val AniPorcelain = Color(0xFFF3F6FA)
+val AniInk = Color(0xFF080D14)
+val AniPorcelain = Color(0xFFF3F5F7)
 
 // Semantic status tokens (dark theme): Watching green, Planned blue, Completed purple,
 // On Hold amber, Dropped red. *Light variants are darker so text stays readable on paper surfaces.
@@ -80,18 +81,18 @@ val StatusPlanningLight = Color(0xFF1A5FC4)
 val StatusCompletedLight = Color(0xFF6437BD)
 val StatusOnHoldLight = Color(0xFF955600)
 val StatusDroppedLight = Color(0xFFC22B2B)
-val RatingGold = Color(0xFFF0A94B)
+val RatingGold = Color(0xFFF2CE7A)
 val StatusNeutral = Color(0xFF989EAB)
 
 // Artwork overlay tokens: fixed light ink and shadow scrims that stay legible over any poster.
-val OverlayOnArtStrong = Color(0xFFF7FAFF)
-val OverlayOnArt = Color(0xFFEEF3FA)
-val OverlayOnArtMuted = Color(0xFFDCE5F2)
-val OverlayScrim = Color(0xFF080B12)
+val OverlayOnArtStrong = Color(0xFFFFF9EC)
+val OverlayOnArt = Color(0xFFF7F1E3)
+val OverlayOnArtMuted = Color(0xFFE9E0CC)
+val OverlayScrim = Color(0xFF080D14)
 
 // Appearance preview swatches (fixed miniature canvas inside style cards).
-val PreviewCanvasDark = Color(0xFF101722)
-val PreviewCanvasLight = Color(0xFFF5F8FC)
-val PreviewInkDark = Color(0xFFF3F6FA)
-val PreviewInkLight = Color(0xFF151C2A)
-val SwatchCheckInk = Color(0xFF08161D)
+val PreviewCanvasDark = Color(0xFF080D14)
+val PreviewCanvasLight = Color(0xFFF8F5EE)
+val PreviewInkDark = Color(0xFFF3F5F7)
+val PreviewInkLight = Color(0xFF15181D)
+val SwatchCheckInk = Color(0xFF1A1408)

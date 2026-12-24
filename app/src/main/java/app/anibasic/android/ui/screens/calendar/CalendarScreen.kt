@@ -68,11 +68,14 @@ import app.anibasic.android.domain.phase3.CalendarPlanner
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
-import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AppBackground
 import app.anibasic.android.ui.components.CalendarSkeleton
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassIconButton
+import app.anibasic.android.ui.components.GlassSegment
+import app.anibasic.android.ui.components.GlassSegmentedControl
+import app.anibasic.android.ui.components.GlassSurface
+import app.anibasic.android.ui.components.GlassVariant
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SectionHeading
@@ -189,14 +192,14 @@ fun CalendarScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CalendarMode.entries.forEach { entry ->
-                            AniPill(
-                                label = entry.label,
-                                selected = state.mode == entry,
-                                onClick = { viewModel.setMode(entry) },
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
+                        GlassSegmentedControl(
+                            segments = CalendarMode.entries.map { GlassSegment(it.label) },
+                            selectedIndex = CalendarMode.entries.indexOf(state.mode).coerceAtLeast(0),
+                            onSelect = { index ->
+                                CalendarMode.entries.getOrNull(index)?.let { viewModel.setMode(it) }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
                         GlassIconButton(
                             icon = Icons.Rounded.Refresh,
                             contentDescription = "Refresh release schedule",
@@ -251,6 +254,20 @@ fun CalendarScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
+                }
+            }
+
+            state.nextEvent?.let { next ->
+                item(key = "cal_next_airing") {
+                    NextAiringCard(
+                        event = next,
+                        nowMillis = nowMillis,
+                        today = today,
+                        onOpenAnime = onOpenAnime,
+                        modifier = Modifier
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 14.dp),
+                    )
                 }
             }
 
@@ -415,7 +432,7 @@ fun CalendarScreen(
                 }
                 Text(
                     text = buildString {
-                        append("Airing times are provider-published and converted to your local zone. Refresh after schedules change; cached times stay available offline.")
+                        append("Airing times are provider-published and converted to your local zone (${zone.id}). Refresh after schedules change; cached times stay available offline.")
                         if (lastChecked != null) append("\nLast checked $lastChecked.")
                     },
                     style = MaterialTheme.typography.labelSmall,
@@ -449,14 +466,14 @@ private fun SeasonMenuChip(
         Box(
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .clip(AniShapes.pill)
+                .clip(RoundedCornerShape(AniRadius.compact))
                 .clickable(role = Role.Button, onClickLabel = "Change season filter") { expanded = true },
             contentAlignment = Alignment.Center,
         ) {
             Row(
                 modifier = Modifier
                     .widthIn(max = 132.dp)
-                    .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                    .aniSurface(shape = RoundedCornerShape(AniRadius.compact), floating = true, shadow = false)
                     .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -553,14 +570,14 @@ private fun TitleFilterChip(
         Box(
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .clip(AniShapes.pill)
+                .clip(RoundedCornerShape(AniRadius.compact))
                 .clickable(role = Role.Button, onClickLabel = "Filter calendar by title") { expanded = true },
             contentAlignment = Alignment.Center,
         ) {
             Row(
                 modifier = Modifier
                     .widthIn(max = 250.dp)
-                    .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
+                    .aniSurface(shape = RoundedCornerShape(AniRadius.compact), floating = true, shadow = false)
                     .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -780,6 +797,92 @@ private fun countdownStatusText(
         }
         nowMillis - event.airingMillis() <= 6L * 3_600_000L -> "Airing today"
         else -> "Aired"
+    }
+}
+
+/**
+ * Restrained "Up next" feature card built from the real next scheduled event. Times are already
+ * converted to the device zone by CalendarPlanner; the countdown ticks with [nowMillis].
+ */
+@Composable
+private fun NextAiringCard(
+    event: CalendarEvent,
+    nowMillis: Long,
+    today: LocalDate,
+    onOpenAnime: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val remaining = event.airingMillis() - nowMillis
+    val whenFormatter = remember {
+        DateTimeFormatter.ofPattern("EEE, MMM d \u00B7 HH:mm", Locale.getDefault())
+    }
+    val countdown = if (remaining > 0L) {
+        "In ${CalendarPlanner.countdownText(remaining)}"
+    } else {
+        countdownStatusText(event, nowMillis, today)
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(interactionSource, 0.985f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = "Open ${event.anime.preferredTitle}",
+                onClick = { onOpenAnime(event.anime.id) },
+            ),
+        variant = GlassVariant.ELEVATED,
+        shape = shape,
+        contentPadding = 14.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            RemoteArtwork(
+                url = event.anime.posterImage ?: event.anime.coverImage,
+                modifier = Modifier
+                    .size(width = 56.dp, height = 78.dp)
+                    .clip(RoundedCornerShape(AniRadius.control)),
+                contentDescription = "${event.anime.preferredTitle} poster",
+                sizePx = 168 to 234,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = "UP NEXT",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = event.anime.preferredTitle,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Episode ${event.episode} \u00B7 ${event.localDateTime.format(whenFormatter)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = countdown,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -1028,14 +1131,18 @@ private fun MonthGrid(
                                 .clip(shape)
                                 .background(
                                     when {
-                                        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+                                        selected -> MaterialTheme.colorScheme.primary
                                         isToday -> MaterialTheme.colorScheme.surfaceVariant
                                         else -> Color.Transparent
                                     },
                                 )
                                 .then(
-                                    if (selected) {
-                                        Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape)
+                                    if (isToday && !selected) {
+                                        Modifier.border(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                                            shape,
+                                        )
                                     } else {
                                         Modifier
                                     },
@@ -1062,7 +1169,7 @@ private fun MonthGrid(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selected || isToday) FontWeight.Bold else FontWeight.Normal,
                                 color = when {
-                                    selected -> MaterialTheme.colorScheme.primary
+                                    selected -> MaterialTheme.colorScheme.onPrimary
                                     isToday -> MaterialTheme.colorScheme.onSurface
                                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
                                 },
@@ -1073,7 +1180,11 @@ private fun MonthGrid(
                                     .size(5.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (cell.count > 0) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        when {
+                                            cell.count <= 0 -> Color.Transparent
+                                            selected -> MaterialTheme.colorScheme.onPrimary
+                                            else -> MaterialTheme.colorScheme.primary
+                                        },
                                     ),
                             )
                         }

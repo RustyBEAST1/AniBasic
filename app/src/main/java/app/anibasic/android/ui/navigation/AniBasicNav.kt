@@ -47,6 +47,7 @@ import app.anibasic.android.ui.screens.calendar.CalendarScreen
 import app.anibasic.android.ui.screens.collections.CollectionDetailScreen
 import app.anibasic.android.ui.screens.collections.CollectionsScreen
 import app.anibasic.android.ui.screens.details.AnimeDetailsScreen
+import app.anibasic.android.ui.screens.details.CreditsScreen
 import app.anibasic.android.ui.screens.discover.DiscoverScreen
 import app.anibasic.android.ui.screens.library.LibraryScreen
 import app.anibasic.android.ui.screens.notifications.NotificationSettingsScreen
@@ -83,6 +84,9 @@ sealed class Route(val path: String) {
     data object ProfileEdit : Route("profile/edit")
     data object AnimeDetails : Route("details/{animeId}") {
         fun create(animeId: Long): String = "details/$animeId"
+    }
+    data object Credits : Route("credits/{animeId}") {
+        fun create(animeId: Long): String = "credits/$animeId"
     }
 }
 
@@ -197,7 +201,14 @@ fun AniBasicAppShell(
                 AnimeDetailsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenAnime = { id -> navController.navigate(Route.AnimeDetails.create(id)) },
+                    onOpenCredits = { id -> navController.navigate(Route.Credits.create(id)) },
                 )
+            }
+            composable(
+                route = Route.Credits.path,
+                arguments = listOf(navArgument("animeId") { type = NavType.LongType }),
+            ) {
+                CreditsScreen(onBack = { navController.popBackStack() })
             }
             composable(Route.Settings.path) {
                 SettingsScreen(

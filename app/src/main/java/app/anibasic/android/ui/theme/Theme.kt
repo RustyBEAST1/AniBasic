@@ -36,8 +36,8 @@ fun AniBasicTheme(
     }
     val palettePrimary = world.accent
     val primary = if (appearance.dynamicDetailAtmosphere && atmosphere != null) atmosphere.accent else palettePrimary
-    // Cyan, silver and other bright accents take deep navy ink; deeper accents keep white ink.
-    val onPrimary = if (primary.luminance() > 0.32f) Color(0xFF08161D) else Color.White
+    // Warm gold, silver and other bright accents take deep ink; deeper accents keep white ink.
+    val onPrimary = if (primary.luminance() > 0.32f) Color(0xFF1A1408) else Color.White
 
     val colorScheme = if (isDark) {
         // AMOLED pins the canvas to true black and keeps surfaces neutral near-black; the

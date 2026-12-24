@@ -4,9 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +45,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
@@ -79,6 +85,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -119,7 +126,11 @@ import app.anibasic.android.ui.components.DetailsSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
 import app.anibasic.android.ui.components.ErrorStateView
+import app.anibasic.android.ui.components.GlassSurface
+import app.anibasic.android.ui.components.GlassTagGroup
+import app.anibasic.android.ui.components.GlassVariant
 import app.anibasic.android.ui.components.RemoteArtwork
+import app.anibasic.android.ui.components.ScoreBlock
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.SynopsisBlock
 import app.anibasic.android.ui.components.SynopsisParser
@@ -136,6 +147,7 @@ import app.anibasic.android.ui.theme.OverlayOnArt
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -143,6 +155,7 @@ import kotlin.math.roundToInt
 fun AnimeDetailsScreen(
     onBack: () -> Unit,
     onOpenAnime: (Long) -> Unit = {},
+    onOpenCredits: (Long) -> Unit = {},
     viewModel: AnimeDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -226,6 +239,14 @@ fun AnimeDetailsScreen(
             }
 
             else -> {
+                val extras = anime.extras
+                val tagList = remember(anime.genres, anime.tags) {
+                    (anime.genres + anime.tags)
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                }
+                val hasCredits = extras.hasCredits(anime)
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -276,46 +297,34 @@ fun AnimeDetailsScreen(
                     }
 
                     item(key = "synopsis") {
-                        Column(modifier = Modifier.padding(top = 10.dp)) {
-                            SectionHeading(
-                                title = "The story",
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 14.dp)
+                                .padding(horizontal = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            SynopsisPanel(
+                                synopsis = anime.synopsis,
+                                expanded = synopsisExpanded,
+                                onToggle = { synopsisExpanded = !synopsisExpanded },
                             )
-                            val blocks = remember(anime.synopsis) { SynopsisParser.parse(anime.synopsis) }
-                            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                                if (blocks.isEmpty()) {
-                                    Text(
-                                        text = "No synopsis was provided by the catalog for this title.",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                } else {
-                                    val synopsis = remember(blocks) { synopsisAnnotated(blocks) }
-                                    val plainLength = remember(blocks) { blocks.sumOf { it.plainText.length } }
-                                    Text(
-                                        text = synopsis,
-                                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = if (synopsisExpanded) Int.MAX_VALUE else 7,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (plainLength > 260) {
-                                        TextButton(
-                                            onClick = { synopsisExpanded = !synopsisExpanded },
-                                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-                                        ) {
-                                            Text(
-                                                text = if (synopsisExpanded) "Show less" else "Read more",
-                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                            )
-                                        }
-                                    }
-                                }
+                            if (tagList.isNotEmpty()) {
+                                GlassTagGroup(
+                                    title = "Tags",
+                                    subtitle = "Genres, themes and demographics from the catalog.",
+                                    tags = tagList,
+                                    actionLabel = if (hasCredits) "Staff & cast" else null,
+                                    onAction = if (hasCredits) {
+                                        { onOpenCredits(anime.id) }
+                                    } else {
+                                        null
+                                    },
+                                )
                             }
                         }
                     }
 
-                    val extras = anime.extras
                     val trailer = extras.trailer
                     if (state.showTrailers && trailer != null && trailer.isPlayable) {
                         item(key = "trailer") {
@@ -392,7 +401,7 @@ fun AnimeDetailsScreen(
                         }
                     }
 
-                    if (extras.hasCredits(anime)) {
+                    if (hasCredits) {
                         item(key = "credits") {
                             CreditsSection(
                                 anime = anime,
@@ -401,6 +410,7 @@ fun AnimeDetailsScreen(
                                     creditSheet = credit
                                     viewModel.openCreditProfile(credit)
                                 },
+                                onOpenAll = { onOpenCredits(anime.id) },
                             )
                         }
                     }
@@ -676,6 +686,88 @@ private fun statusHint(status: TrackingStatus): String = when (status) {
     TrackingStatus.DROPPED -> "Stopped watching"
 }
 
+/**
+ * Rectangular smoked-glass synopsis panel. Long synopses clip to seven lines and expand smoothly
+ * with "Read more" (snapping instantly when reduced motion is active).
+ */
+@Composable
+private fun SynopsisPanel(
+    synopsis: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val blocks = remember(synopsis) { SynopsisParser.parse(synopsis) }
+    val annotated = remember(blocks) { synopsisAnnotated(blocks) }
+    val plainLength = remember(blocks) { blocks.sumOf { it.plainText.length } }
+    val expandable = plainLength > 260
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        variant = GlassVariant.STANDARD,
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = 16.dp,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Synopsis",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (blocks.isEmpty()) {
+                Text(
+                    text = "No synopsis was provided by the catalog for this title.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = annotated,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (expanded) Int.MAX_VALUE else 7,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (reducedMotion) {
+                        Modifier
+                    } else {
+                        Modifier.animateContentSize(animationSpec = tween(durationMillis = 240))
+                    },
+                )
+                if (expandable) {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(AniRadius.compact))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = if (expanded) "Collapse synopsis" else "Expand synopsis",
+                                onClick = onToggle,
+                            )
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = if (expanded) "Show less" else "Read more",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Icon(
+                            imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DetailsHero(anime: Anime) {
     val bg = MaterialTheme.colorScheme.background
@@ -697,7 +789,7 @@ private fun DetailsHero(anime: Anime) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.52f),
+                        0.0f to OverlayScrim.copy(alpha = 0.52f),
                         0.24f to Color.Transparent,
                         0.46f to bg.copy(alpha = 0.42f),
                         0.72f to bg.copy(alpha = 0.92f),
@@ -723,12 +815,29 @@ private fun DetailsHero(anime: Anime) {
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp),
         ) {
-            Text(
-                text = "Anime \u00B7 ${anime.sourceProvider.displayName}",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = OverlayOnArt.copy(alpha = 0.9f),
-            )
-            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = "Anime \u00B7 ${anime.sourceProvider.displayName}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = OverlayOnArt.copy(alpha = 0.9f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = 4.dp),
+                )
+                // Compact numeric score with the real source label; nothing invented.
+                anime.averageRating?.let { rating ->
+                    ScoreBlock(
+                        value = formatRating(rating),
+                        label = "${anime.sourceProvider.displayName} rating",
+                        modifier = Modifier.width(96.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = anime.preferredTitle,
                 style = MaterialTheme.typography.displayMedium,
@@ -755,7 +864,6 @@ private fun DetailsHero(anime: Anime) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                anime.averageRating?.let { FactChip(formatRating(it), leadingStar = true) }
                 if (anime.format.label != "Unknown") FactChip(anime.format.label)
                 anime.releaseYear?.let { FactChip(it.toString()) }
                 anime.episodeCount?.let { FactChip("$it episodes") }
@@ -766,28 +874,20 @@ private fun DetailsHero(anime: Anime) {
 }
 
 @Composable
-private fun FactChip(text: String, leadingStar: Boolean = false) {
+private fun FactChip(text: String) {
+    val shape = RoundedCornerShape(AniRadius.compact)
     Row(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.38f))
+            .clip(shape)
+            .background(OverlayScrim.copy(alpha = 0.38f))
             .border(
                 width = 1.dp,
-                color = Color.White.copy(alpha = 0.22f),
-                shape = CircleShape,
+                color = OverlayOnArt.copy(alpha = 0.22f),
+                shape = shape,
             )
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leadingStar) {
-            Icon(
-                imageVector = Icons.Rounded.Star,
-                contentDescription = null,
-                tint = OverlayOnArt,
-                modifier = Modifier.size(13.dp),
-            )
-            Spacer(Modifier.width(4.dp))
-        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
@@ -1031,21 +1131,40 @@ private fun StatusChoicePill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val color = adaptiveStatusColor(status)
-    Box(
+    val shape = RoundedCornerShape(AniRadius.compact)
+    Row(
         modifier = Modifier
-            .clip(CircleShape)
+            .heightIn(min = 44.dp)
+            .clip(shape)
             .background(
-                if (selected) color.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceContainerHighest,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
             )
-            .border(1.dp, if (selected) color else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .border(
+                1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape,
+            )
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            }
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (!selected) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(adaptiveStatusColor(status)),
+            )
+        }
         Text(
             text = status.label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
         )
@@ -1167,7 +1286,7 @@ private fun TrailerSection(
                 .aspectRatio(16f / 9f)
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, Color.White.copy(alpha = 0.16f), MaterialTheme.shapes.large)
+                .border(1.dp, OverlayOnArt.copy(alpha = 0.16f), MaterialTheme.shapes.large)
                 .clickable(role = Role.Button, onClickLabel = "Play trailer") { onPlay(watchUrl) },
             contentAlignment = Alignment.Center,
         ) {
@@ -1183,15 +1302,15 @@ private fun TrailerSection(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.22f)),
+                        .background(OverlayScrim.copy(alpha = 0.22f)),
                 )
             }
             Box(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                    .background(OverlayScrim.copy(alpha = 0.45f))
+                    .border(1.dp, OverlayOnArt.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -1522,6 +1641,7 @@ private fun CreditsSection(
     anime: Anime,
     extras: AnimeDetailsExtras,
     onOpenCredit: (CreditInfo) -> Unit,
+    onOpenAll: () -> Unit,
 ) {
     val title = anime.preferredTitle
     val staffUrl = { name: String -> "https://anilist.co/search/staff?search=${Uri.encode(name)}" }
@@ -1532,6 +1652,8 @@ private fun CreditsSection(
         SectionHeading(
             title = "Credits",
             subtitle = "People, studios and characters listed by the catalog. Tap any name for details.",
+            actionLabel = "View all",
+            onAction = onOpenAll,
         )
 
         // ---- Authors / original creators ---------------------------------------

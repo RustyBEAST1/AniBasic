@@ -66,15 +66,22 @@ import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniActionRow
-import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniProgressBar
 import app.anibasic.android.ui.components.AnimeListItem
 import app.anibasic.android.ui.components.AppBackground
 import app.anibasic.android.ui.components.EmptyState
+import app.anibasic.android.ui.components.GlassChip
 import app.anibasic.android.ui.components.GlassIconButton
+import app.anibasic.android.ui.components.GlassSegment
+import app.anibasic.android.ui.components.GlassSegmentedControl
+import app.anibasic.android.ui.components.GlassSurface
+import app.anibasic.android.ui.components.GlassVariant
+import app.anibasic.android.ui.components.LogEpisodeButton
 import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.StatCard
+import app.anibasic.android.ui.components.StatusPill
 import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.components.gridCellsFor
 import app.anibasic.android.ui.components.rememberAniListPosterUrl
@@ -101,6 +108,12 @@ fun LibraryScreen(
     val counts = state.counts
     val query = state.query
     val hasActiveFilters = query.status != null || query.search.isNotBlank() || query.favouritesOnly
+    // In-progress feature card: the first Watching title, list view only so grid posters stay unique.
+    val featureItem = if (!state.isGridView) {
+        state.items.firstOrNull { it.entry.status == TrackingStatus.WATCHING }
+    } else {
+        null
+    }
 
     val columns: GridCells = if (state.isGridView) gridCellsFor(appearance, dims) else GridCells.Fixed(1)
 
@@ -183,35 +196,32 @@ fun LibraryScreen(
             }
 
             item(key = "lib_statuses", span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "status_all") {
-                        AniPill(
-                            label = "All${counts?.let { " ${it.total}" }.orEmpty()}",
-                            selected = query.status == null,
-                            onClick = { viewModel.selectStatus(null) },
-                        )
-                    }
-                    items(TrackingStatus.entries) { status ->
-                        val count = when (status) {
-                            TrackingStatus.WATCHING -> counts?.watching
-                            TrackingStatus.COMPLETED -> counts?.completed
-                            TrackingStatus.PLANNING -> counts?.planning
-                            TrackingStatus.ON_HOLD -> counts?.onHold
-                            TrackingStatus.DROPPED -> counts?.dropped
-                        }
-                        AniPill(
-                            label = "${status.label}${count?.let { " $it" }.orEmpty()}",
-                            selected = query.status == status,
-                            onClick = {
-                                viewModel.selectStatus(if (query.status == status) null else status)
-                            },
-                            accent = adaptiveStatusColor(status),
-                        )
-                    }
+                val statuses = TrackingStatus.entries
+                fun countFor(status: TrackingStatus): Int? = when (status) {
+                    TrackingStatus.WATCHING -> counts?.watching
+                    TrackingStatus.COMPLETED -> counts?.completed
+                    TrackingStatus.PLANNING -> counts?.planning
+                    TrackingStatus.ON_HOLD -> counts?.onHold
+                    TrackingStatus.DROPPED -> counts?.dropped
                 }
+                val selectedIndex = if (query.status == null) {
+                    0
+                } else {
+                    statuses.indexOf(query.status) + 1
+                }
+                GlassSegmentedControl(
+                    segments = buildList {
+                        add(GlassSegment("All", badge = counts?.total?.toString()))
+                        statuses.forEach { status ->
+                            add(GlassSegment(status.label, badge = countFor(status)?.toString()))
+                        }
+                    },
+                    selectedIndex = selectedIndex,
+                    onSelect = { index ->
+                        viewModel.selectStatus(if (index == 0) null else statuses.getOrNull(index - 1))
+                    },
+                    scrollable = true,
+                )
             }
 
             item(key = "lib_tools", span = { GridItemSpan(maxLineSpan) }) {
@@ -220,7 +230,7 @@ fun LibraryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    AniPill(
+                    GlassChip(
                         label = "Favourites${counts?.let { " ${it.favourites}" }.orEmpty()}",
                         selected = query.favouritesOnly,
                         onClick = { viewModel.toggleFavouritesOnly() },
@@ -230,6 +240,16 @@ fun LibraryScreen(
                     LibrarySortMenu(
                         current = query.sort,
                         onSelect = { viewModel.selectSort(it) },
+                    )
+                }
+            }
+
+            featureItem?.let { item ->
+                item(key = "lib_feature", span = { GridItemSpan(maxLineSpan) }) {
+                    InProgressFeatureCard(
+                        item = item,
+                        onOpen = { onOpenAnime(item.anime.id) },
+                        onIncrement = { viewModel.incrementEpisode(item.anime.id) },
                     )
                 }
             }
@@ -271,26 +291,29 @@ fun LibraryScreen(
                     key = { _, item -> "lib_${item.anime.id}" },
                     span = { _, _ -> if (state.isGridView) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
                 ) { _, item ->
-                    if (state.isGridView) {
-                        LibraryGridCell(
-                            item = item,
-                            aspectRatio = dims.posterAspectRatio,
-                            onOpen = { onOpenAnime(item.anime.id) },
-                            onIncrement = { viewModel.incrementEpisode(item.anime.id) },
-                        )
-                    } else {
-                        val entry = item.entry
-                        AnimeListItem(
-                            anime = item.anime,
-                            onClick = { onOpenAnime(item.anime.id) },
-                            status = entry.status,
-                            currentEpisode = entry.currentEpisode,
-                            totalEpisodes = entry.totalEpisodes ?: item.anime.episodeCount,
-                            progressFraction = entry.progressFraction,
-                            personalRating = entry.personalRating,
-                            isFavourite = entry.isFavourite,
-                            onLogEpisode = { viewModel.incrementEpisode(item.anime.id) },
-                        )
+                    // The in-progress feature card already represents this title in list view.
+                    if (featureItem?.anime?.id != item.anime.id) {
+                        if (state.isGridView) {
+                            LibraryGridCell(
+                                item = item,
+                                aspectRatio = dims.posterAspectRatio,
+                                onOpen = { onOpenAnime(item.anime.id) },
+                                onIncrement = { viewModel.incrementEpisode(item.anime.id) },
+                            )
+                        } else {
+                            val entry = item.entry
+                            AnimeListItem(
+                                anime = item.anime,
+                                onClick = { onOpenAnime(item.anime.id) },
+                                status = entry.status,
+                                currentEpisode = entry.currentEpisode,
+                                totalEpisodes = entry.totalEpisodes ?: item.anime.episodeCount,
+                                progressFraction = entry.progressFraction,
+                                personalRating = entry.personalRating,
+                                isFavourite = entry.isFavourite,
+                                onLogEpisode = { viewModel.incrementEpisode(item.anime.id) },
+                            )
+                        }
                     }
                 }
             }
@@ -309,6 +332,107 @@ fun LibraryScreen(
                             .fillMaxWidth()
                             .padding(top = 8.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Featured "continue watching" card: poster, title, tracking status, progress bar, next episode
+ * number and a +1 logger, built only from real library progress.
+ */
+@Composable
+private fun InProgressFeatureCard(
+    item: LibraryItem,
+    onOpen: () -> Unit,
+    onIncrement: () -> Unit,
+) {
+    val entry = item.entry
+    val total = entry.totalEpisodes ?: item.anime.episodeCount
+    val progress = entry.progressFraction
+        ?: if (total != null && total > 0) entry.currentEpisode.toFloat() / total else 0f
+    val nextEpisode = entry.currentEpisode + 1
+    val hasNextEpisode = total == null || nextEpisode <= total
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    GlassSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interactionSource, 0.985f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onOpen,
+            ),
+        variant = GlassVariant.ELEVATED,
+        shape = shape,
+        contentPadding = 14.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(82.dp)
+                    .height(120.dp)
+                    .clip(RoundedCornerShape(AniRadius.control))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                AniListPosterImage(
+                    anime = item.anime,
+                    contentDescription = item.anime.preferredTitle,
+                    modifier = Modifier.fillMaxSize(),
+                    sizePx = 260 to 380,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "IN PROGRESS",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = item.anime.preferredTitle,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                StatusPill(status = entry.status)
+                AniProgressBar(
+                    progress = progress,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "EP ${entry.currentEpisode} / ${total?.toString() ?: "?"}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = if (hasNextEpisode) "Next up: Episode $nextEpisode" else "Final episode logged",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (hasNextEpisode) {
+                        LogEpisodeButton(onClick = onIncrement)
+                    }
                 }
             }
         }
@@ -399,19 +523,20 @@ private fun LibrarySortMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val surfaces = LocalAniSurfaces.current
+    val sortShape = RoundedCornerShape(AniRadius.compact)
     Box {
         Box(
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .clip(AniShapes.pill)
+                .clip(sortShape)
                 .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true },
             contentAlignment = Alignment.Center,
         ) {
             Row(
                 modifier = Modifier
-                    .clip(AniShapes.pill)
+                    .clip(sortShape)
                     .background(surfaces.card)
-                    .border(1.dp, surfaces.cardBorder, AniShapes.pill)
+                    .border(1.dp, surfaces.cardBorder, sortShape)
                     .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -530,13 +655,14 @@ private fun PlusOneButton(
     compact: Boolean,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val plusShape = RoundedCornerShape(AniRadius.compact)
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .pressScale(interactionSource, 0.94f)
-            .clip(AniShapes.pill)
+            .clip(plusShape)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), AniShapes.pill)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), plusShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
