@@ -928,36 +928,116 @@ fun ActivitySkeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProfileSkeleton(modifier: Modifier = Modifier) {
+fun ProfileSkeleton(
+    modifier: Modifier = Modifier,
+    applyHorizontalPadding: Boolean = true,
+) {
+    val horizontalModifier = if (applyHorizontalPadding) {
+        Modifier.padding(horizontal = 20.dp)
+    } else {
+        Modifier
+    }
     SkeletonShimmer {
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .then(horizontalModifier),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(top = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Identity card: avatar, display name, connected badge and joined date.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                SkeletonBone(modifier = Modifier.width(110.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                SkeletonBone(modifier = Modifier.width(220.dp).height(36.dp), shape = RoundedCornerShape(10.dp))
-                SkeletonBone(modifier = Modifier.fillMaxWidth(0.72f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+                SkeletonBone(
+                    modifier = Modifier.size(64.dp),
+                    shape = RoundedCornerShape(50),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    SkeletonBone(
+                        modifier = Modifier.width(150.dp).height(20.dp),
+                        shape = RoundedCornerShape(AniRadius.tiny),
+                    )
+                    SkeletonBone(
+                        modifier = Modifier.width(92.dp).height(18.dp),
+                        shape = RoundedCornerShape(50),
+                    )
+                    SkeletonBone(
+                        modifier = Modifier.width(112.dp).height(10.dp),
+                        shape = RoundedCornerShape(AniRadius.tiny),
+                    )
+                }
             }
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(140.dp), shape = MaterialTheme.shapes.large)
-            repeat(2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    repeat(2) {
+
+            // Tracking overview heading and the single de-duplicated metrics card.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SkeletonBone(
+                    modifier = Modifier.width(148.dp).height(18.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                SkeletonBone(
+                    modifier = Modifier.fillMaxWidth().height(196.dp),
+                    shape = MaterialTheme.shapes.large,
+                )
+            }
+
+            // Status distribution card.
+            SkeletonBone(
+                modifier = Modifier.fillMaxWidth().height(84.dp),
+                shape = MaterialTheme.shapes.large,
+            )
+
+            // Favourites heading and poster rail.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SkeletonBone(
+                    modifier = Modifier.width(120.dp).height(18.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(3) {
                         SkeletonBone(
-                            modifier = Modifier.weight(1f).height(78.dp),
+                            modifier = Modifier.width(108.dp).height(162.dp),
                             shape = MaterialTheme.shapes.medium,
                         )
                     }
                 }
             }
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(64.dp), shape = MaterialTheme.shapes.medium)
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(64.dp), shape = MaterialTheme.shapes.medium)
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(64.dp), shape = MaterialTheme.shapes.medium)
+
+            // Connected accounts heading and the three provider rows.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SkeletonBone(
+                    modifier = Modifier.width(130.dp).height(18.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                repeat(3) {
+                    SkeletonBone(
+                        modifier = Modifier.fillMaxWidth().height(68.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                }
+            }
+
+            // Sync-all row with the activity action.
+            SkeletonBone(
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(50),
+            )
+
+            // Settings shortcuts grouped in one card.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SkeletonBone(
+                    modifier = Modifier.width(112.dp).height(18.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                SkeletonBone(
+                    modifier = Modifier.fillMaxWidth().height(256.dp),
+                    shape = MaterialTheme.shapes.large,
+                )
+            }
         }
     }
 }
