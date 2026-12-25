@@ -138,6 +138,26 @@
 - [!] `releases/v2.7.5/AniBasic-2.7.5-debug.apk` exists, so validation used `-x exportVersionedDebugApk`; `releases/` untouched and no version bump
 - [!] Uncommitted: Phase 3C remains in the working tree on `anibasic-gilded-night-ui` at HEAD `1b81324be9e8a2d5aa25d8df99f3622d595084f6` awaiting owner review (no commit, no push)
 
+## Gilded Night UI Overhaul — Phase 3D (Calendar screen redesign, 2026-12-25)
+
+> Calendar only; follows `AniBasic_UI_Overhaul_Roadmap.md`. No ViewModel, repository, Room, API, navigation, shared theme token, Gradle or version changes; no mock data or new dependencies. `CalendarScreen(onOpenAnime, onOpenNotifications, viewModel)` signature and route arguments unchanged.
+
+- [x] Audit completed before editing: old `CalendarScreen.kt` (2026 lines), `CalendarViewModel`, `CalendarMode`/`CalendarDayCell`/`CalendarAnimeFilter`, `CalendarPlanner`, `CalendarHiddenTitleTest`, shared components/skeletons/tokens, UI audit findings UI-01/UI-03/UI-13. Existing behavior preserved: selected date/week/month/upcoming state, previous/next month or week, Today, refresh, season/title filters, real airing ordering and local time formatting, detail navigation, hide/unhide, loading/empty/error semantics and honest unavailable states
+- [x] `CalendarScreen.kt` rebuilt: `AniScreenScaffold` + one root `LazyColumn` with `.statusBarsPadding()` and content padding bottom `LocalAniInsets.current.contentBottom`; compact `AniScreenHeader("Airing Calendar")` with real subtitle (hidden while loading) and solid 48dp refresh/notifications actions; refresh shows a spinner while `isRefreshing`
+- [x] Controls: solid pill Month/Week/Upcoming selector (`Role.Tab`/selected semantics, 48dp targets); horizontally scrollable solid season and title filter chips with `DropdownMenu` on `contentSurfaceRaised`; schedule status message kept as a solid card without inventing a retry action
+- [x] Month card: month label, previous/next month, weekday headers, real `monthCells` grid, muted-gold selected cell vs outlined Today cell, scheduled-episode dot legend and Today action. Week card: seven-day range label, previous/next week, real `weekDays` strip with dots, real episode count and Today action
+- [x] Schedule: selected-day heading with real count; solid raised Up next card with real `AniListPosterImage`, time/episode, countdown/status, notification action and detail click; separate keyed lazy timeline rows with real poster, time/episode/status dot, title, studio · genre metadata, hide action and detail click; day-empty card; tomorrow preview card; week remaining label
+- [x] Upcoming: real summary, local-date groups with Today/Tomorrow/date headings and real title counts, time + countdown/status labels, keyed lazy rows with real poster, title, episode, optional rating, format · when line, Watching `StatusBadge`, hide action and detail click; cache-aware empty message; unavailable and hidden sections kept as solid cards
+- [x] Loading/empty: `CalendarSkeleton(modifier, monthView = state.mode == CalendarMode.MONTH)` mirrors mode track, filter chips, month or week card, day heading, next-airing card and schedule rows with tonal bones; empty `Nothing airing yet` appears only after loading with `watchingCount == 0`; no false empty while loading and no invented error UI
+- [x] No `AniGlassSurface`, legacy `GlassSurface`, `AniCard`, `EmptyState`, `AniInitialsTile` or `RemoteArtwork` left in `CalendarScreen.kt`; content uses `aniContentSurface` and existing badges/progress components only
+- [x] New pure `CalendarPresentation.kt` helpers/constants (title/empty/day-empty copy, empty state, subtitle, mode/nav/filter labels, day state, month/week labels, selected/upcoming headings, counts and summary, time/episode/when/rating/studio-genre formatting, countdown/next progress/segments/labels, upcoming filtering/grouping, stable keys, unavailable copy) with Unicode-escaped punctuation
+- [x] Tests: new `CalendarPresentationTest` (22 tests); existing `CalendarHiddenTitleTest` (2 tests) and all other suites untouched and passing
+- [x] Phase 3D validation: `:app:testDebugUnitTest` 39 suites, 321 tests, 0 failures, 0 errors, 0 skipped; `:app:lintDebug :app:assembleDebug -x exportVersionedDebugApk` BUILD SUCCESSFUL (1m 33s) — lint 39 issues (38 warnings + 1 hint + 0 errors, same baseline), none in Calendar/Skeletons/new files; debug APK `app/build/outputs/apk/debug/app-debug.apk` 24,878,860 bytes (2026-12-25 21:33:58); `git diff --check` exit 0
+- [x] Docs: `PHASE_3D_VALIDATION.md`, `docs/GILDED_NIGHT_DESIGN_SYSTEM.md` §16 Calendar pattern, §14 status, §7/§11 inset notes, `PROGRESS.md`
+- [!] Device/emulator/Android Studio preview unavailable: runtime visuals (dark/AMOLED/light), large font, landscape/cutouts, TalkBack, image loading/failure, live countdown ticks, skeleton timing, scroll restoration and frame-time performance were not observed
+- [!] `releases/v2.7.5/AniBasic-2.7.5-debug.apk` exists, so validation used `-x exportVersionedDebugApk`; `releases/` untouched and no version bump (version remains 2.7.5 / 24)
+- [!] Uncommitted: Phase 3D remains in the working tree on `anibasic-gilded-night-ui` at HEAD `d9b4117d66133be974767337e6d979d320638bfb` awaiting owner review (no commit, no push); Phase 3E not started
+
 ## Phase 0 — Audit
 
 - [x] Git and baseline inspection
