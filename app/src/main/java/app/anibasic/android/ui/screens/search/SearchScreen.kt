@@ -88,7 +88,7 @@ import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.components.AppBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.ErrorState
 import app.anibasic.android.ui.components.GlassChip
@@ -110,7 +110,7 @@ import app.anibasic.android.ui.components.metaLine
 import app.anibasic.android.ui.components.tagDotColor
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 
@@ -121,16 +121,15 @@ fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
     val keyboard = LocalSoftwareKeyboardController.current
     var showFilterSheet by remember { mutableStateOf(false) }
 
-    AppBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "header") {
                 Column {

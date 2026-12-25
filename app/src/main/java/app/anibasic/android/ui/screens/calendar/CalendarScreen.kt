@@ -76,7 +76,7 @@ import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniInitialsTile
-import app.anibasic.android.ui.components.AppBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.CalendarSkeleton
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassIconButton
@@ -94,7 +94,7 @@ import app.anibasic.android.ui.components.initialsPaletteIndex
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAniGradients
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.RatingGold
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
@@ -118,7 +118,6 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
     val zone = remember { ZoneId.systemDefault() }
     val today = state.today
     val tomorrow = remember(today) { today.plusDays(1) }
@@ -147,10 +146,12 @@ fun CalendarScreen(
         }
     }
 
-    AppBackground {
+    // Calendar has no status-bar-padding header of its own, so the scaffold applies the
+    // status-bar inset below the background while the backdrop still fills behind the bar.
+    AniScreenScaffold(applyStatusBarInset = true) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "cal_topbar") {
                 ScheduleTopBar(

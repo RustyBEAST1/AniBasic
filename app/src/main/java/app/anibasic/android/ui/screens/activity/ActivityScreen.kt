@@ -47,7 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.ActivityItem
 import app.anibasic.android.ui.components.ActivitySkeleton
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniProgressBar
@@ -58,7 +58,7 @@ import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniDisplay
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
@@ -80,14 +80,13 @@ fun ActivityScreen(
     viewModel: ActivityViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
     val stats = state.stats
     val isEmpty = !state.isLoading && stats.librarySize == 0 && !state.hasTimeline
 
-    AniBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "activity_header") {
                 AniScreenHeader(

@@ -49,7 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.NotificationType
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.ListRowsSkeleton
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
@@ -59,7 +59,7 @@ import app.anibasic.android.ui.components.AniTonalButton
 import app.anibasic.android.ui.screens.settings.SectionLabel
 import app.anibasic.android.ui.screens.settings.SettingsCard
 import app.anibasic.android.ui.screens.settings.ToggleRow
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -75,7 +75,6 @@ fun NotificationSettingsScreen(
     viewModel: NotificationSettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
     val context = LocalContext.current
     var permissionGranted by remember { mutableStateOf(notificationsAllowed(context)) }
     val settings = state.settings
@@ -91,10 +90,10 @@ fun NotificationSettingsScreen(
         onPauseOrDispose { }
     }
 
-    AniBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 44.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "notif_top") {
                 AniScreenHeader(

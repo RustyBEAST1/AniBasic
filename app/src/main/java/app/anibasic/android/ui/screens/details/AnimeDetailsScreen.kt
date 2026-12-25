@@ -125,7 +125,7 @@ import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.model.LibraryEntry
 import app.anibasic.android.domain.model.TrackingStatus
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
@@ -223,7 +223,7 @@ fun AnimeDetailsScreen(
     // Artwork-led hero: the title's poster also feeds the blurred cinematic backdrop.
     val backdropArt = rememberAniListPosterUrl(anime)
 
-    AniBackground(glowColor = glow, artworkUrl = backdropArt) {
+    AniScreenScaffold(glowColor = glow, artworkUrl = backdropArt) {
         when {
             state.isLoading && anime == null -> {
                 Column(

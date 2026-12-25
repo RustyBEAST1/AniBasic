@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.Provider
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
@@ -99,7 +99,7 @@ fun BrowseScreen(
             .collect { viewModel.loadNextPage() }
     }
 
-    AniBackground {
+    AniScreenScaffold {
         Column(
             modifier = Modifier.fillMaxSize(),
         ) {

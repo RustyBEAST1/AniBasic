@@ -62,7 +62,7 @@ import app.anibasic.android.domain.model.CreditKind
 import app.anibasic.android.domain.model.StaffCredit
 import app.anibasic.android.domain.model.VoiceActorCredit
 import app.anibasic.android.domain.model.mediaSourceLabel
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassIconButton
 import app.anibasic.android.ui.components.GlassSegment
@@ -101,7 +101,7 @@ fun CreditsScreen(
     val anime = state.anime
     val artwork = rememberAniListPosterUrl(anime)
 
-    AniBackground(artworkUrl = artwork) {
+    AniScreenScaffold(artworkUrl = artwork) {
         when {
             state.isLoading && anime == null -> {
                 Column(

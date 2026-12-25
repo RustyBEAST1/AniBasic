@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniTonalButton
 import app.anibasic.android.ui.components.GlassIconButton
@@ -184,7 +184,7 @@ fun TrailerPlayerScreen(
         }
     }
 
-    AniBackground {
+    AniScreenScaffold {
         Column(
             modifier = Modifier
                 .fillMaxSize()

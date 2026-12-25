@@ -1,7 +1,6 @@
 package app.anibasic.android.ui.theme
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -36,41 +35,49 @@ val LocalAppSpacing = staticCompositionLocalOf { AppSpacing() }
 val LocalAppDimensions = staticCompositionLocalOf { AppDimensions() }
 val LocalAniListPosterRepository = staticCompositionLocalOf<AniListPosterRepository?> { null }
 
+/**
+ * Density-aware spacing scale snapped to the Gilded Night 4dp grid
+ * (4, 8, 12, 16, 20, 24, 32dp). Every value in every density variant is a multiple of 4dp.
+ */
 @Immutable
 data class AppSpacing(
-    val xs: Dp = 4.dp,
-    val sm: Dp = 8.dp,
-    val md: Dp = 14.dp,
-    val lg: Dp = 20.dp,
-    val xl: Dp = 28.dp,
-    val screenHorizontal: Dp = 20.dp,
-    val sectionGap: Dp = 20.dp,
-    val cardGap: Dp = 14.dp,
+    val xs: Dp = AniSpacingScale.space1,
+    val sm: Dp = AniSpacingScale.space2,
+    val md: Dp = AniSpacingScale.space3,
+    val lg: Dp = AniSpacingScale.space5,
+    val xl: Dp = AniSpacingScale.space8,
+    val screenHorizontal: Dp = AniLayout.screenHorizontal,
+    val sectionGap: Dp = AniSpacingScale.space6,
+    val cardGap: Dp = AniSpacingScale.space3,
+    /** Smallest gap between stacked items inside a card, chip row or list section. */
+    val itemGap: Dp = AniSpacingScale.space2,
 ) {
     companion object {
         fun forDensity(density: LayoutDensity): AppSpacing = when (density) {
             LayoutDensity.COMPACT -> AppSpacing(
-                xs = 3.dp,
-                sm = 6.dp,
-                md = 10.dp,
-                lg = 16.dp,
-                xl = 22.dp,
-                screenHorizontal = 16.dp,
-                sectionGap = 14.dp,
-                cardGap = 10.dp,
+                xs = AniSpacingScale.space1,
+                sm = AniSpacingScale.space2,
+                md = AniSpacingScale.space3,
+                lg = AniSpacingScale.space4,
+                xl = AniSpacingScale.space6,
+                screenHorizontal = AniSpacingScale.space4,
+                sectionGap = AniSpacingScale.space4,
+                cardGap = AniSpacingScale.space2,
+                itemGap = AniSpacingScale.space1,
             )
 
             LayoutDensity.COMFORTABLE -> AppSpacing()
 
             LayoutDensity.SPACIOUS -> AppSpacing(
-                xs = 6.dp,
-                sm = 10.dp,
-                md = 18.dp,
-                lg = 24.dp,
-                xl = 34.dp,
-                screenHorizontal = 22.dp,
-                sectionGap = 26.dp,
-                cardGap = 18.dp,
+                xs = AniSpacingScale.space1,
+                sm = AniSpacingScale.space2,
+                md = AniSpacingScale.space4,
+                lg = AniSpacingScale.space6,
+                xl = AniSpacingScale.space8,
+                screenHorizontal = AniSpacingScale.space6,
+                sectionGap = AniSpacingScale.space8,
+                cardGap = AniSpacingScale.space5,
+                itemGap = AniSpacingScale.space3,
             )
         }
     }
@@ -78,11 +85,11 @@ data class AppSpacing(
 
 @Immutable
 data class AppDimensions(
-    val cardCornerRadius: Dp = 20.dp,
+    val cardCornerRadius: Dp = AniRadius.card,
     val posterWidth: Dp = 140.dp,
     val posterAspectRatio: Float = 0.67f,
     val heroHeight: Dp = 268.dp,
-    val bottomBarClearance: Dp = 126.dp,
+    val bottomBarClearance: Dp = AniLayout.dockClearance,
 ) {
     companion object {
         fun from(settings: AppearanceSettings): AppDimensions = AppDimensions(
@@ -110,10 +117,10 @@ object AppMotion {
         }
     }
 
-    fun <T> standardTween(durationMillis: Int = 320): TweenSpec<T> =
+    fun <T> standardTween(durationMillis: Int = AniMotion.emphasized): TweenSpec<T> =
         tween(
             durationMillis = if (isReducedMotion()) 0 else durationMillis,
-            easing = FastOutSlowInEasing,
+            easing = AniMotion.standardEasing,
         )
 }
 
@@ -133,7 +140,7 @@ fun Modifier.pressScale(
     val reduced = rememberReducedMotion()
     val scale by animateFloatAsState(
         targetValue = if (pressed && !reduced) targetScale else 1f,
-        animationSpec = AppMotion.standardTween(140),
+        animationSpec = AppMotion.standardTween(AniMotion.fast),
         label = "pressScale",
     )
     this.graphicsLayer {
@@ -148,8 +155,9 @@ object AppShapes {
 
     /**
      * Maps the global shape scale onto Material's [Shapes]:
-     * extraSmall = compact 12dp, small = control 16dp, medium = card (16..24dp, default 20),
-     * large = panel 24dp, extraLarge = sheet 28dp.
+     * extraSmall = compact 10dp, small = control 12dp, medium = card (preference 16..24dp,
+     * default 20), large = panel 24dp, extraLarge = sheet 24dp. Use [AniShapes.featured] (20dp)
+     * and [AniShapes.nav] (28dp) for featured cards and the dock.
      */
     fun from(radiusDp: Int): Shapes {
         val card = cardRadiusDp(radiusDp)

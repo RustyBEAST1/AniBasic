@@ -88,7 +88,7 @@ import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniProgressBar
-import app.anibasic.android.ui.components.AppBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.DiscoverSkeleton
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.ErrorState
@@ -109,6 +109,7 @@ import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
@@ -149,7 +150,7 @@ fun DiscoverScreen(
     val cover = state.featuredItems.firstOrNull()
     val backdropArt = rememberAniListPosterUrl(cover)
 
-    AppBackground(glowColor = glow, artworkUrl = backdropArt) {
+    AniScreenScaffold(glowColor = glow, artworkUrl = backdropArt) {
         when {
             state.isLoading && !state.hasContent -> {
                 DiscoverSkeleton(modifier = Modifier.fillMaxSize())
@@ -206,7 +207,6 @@ private fun DiscoverMessageState(
     onRefresh: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val dims = LocalAppDimensions.current
     Column(
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -219,7 +219,7 @@ private fun DiscoverMessageState(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(bottom = dims.bottomBarClearance)
+                .padding(bottom = LocalAniInsets.current.contentBottom)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center,
@@ -242,7 +242,7 @@ private fun DiscoverFeed(
     val dims = LocalAppDimensions.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = dims.bottomBarClearance + 28.dp),
+        contentPadding = PaddingValues(bottom = LocalAniInsets.current.contentBottom),
     ) {
         item(key = "topbar") {
             DiscoverTopBar(

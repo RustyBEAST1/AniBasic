@@ -9,12 +9,15 @@ import org.junit.Test
 class AppShapesTest {
 
     @Test
-    fun `global radius scale matches the floating cinematic spec`() {
-        assertEquals(12.dp, AniRadius.compact)
-        assertEquals(16.dp, AniRadius.control)
-        assertEquals(20.dp, AniRadius.card)
+    fun `global radius scale matches the Gilded Night spec`() {
+        assertEquals(6.dp, AniRadius.tiny)
+        assertEquals(10.dp, AniRadius.compact)
+        assertEquals(12.dp, AniRadius.control)
+        assertEquals(16.dp, AniRadius.card)
+        assertEquals(20.dp, AniRadius.featured)
         assertEquals(24.dp, AniRadius.panel)
-        assertEquals(28.dp, AniRadius.sheet)
+        assertEquals(24.dp, AniRadius.sheet)
+        assertEquals(28.dp, AniRadius.dock)
     }
 
     @Test
@@ -68,24 +71,26 @@ class AppShapesTest {
     }
 
     @Test
-    fun `default AniBasicShapes uses a 20dp card and the shared role tokens`() {
+    fun `default AniBasicShapes uses the 16dp card token and the shared role tokens`() {
         assertEquals(RoundedCornerShape(AniRadius.compact), AniBasicShapes.extraSmall)
         assertEquals(RoundedCornerShape(AniRadius.control), AniBasicShapes.small)
         assertEquals(RoundedCornerShape(AniRadius.card), AniBasicShapes.medium)
         assertEquals(RoundedCornerShape(AniRadius.panel), AniBasicShapes.large)
         assertEquals(RoundedCornerShape(AniRadius.sheet), AniBasicShapes.extraLarge)
-        assertEquals(AppShapes.from(20).medium, AniBasicShapes.medium)
+        assertEquals(RoundedCornerShape(16.dp), AniBasicShapes.medium)
     }
 
     @Test
-    fun `pill and nav shapes are fully rounded`() {
+    fun `pill stays fully rounded and the dock uses the 28dp dock token`() {
         assertEquals(RoundedCornerShape(percent = 50), AniShapes.pill)
-        assertEquals(RoundedCornerShape(percent = 50), AniShapes.nav)
+        assertEquals(RoundedCornerShape(28.dp), AniShapes.nav)
+        assertEquals(RoundedCornerShape(AniRadius.dock), AniShapes.nav)
+        assertEquals(RoundedCornerShape(AniRadius.featured), AniShapes.featured)
     }
 
     @Test
-    fun `sheet shape rounds only the top corners`() {
-        assertEquals(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), AniShapes.sheet)
-        assertEquals(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 0.dp, bottomStart = 0.dp), AniShapes.sheet)
+    fun `sheet shape rounds only the 24dp top corners`() {
+        assertEquals(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), AniShapes.sheet)
+        assertEquals(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 0.dp, bottomStart = 0.dp), AniShapes.sheet)
     }
 }

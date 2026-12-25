@@ -51,6 +51,16 @@ data class AniSurfaces(
     val glassBorderHighlight: Boolean = true,
     /** True for the AMOLED theme: the canvas stays pure black and the color field is skipped. */
     val isAmoled: Boolean = false,
+    /**
+     * Solid content-first surface for cards, list rows, synopsis, statistics and other readable
+     * content. Content surfaces are not glass: use [aniContentSurface] for these, and reserve
+     * [LocalAniSurfaces.current] card/floating glass fills for [aniSurface] chrome and the
+     * selective [app.anibasic.android.ui.components.AniGlassSurface] variants.
+     */
+    val contentSurface: Color = GildedNightPalette.Surface,
+
+    /** Raised solid content surface for menus, selected rows and emphasised content cards. */
+    val contentSurfaceRaised: Color = GildedNightPalette.SurfaceRaised,
 )
 
 val LocalAniSurfaces = staticCompositionLocalOf {
@@ -144,6 +154,8 @@ fun rememberAniSurfaces(
             backdropAlpha = backdrop,
             glassBorderHighlight = rim,
             isAmoled = isAmoled,
+            contentSurface = if (isAmoled) Color(0xFF07080A) else world.surface,
+            contentSurfaceRaised = if (isAmoled) Color(0xFF121419) else world.surfaceElevated,
         )
     } else {
         AniSurfaces(
@@ -161,6 +173,8 @@ fun rememberAniSurfaces(
             backdropAlpha = backdrop,
             glassBorderHighlight = rim,
             isAmoled = false,
+            contentSurface = world.surface,
+            contentSurfaceRaised = world.surfaceElevated,
         )
     }
 }
@@ -288,6 +302,33 @@ fun Modifier.aniSurface(
                 shape = shape,
             )
         }
+    }
+    return modifier
+}
+
+/**
+ * Content surface: a solid/tinted, content-first panel with a fine cool-grey hairline border and
+ * no glass wash, sheen or rim gradient. Use this (not glass) for synopsis text, staff and cast
+ * lists, library rows, search results, statistics and empty-state content.
+ *
+ * `raised` steps the fill from [AniSurfaces.contentSurface] to
+ * [AniSurfaces.contentSurfaceRaised] and strengthens the border.
+ */
+@Composable
+fun Modifier.aniContentSurface(
+    shape: Shape = MaterialTheme.shapes.medium,
+    raised: Boolean = false,
+    border: Boolean = true,
+): Modifier {
+    val tokens = LocalAniSurfaces.current
+    val fill = if (raised) tokens.contentSurfaceRaised else tokens.contentSurface
+    var modifier = this.clip(shape).background(fill, shape)
+    if (border) {
+        modifier = modifier.border(
+            width = AniBorders.hairline,
+            color = if (raised) AniBorders.strong else AniBorders.subtle,
+            shape = shape,
+        )
     }
     return modifier
 }

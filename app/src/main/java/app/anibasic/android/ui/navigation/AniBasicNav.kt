@@ -5,27 +5,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -36,9 +30,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.anibasic.android.domain.model.NavBarStyle
+import app.anibasic.android.ui.components.AniAppScaffold
+import app.anibasic.android.ui.components.AniDockDestination
+import app.anibasic.android.ui.components.AniFloatingDock
 import app.anibasic.android.ui.components.CinematicLaunchOverlay
-import app.anibasic.android.ui.components.GlassNavDestination
-import app.anibasic.android.ui.components.GlassNavigationBar
 import app.anibasic.android.ui.components.LaunchGate
 import app.anibasic.android.ui.screens.activity.ActivityScreen
 import app.anibasic.android.ui.screens.browse.BrowseCategory
@@ -58,8 +53,7 @@ import app.anibasic.android.ui.screens.recommendations.RecommendationsScreen
 import app.anibasic.android.ui.screens.search.SearchScreen
 import app.anibasic.android.ui.screens.settings.AppearanceScreen
 import app.anibasic.android.ui.screens.settings.SettingsScreen
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.AniLayout
 import app.anibasic.android.ui.theme.AppMotion
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 
@@ -94,12 +88,13 @@ sealed class Route(val path: String) {
     }
 }
 
+/** The five top-level destinations. Unchanged by the Gilded Night shell. */
 private val TopDestinations = listOf(
-    GlassNavDestination(Route.Discover.path, "Discover", Icons.Outlined.Explore),
-    GlassNavDestination(Route.Search.path, "Search", Icons.Outlined.Search),
-    GlassNavDestination(Route.Library.path, "Library", Icons.Outlined.Bookmarks),
-    GlassNavDestination(Route.Calendar.path, "Calendar", Icons.Outlined.Schedule),
-    GlassNavDestination(Route.Profile.path, "Profile", Icons.Outlined.Person),
+    AniDockDestination(Route.Discover.path, "Discover", Icons.Outlined.Explore),
+    AniDockDestination(Route.Search.path, "Search", Icons.Outlined.Search),
+    AniDockDestination(Route.Library.path, "Library", Icons.Outlined.Bookmarks),
+    AniDockDestination(Route.Calendar.path, "Calendar", Icons.Outlined.Schedule),
+    AniDockDestination(Route.Profile.path, "Profile", Icons.Outlined.Person),
 )
 
 @Composable
@@ -109,19 +104,47 @@ fun AniBasicAppShell(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
-    // Activity is no longer a tab, but it has no back affordance of its own, so it keeps the bar.
-    val showBottomBar = TopDestinations.any { dest ->
+    // Activity is no longer a tab, but it has no back affordance of its own, so it keeps the dock.
+    val showDock = TopDestinations.any { dest ->
         currentDestination?.hierarchy?.any { it.route == dest.route } == true
     } || currentRoute == Route.Activity.path
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        val appearance = LocalAppearanceSettings.current
-        var showSplash by remember { mutableStateOf(LaunchGate.consume()) }
-        val navDuration = AppMotion.duration(280, appearance)
+    val appearance = LocalAppearanceSettings.current
+    var showSplash by remember { mutableStateOf(LaunchGate.consume()) }
+    val navDuration = AppMotion.duration(280, appearance)
+    val compactDock = appearance.navBarStyle == NavBarStyle.COMPACT_ICONS
+    // Every nav-bar style is the same floating dock; the preference only tunes its margins and
+    // whether labels are shown (Floating pill = roomy, Docked bar = wider and closer to the edge,
+    // Compact = icons only). Shape, height, selected treatment and clearance stay identical.
+    val dockSideMargin = when (appearance.navBarStyle) {
+        NavBarStyle.DOCKED_BAR -> AniLayout.dockDockedSideMargin
+        NavBarStyle.FLOATING_PILL, NavBarStyle.COMPACT_ICONS -> AniLayout.dockSideMargin
+    }
+    val dockBottomMargin = when (appearance.navBarStyle) {
+        NavBarStyle.DOCKED_BAR -> AniLayout.dockDockedBottomMargin
+        NavBarStyle.FLOATING_PILL, NavBarStyle.COMPACT_ICONS -> AniLayout.dockBottomMargin
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AniAppScaffold(
+            dockVisible = showDock,
+            dockSideMargin = dockSideMargin,
+            dockBottomMargin = dockBottomMargin,
+            dock = {
+                AniFloatingDock(
+                    destinations = TopDestinations,
+                    currentRoute = currentRoute,
+                    onNavigate = { path ->
+                        // Repeated taps on the active destination are no-ops: no duplicate entry
+                        // and no lost state; navigateTab still owns the tab back-stack behaviour.
+                        if (path != currentRoute) navController.navigateTab(path)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    showLabels = appearance.showNavLabels,
+                    compact = compactDock,
+                )
+            },
+        ) {
         NavHost(
             navController = navController,
             startDestination = Route.Discover.path,
@@ -262,31 +285,6 @@ fun AniBasicAppShell(
                 ProfileCustomizeScreen(onBack = { navController.popBackStack() })
             }
         }
-
-        if (showBottomBar) {
-            val barModifier = when (appearance.navBarStyle) {
-                NavBarStyle.FLOATING_PILL -> Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-
-                NavBarStyle.DOCKED_BAR -> Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
-
-                NavBarStyle.COMPACT_ICONS -> Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(start = 40.dp, end = 40.dp, bottom = 12.dp)
-            }
-            AniBottomBar(
-                currentRoute = currentRoute,
-                navBarStyle = appearance.navBarStyle,
-                showLabels = appearance.showNavLabels,
-                onNavigate = { path -> navController.navigateTab(path) },
-                modifier = barModifier,
-            )
         }
 
         // Cinematic cold-start reveal: plays once per process and overlays (never blocks) Discover.
@@ -304,29 +302,4 @@ private fun NavHostController.navigateTab(route: String) {
         launchSingleTop = true
         restoreState = true
     }
-}
-
-@Composable
-private fun AniBottomBar(
-    currentRoute: String?,
-    navBarStyle: NavBarStyle,
-    showLabels: Boolean,
-    onNavigate: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val compact = navBarStyle == NavBarStyle.COMPACT_ICONS
-    val shape = when (navBarStyle) {
-        NavBarStyle.FLOATING_PILL -> AniShapes.nav
-        NavBarStyle.DOCKED_BAR -> RoundedCornerShape(AniRadius.panel)
-        NavBarStyle.COMPACT_ICONS -> AniShapes.nav
-    }
-    GlassNavigationBar(
-        destinations = TopDestinations,
-        currentRoute = currentRoute,
-        onNavigate = onNavigate,
-        modifier = modifier,
-        showLabels = showLabels,
-        compact = compact,
-        shape = shape,
-    )
 }

@@ -85,7 +85,7 @@ import app.anibasic.android.domain.model.ConflictPolicy
 import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.Provider
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.SwatchCheckInk
@@ -112,7 +112,7 @@ fun SettingsScreen(
     var kitsuPassword by remember { mutableStateOf("") }
     var anilistInput by remember { mutableStateOf("") }
 
-    AniBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

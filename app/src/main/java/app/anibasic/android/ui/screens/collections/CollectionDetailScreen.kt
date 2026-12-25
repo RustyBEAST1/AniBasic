@@ -49,7 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AnimeCollection
 import app.anibasic.android.domain.model.CollectionAnime
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.theme.AniRadius
 import androidx.compose.foundation.lazy.grid.GridCells
 import app.anibasic.android.ui.components.GridSkeleton
@@ -66,7 +66,7 @@ import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniDisplay
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.pressScale
 
 /**
@@ -81,7 +81,6 @@ fun CollectionDetailScreen(
     viewModel: CollectionDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
 
     LaunchedEffect(state.deleted) {
         if (state.deleted) onBack()
@@ -89,10 +88,10 @@ fun CollectionDetailScreen(
 
     val collection = state.collection
 
-    AniBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "cd_top") {
                 AniScreenHeader(

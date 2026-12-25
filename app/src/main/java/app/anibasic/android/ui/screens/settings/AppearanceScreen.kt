@@ -65,7 +65,7 @@ import app.anibasic.android.domain.model.LayoutDensity
 import app.anibasic.android.domain.model.NavBarStyle
 import app.anibasic.android.domain.model.PosterAspectRatio
 import app.anibasic.android.domain.model.PosterSize
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.PreviewCanvasDark
@@ -103,7 +103,7 @@ fun AppearanceScreen(
     val s = state.settings
     var showResetDialog by remember { mutableStateOf(false) }
 
-    AniBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

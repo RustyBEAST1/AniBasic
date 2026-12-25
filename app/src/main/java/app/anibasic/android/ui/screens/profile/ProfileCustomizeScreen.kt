@@ -38,7 +38,7 @@ import app.anibasic.android.domain.model.ProfileStats
 import app.anibasic.android.domain.model.ThemeMode
 import app.anibasic.android.domain.phase3.ProfileStatsCalculator
 import app.anibasic.android.ui.components.AccentColorPicker
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.ProfileSkeleton
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.components.AniBasicEmblem
@@ -52,7 +52,7 @@ import app.anibasic.android.ui.components.phase3FieldColors
 import app.anibasic.android.ui.screens.settings.SectionLabel
 import app.anibasic.android.ui.screens.settings.SettingsCard
 import app.anibasic.android.ui.screens.settings.ToggleRow
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.aniSurface
 
 /**
@@ -66,13 +66,12 @@ fun ProfileCustomizeScreen(
     viewModel: ProfileCustomizeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
     val profile = state.profile
 
-    AniBackground {
+    AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 44.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "pc_top") {
                 AniScreenHeader(

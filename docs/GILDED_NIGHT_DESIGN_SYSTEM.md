@@ -1,0 +1,297 @@
+# AniBasic — Gilded Night Design System (Phase 1)
+
+> Single reference for the shared visual foundation introduced in Phase 1 of the Gilded Night UI overhaul.
+> Scope: design tokens, selective Liquid Glass material variants, typography/shape roles, insets and content spacing, and the preview showcase. No screen redesigns, no business-logic, ViewModel, repository, Room or API changes.
+> Roadmap: `AniBasic_UI_Overhaul_Roadmap.md` · Audit and Phase 1 plan: `UI_AUDIT_REPORT.md`.
+
+---
+
+## 1. Visual direction
+
+**Gilded Night** is a calm, nocturnal reading environment:
+
+- Deep charcoal/midnight canvas (`#0B0E12` ladder) with solid, readable content surfaces.
+- A single restrained champagne-gold accent (reference `#F2CE7A`) used sparingly for selection, focus, primary actions and small highlights — never as a large fill.
+- Porcelain-white primary text, muted grey secondary text, cool-grey hairlines and subtle borders.
+- Layered glass is reserved for floating chrome (dock, floating controls, sheets, popovers, small indicators); content stays on solid/tinted surfaces for contrast and legibility.
+
+Gold and glass are accents, not wallpaper.
+
+---
+
+## 2. Token source of truth
+
+All primitives live in [`GildedNightTokens.kt`](../app/src/main/java/app/anibasic/android/ui/theme/GildedNightTokens.kt), [`Shape.kt`](../app/src/main/java/app/anibasic/android/ui/theme/Shape.kt), [`DesignSystem.kt`](../app/src/main/java/app/anibasic/android/ui/theme/DesignSystem.kt), [`Color.kt`](../app/src/main/java/app/anibasic/android/ui/theme/Color.kt) and [`ColorWorlds.kt`](../app/src/main/java/app/anibasic/android/ui/theme/ColorWorlds.kt).
+
+| Concern | Tokens | Notes |
+| --- | --- | --- |
+| Colour | `GildedNightPalette` | Canonical dark palette. Legacy `Dark*` / `Midnight*` names and new `Gilded*` aliases map onto it so existing call sites keep compiling. |
+| Default dark world | `AniColorWorlds.resolve(AccentPalette.MIDNIGHT, ..., isDark = true)` | The `midnight` / "Smoked Gold" world is retuned to Gilded Night. Its key and label are unchanged. The light midnight world stays warm ivory; other accent worlds are untouched. |
+| Spacing | `AniSpacingScale` + `AppSpacing` | 4/8/12/16/20/24/32dp, every density variant on the 4dp grid. |
+| Radii / shapes | `AniRadius`, `AniShapes`, `AniBasicShapes`, `AppShapes` | See §5. |
+| Borders | `AniBorders` | Hairline 1dp, focus 1.5dp, subtle/strong cool-grey colours, focus gold. |
+| Elevation | `AniElevation` | 0/2/4/8/12/20dp plus ambient/spot alpha. |
+| Motion | `AniMotion` + `AppMotion` | Raw durations/easings and the runtime-scaled helpers. |
+| Icons | `AniIconSize` | 14/18/20/24/28/32dp; clickable icons still need a 48dp+ touch target. |
+| Layout / insets | `AniLayout`, `AniInsets`, `LocalAniInsets` | Screen horizontal inset, top bar height, dock reservation, touch target, max content width. |
+| Glass material | `AniGlassVariant`, `AniGlassSpec`, `AniGlass`, `AniGlassSurface` | Deterministic layered material spec + composable. |
+| Typography roles | `AniType` | Composable getters over `MaterialTheme.typography`. |
+
+### 2.1 Colour palette (dark)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `Background` | `#0B0E12` | Main canvas |
+| `BackgroundElevated` | `#111720` | Top bars, section backdrops, alternate rows |
+| `Surface` | `#151E28` | Standard content surfaces |
+| `SurfaceRaised` | `#1B2632` | Raised content cards, menus |
+| `GlassTint` | `#B51A2632` | Translucent glass base |
+| `Gold` | `#F2CE7A` | Primary/selected accent |
+| `GoldSoft` | `#F0D99F` | Small highlights, secondary selection |
+| `GoldDeep` | `#9D793A` | Tonal borders, pressed details (never a large fill) |
+| `TextPrimary` | `#F4F2EC` | Porcelain primary text |
+| `TextSecondary` | `#AAB3BE` | Secondary text |
+| `TextMuted` | `#808D9B` | Low-priority metadata only |
+| `DockInactive` | `#E6E9EC` | Idle floating-dock icons/labels on dark glass (selected uses `TextPrimary`) |
+| `Divider` | `#34404C` | Separators |
+| `Border` / `BorderStrong` | `#339AA8B8` / `#4D9AA8B8` | Cool-grey hairlines |
+| `EdgeHighlight` | `#40FFFFFF` | Top-edge specular highlight |
+| `Success` / `Warning` / `Error` | `#72C6A1` / `#E5B66D` / `#E18484` | Status colours |
+| `OnGold` | `#0D0D0F` | Ink on filled gold |
+| `Scrim` | `#0B0E12` | Artwork/dim scrim |
+
+Reference vs. roadmap notes:
+
+- `#F2CE7A` is kept as `Gold` per the owner's reference value (the roadmap listed `#E7C477` as a starting point).
+- `TextMuted` was nudged from `#778391` to `#808D9B` so metadata still meets WCAG AA contrast on `SurfaceRaised` as well as `Background` and `Surface`. Token tests assert the contrast ratios.
+- Existing status colours (`StatusWatching` etc.) and every `AccentPreset` / `AppearanceSettings` key are unchanged.
+
+### 2.2 Spacing (`AppSpacing`)
+
+| Token | Comfortable | Compact | Spacious |
+| --- | --- | --- | --- |
+| `xs` | 4 | 4 | 4 |
+| `sm` | 8 | 8 | 8 |
+| `md` | 12 | 12 | 16 |
+| `lg` | 20 | 16 | 24 |
+| `xl` | 32 | 24 | 32 |
+| `screenHorizontal` | 20 | 16 | 24 |
+| `sectionGap` | 24 | 16 | 32 |
+| `cardGap` | 12 | 8 | 20 |
+| `itemGap` (new) | 8 | 4 | 12 |
+
+Every value in every density variant is a multiple of 4dp. Raw values should only appear in previews or one-off illustrations.
+
+---
+
+## 3. Glass vs. content — the one rule
+
+**Glass is for floating chrome; content is solid.**
+
+### Use glass only for these surfaces (`AniGlassSurface`)
+
+| `AniGlassVariant` | Default shape | Intended for |
+| --- | --- | --- |
+| `DOCK` | `AniShapes.nav` (28dp) | Floating bottom navigation dock |
+| `FLOATING_CONTROL` | `AniShapes.featured` (20dp) | Floating back / overflow / filter / search controls |
+| `SHEET` | `AniShapes.sheet` (24dp top) | Modal bottom sheets and transient menus |
+| `POPOVER` | `AniShapes.card` (16dp) | Small popovers and compact overlay menus |
+| `INDICATOR` | `AniShapes.control` (12dp) | Small selected indicator / pill inside chrome |
+
+```kotlin
+AniGlassSurface(
+    variant = AniGlassVariant.FLOATING_CONTROL,
+    modifier = Modifier.align(Alignment.TopStart),
+    ambientTint = atmosphereColor, // optional: background-aware tint, defaults to world.accent
+    contentPadding = PaddingValues(AniSpacingScale.space3),
+) {
+    // icon button etc.
+}
+```
+
+### Use solid content surfaces for content
+
+For synopsis, staff/cast lists, library rows, search results, statistics, notes, episode lists and empty states use `Modifier.aniContentSurface(shape, raised, border)` (from `Surfaces.kt`). It draws `AniSurfaces.contentSurface` / `contentSurfaceRaised` with a cool-grey hairline and no glass wash, sheen or rim.
+
+```kotlin
+Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .aniContentSurface(shape = MaterialTheme.shapes.medium, raised = true)
+        .padding(AniSpacingScale.space4),
+) { /* readable content */ }
+```
+
+The legacy `Modifier.aniSurface` / `GlassSurface` composable and the older `AniSurfaces` `card` / `floatingBar` glass fills are untouched so existing screens keep compiling. Phase 2 changed only the app shell, the floating dock and the per-screen root scaffold; migrating screen content onto `Modifier.aniContentSurface` remains part of the later screen-redesign work.
+
+### How `AniGlassSurface` is built
+
+Layers, in order:
+
+1. Soft ambient/spot shadow from `AniElevation` (skipped on `INDICATOR` and in reduced effects).
+2. Translucent tonal fill from the active world + `AniGlassSpec.fillAlpha`.
+3. Background-aware tint wash: `ambientTint` when supplied (e.g. artwork atmosphere colour on Details), else the active world accent — animated with the runtime motion duration, capped by the variant's low `tintAlpha`.
+4. Restrained top sheen.
+5. Edge highlight / rim gradient (1dp) with a hairline cool-grey fallback border.
+
+It is **not** `Modifier.blur()` and does not capture or blur scrolling content at runtime. All layers are cheap draw-time fills/gradients, which keeps API 26+ support and avoids per-frame full-screen blur. If real backdrop sampling is ever added (for example on the dock or sheets), it must be isolated to small surfaces, performance-tested on a mid-range device, and must keep this spec as the fallback.
+
+### Reduced-effects fallback
+
+`AniGlass.specFor(variant, isDark, reducedEffects)` is a pure, deterministic function. `AniGlass.useReducedEffects(useGlass, glassIntensity)` resolves the two **independent** triggers for `reducedEffects`:
+
+1. **Glass disabled** — `surfaces.useGlass == false` (Minimal style or any non-Liquid-Glass style).
+2. **Simplified glass** — `GlassIntensity.SIMPLIFIED` selected by the user.
+
+When either trigger applies, the spec becomes:
+
+- near-opaque fill (dark `0.96`, light `0.98`),
+- no sheen, no rim gradient, no shadow, `usesLayeredEffects = false`,
+- `AniGlassSurface` paints a single flat fill and a hairline border.
+
+**Reduced motion is not a glass-fallback trigger.** It only zeroes animation durations through `AppMotion.duration` (the tint wash switches instantly instead of animating) while the static layered material — fill, tint wash, sheen, rim highlight and shadow — stays intact. Disabling motion should not strip visual identity; disabling glass should.
+
+### Text on glass and measured contrast
+
+Glass surfaces sit over arbitrary content (canvas, glow pools, poster artwork), so the top edge — where the tint wash and sheen overlap — is the brightest point and the worst case for text. Dark fill alphas are tuned so porcelain `TextPrimary` keeps WCAG AA (`>= 4.5:1`) at every vertical fraction of the surface over the canvas (`#0B0E12`), dark artwork (`#404040`), mid-tone artwork (`#808080`) and white backdrops.
+
+- Put **only `TextPrimary` text and icons on glass** (dock labels, control icons, sheet titles, popover items).
+- **Never put `TextSecondary` or `TextMuted` copy on glass** — secondary text over a translucent, tinted surface falls below AA. Supporting copy belongs on `Modifier.aniContentSurface`.
+- `AniGlass.renderedFill(spec, baseFill, backdrop, tint, isDark, fraction)` mirrors the component's layer order in pure code; `GildedNightTokensTest` uses it to assert the ratios above and that the flat fallback ignores tint and sheen.
+
+---
+
+## 4. Typography roles (`AniType`)
+
+`AniType` exposes semantic roles as composable getters over `MaterialTheme.typography`, so runtime font-scale/weight/line-height handling in `AppTypography.from` is applied automatically. Base sizes in `Type.kt` are unchanged.
+
+| Role | Material style | Base size |
+| --- | --- | --- |
+| `AniType.screenTitle` | `headlineLarge` | 29sp semibold |
+| `AniType.sectionTitle` | `headlineSmall` | 20sp semibold |
+| `AniType.cardTitle` | `titleLarge` | 17sp semibold |
+| `AniType.cardTitleSmall` | `titleMedium` | 15sp medium |
+| `AniType.body` | `bodyLarge` | 15sp |
+| `AniType.bodySmall` | `bodyMedium` | 14sp |
+| `AniType.metadata` | `labelMedium` | 12sp medium |
+| `AniType.tinyLabel` | `labelSmall` | 11sp |
+| `AniType.statistic` | `headlineMedium` | 24sp semibold |
+| `AniType.button` | `labelLarge` | 14sp medium |
+
+Use porcelains/greys from `GildedNightPalette` (or the world tokens) for text colour; keep essential text at `TextPrimary` or `TextSecondary`.
+
+---
+
+## 5. Shape system
+
+| Radius token | Value | `AniShapes` | Role |
+| --- | --- | --- | --- |
+| `AniRadius.tiny` | 6dp | — | Skeleton lines, miniature bars |
+| `AniRadius.compact` | 10dp | Material `extraSmall` | Chips, nested thumbnails, compact controls |
+| `AniRadius.control` | 12dp | Material `small`, `AniShapes.control` | Inputs, small buttons, list rows |
+| `AniRadius.card` | 16dp | `AniShapes.card`, Material `medium` default | Content cards, media tiles |
+| `AniRadius.featured` | 20dp | `AniShapes.featured` | Featured cards, spotlights, floating controls |
+| `AniRadius.panel` | 24dp | Material `large` | Large panels, hero blocks |
+| `AniRadius.sheet` | 24dp | `AniShapes.sheet`, Material `extraLarge` | Bottom sheets (top corners only) |
+| `AniRadius.dock` | 28dp | `AniShapes.nav` | Floating bottom navigation dock |
+| — | pill | `AniShapes.pill` | Badges, filter chips, selected nav indicator |
+
+`AppShapes.cardRadiusDp` still clamps the user's card radius preference to 16..24dp and maps it onto Material `medium`; the fixed roles above stay independent. `AniShapes.nav` changed from a full pill to `RoundedCornerShape(AniRadius.dock)`, so the existing dock picks up the new shape immediately through the token.
+
+---
+
+## 6. Insets, spacing and layout
+
+`AniBasicTheme` computes the base insets with `AniInsets.from(AppSpacing.forDensity(...))` (dock assumed visible, no navigation-bar inset measured yet) and provides them through `LocalAniInsets`. While the app shell is on screen, `AniAppScaffold` overrides `LocalAniInsets` per route with measured values (§7). New and migrated code reads `LocalAniInsets.current` — or `AniLayout` tokens — instead of hard-coding `20.dp` / `126.dp`.
+
+| `AniInsets` field | Source | Value |
+| --- | --- | --- |
+| `screenHorizontal` | `AppSpacing.screenHorizontal` | 20dp (16 compact, 24 spacious) |
+| `contentTop` | `AniLayout.screenTop` | 12dp below the status bar |
+| `contentBottom` | `AniLayout.bottomClearance(...)` | dock visible: `dockHeight` (68dp) + `dockBottomMargin` (12dp, or 8dp for `DOCKED_BAR`) + navigation-bar inset + `dockContentGap` (16dp) → 96dp + nav inset; dock hidden: nav inset + `scrollEndGap` (24dp) |
+| `sectionGap` | `AppSpacing.sectionGap` | 24dp (16 compact, 32 spacious) |
+| `cardGap` | `AppSpacing.cardGap` | 12dp |
+| `itemGap` | `AppSpacing.itemGap` | 8dp |
+| `dockVisible` | route (shell) | `true` on the five destinations and Activity; `false` on secondary routes |
+| `dockHeight` | measured dock height, min `AniLayout.dockHeight` | 68dp (grows if a large font scale needs it) |
+| `navigationBarBottom` | `WindowInsets.navigationBars` bottom padding | device-dependent (gesture or three-button) |
+
+`AniInsets.from(spacing, dockVisible = true, navigationBarBottom = 0.dp, dockHeight = AniLayout.dockHeight, dockBottomMargin = AniLayout.dockBottomMargin)` computes `contentBottom` with the pure function `AniLayout.bottomClearance(...)`. Unit tests pin the formula, the taller-dock / taller-navigation-bar / docked-margin cases and the dock-hidden case.
+
+`AniLayout` records `topBarHeight` (56dp), `touchTargetMin` (48dp), `screenTop` (12dp), the dock tokens — `dockHeight` (68dp), `dockInnerPadding` (8dp), `dockTileMinHeight` (52dp = height − 2 × inner padding, ≥ 48dp touch target), `dockSideMargin` (16dp), `dockBottomMargin` (12dp), `dockDockedSideMargin` (8dp), `dockDockedBottomMargin` (8dp), `dockContentGap` (16dp), `dockMaxWidth` (560dp), legacy `dockClearance` (126dp) — `scrollEndGap` (24dp) and `contentMaxWidth` (720dp). `AppDimensions.cardCornerRadius` defaults to `AniRadius.card` (16dp). `AppDimensions.bottomBarClearance` is kept equal to `AniLayout.dockClearance` for source compatibility only; production screens no longer read it because `contentBottom` replaces it.
+
+---
+
+## 7. App shell, floating dock and screen scaffolds
+
+All 17 screens and the navigation shell share one scaffold and one inset override; there is no second inset system.
+
+### `AniAppScaffold` (`ui/components/AniScreenScaffold.kt`)
+
+- Root `Box` painted with `MaterialTheme.colorScheme.background` (deep charcoal) behind the system bars.
+- The content wrapper applies the horizontal `safeDrawing` inset only, so content never sits under a display cutout or side system bar in landscape. Vertical insets stay per screen (header `statusBarsPadding`, `LocalAniInsets.current.contentBottom` at the end of scrollable content).
+- Measures `WindowInsets.navigationBars` bottom padding and the dock's real height via `onSizeChanged` (0.5dp threshold; never below `AniLayout.dockHeight`), so a taller dock at large font scale still grows the reserved clearance.
+- Publishes one `LocalAniInsets` copy per route: `contentBottom = AniLayout.bottomClearance(dockVisible, navigationBarBottom, dockHeight, dockBottomMargin)`, plus `dockVisible`, `dockHeight` and `navigationBarBottom`.
+- Dock slot: bottom-centre, `widthIn(max = AniLayout.dockMaxWidth).fillMaxWidth()`, horizontal `safeDrawing` inset, side margin (16dp, or 8dp for `DOCKED_BAR`) and bottom padding `navigationBarBottom + dockBottomMargin` (12dp, or 8dp for `DOCKED_BAR`). Hidden on routes without a dock (secondary routes); the launch overlay still draws over the dock during the splash.
+
+### `AniScreenScaffold`
+
+`AniScreenScaffold(modifier, glowColor, artworkUrl, applyStatusBarInset = false, content)` is the root of every screen. It delegates to `AniBackground`, so backdrop artwork, ambient glow, colour worlds, AMOLED and Minimal behaviour are unchanged. It adds no top padding by default (headers keep their own handling); `applyStatusBarInset = true` wraps content in `statusBarsPadding()` and is used only by Calendar, whose timeline has no top app bar or status-bar scrim of its own.
+
+### `AniFloatingDock` (`ui/components/AniFloatingDock.kt`)
+
+- `AniFloatingDock(destinations, currentRoute, onNavigate, modifier, showLabels = true, compact = false)` draws the bar only; placement, margins and clearance belong to `AniAppScaffold`.
+- One `AniGlassSurface(AniGlassVariant.DOCK, shape = AniShapes.nav, contentPadding = 8dp)` holds a `Row(selectableGroup())` of five evenly weighted items (`weight(1f)`, `heightIn(min = dockTileMinHeight)` = 52dp, `pressScale` 0.96). No live blur; Simplified or disabled glass use the Phase 1 flat fallback.
+- Selection: a raised gold-tinted `AniGlassSurface(AniGlassVariant.INDICATOR, shape = AniShapes.featured, ambientTint = world.accent)` tile is always composed and animated with `graphicsLayer { alpha = selection; scale = 0.90 + 0.10 × selection }`; an always-present 16dp × 2dp gold underline animates `scaleX = 0.4 + 0.6 × selection`; the icon scales 0.94 → 1.02; the label is SemiBold when selected and Medium when idle. Motion uses a restrained spring (`dampingRatio 0.82`, `StiffnessMediumLow`), replaced by an instant switch under reduced motion; the tint colour animates over `AppMotion.duration(220ms)`. No excessive glow.
+- Colours: dark worlds — selected `TextPrimary`, idle `DockInactive` (#E6E9EC); light worlds — selected `world.onBackground`, idle `world.muted`. Selection is never colour-only (tile, underline, weight and scale).
+- Accessibility: each item is `selectable(selected, onClick, role = Role.Tab)` inside `selectableGroup()`; labels are shown when `showLabels = true && !compact` (ellipsized to one line), and the icon carries `contentDescription = destination.label` only when labels are hidden; touch target ≥ 48dp. Dock foregrounds are unit-tested through `AniGlass.renderedFill`: worst case over white artwork is 4.66 (`DockInactive`) and 5.87 (selected `TextPrimary`), flat fallback 11.20 / 13.63.
+- Shell mapping (`AniBasicNav.kt`): `FLOATING_PILL` → 16dp side / 12dp bottom; `DOCKED_BAR` → 8dp / 8dp; `COMPACT_ICONS` → compact icon-only tiles (same shape, height and selection treatment); labels follow `appearance.showNavLabels`. Re-tapping the current route is a no-op. The five routes, arguments, deep links, `navigateTab` and the `NavHost` block are unchanged. The legacy `AniBottomBar` was removed; `GlassNavigationBar`/`GlassNavDestination` in `MidnightGlass.kt` remain untouched but unused.
+- Cutouts (`MainActivity.kt`): on API 28–34 the window sets `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` after `enableEdgeToEdge()`; API 35+ keeps the platform default. Status/navigation bar icon contrast is unchanged.
+
+---
+
+## 8. Motion
+
+`AniMotion` holds raw durations: `instant 0`, `fast 140`, `standard 240`, `emphasized 320`, `slow 420`, `backdropFade 520` ms, plus easings (`standardEasing = FastOutSlowInEasing`, `emphasizedEasing = CubicBezier(0.2, 0, 0, 1)`, `decelerateEasing = LinearOutSlowInEasing`).
+
+`AppMotion` keeps the existing runtime behaviour:
+
+- `AppMotion.duration(base, settings)` returns 0 when system animators are off or `reducedMotionOverride` is set, otherwise scales by `AnimationIntensity`.
+- `AppMotion.standardTween()` now defaults to `AniMotion.emphasized` and uses `AniMotion.standardEasing`.
+- `Modifier.pressScale` uses `AniMotion.fast`.
+- `rememberReducedMotion()` is the composable source of truth for reduced motion; use it before any decorative animation or glass effect.
+
+---
+
+## 9. Component showcase (preview only)
+
+[`AniComponentShowcase.kt`](../app/src/main/java/app/anibasic/android/ui/components/AniComponentShowcase.kt) contains three `@Preview` composables (tokens/type, all five glass variants, shapes/spacing). They are **not** wired into navigation and contain no mock app data. Open them in Android Studio's preview panel to inspect Phase 1 visually; they require no device.
+
+---
+
+## 10. Test coverage added
+
+- `ui/theme/GildedNightTokensTest.kt` (21 tests): palette hex values including `DockInactive` and the glass tint alpha byte, WCAG AA contrast for text/accent pairs on Gilded Night surfaces, 4dp spacing grid across all densities, density monotonicity, radius/border/elevation tokens, motion ordering and reduced-motion zero duration, glass specs in normal and reduced-effects modes, glass variant radii, **rendered-glass contrast for `TextPrimary` over canvas/dark/mid/white dark backdrops and ivory/white/mid light backdrops at multiple vertical fractions**, flat-fallback equality/contrast (no tint or sheen), independent `useReducedEffects` triggers (disabled glass vs. Simplified intensity), insets/dock/layout/icon tokens, retuned default dark world, untouched warm-ivory light world. Phase 2 added: `AniInsets.from(spacing)` + `dockVisible`/`dockHeight`/`navigationBarBottom`, dock token values incl. `dockTileMinHeight >= touchTargetMin`, the pure `AniLayout.bottomClearance` formula (with dock/hidden, navigation inset, taller dock, docked-style margin, above-dock-top assertion) and **dock foreground contrast** (`DockInactive` / selected `TextPrimary` over the constrained `DOCK` + `INDICATOR` rendered-glass stack on canvas/dark/mid/white backdrops at fractions 0–1, plus the flat fallback over white).
+- `ui/theme/AppShapesTest.kt`: updated to the new radius ladder, 16..24dp card clamp, fixed role mapping, 16dp `AniBasicShapes` default, 28dp dock and 24dp sheet corners.
+
+Existing `AniGradientTokensTest`, `StatusPaletteTest`, `AppearanceSettingsTest` expectations are unaffected by the token changes.
+
+---
+
+## 11. Migration notes (later phases)
+
+1. Replace glass cards on content with `Modifier.aniContentSurface`; keep `AniGlassSurface` for dock, floating controls, sheets, popovers and indicators.
+2. Done in Phase 2 for the shared shell: all 17 screens root with `AniScreenScaffold`, and the 12 manual `126.dp` clearance sites now read `LocalAniInsets.current.contentBottom`. New or redesigned scrollable screens must do the same and must not hard-code dock clearance or their own bottom-bar padding.
+3. Use `AniType` roles for new/edited text instead of ad-hoc `MaterialTheme.typography` selections.
+4. Keep the two concerns separate: any new animation must honour `rememberReducedMotion()` (duration 0, static visuals kept); any new glass effect must return to the flat near-opaque surface under `AniGlass.useReducedEffects(useGlass, glassIntensity)` (disabled glass / Simplified).
+5. No live blur was added. If a future phase adds bounded backdrop sampling, it must be limited to the dock/small surfaces, measured on a mid-range device, and keep the layered tint spec as fallback.
+6. Screens whose own header does not apply the status-bar inset pass `applyStatusBarInset = true` to `AniScreenScaffold` (currently only Calendar); do not add per-screen `statusBarsPadding()` outside that flag.
+
+---
+
+## 12. Status & limitations
+
+- **Phase 1 (design system): validated.** Unit tests, lint and debug build pass; see `PHASE_1_VALIDATION.md`.
+- **Phase 2 (app shell & floating navigation): implemented and validated** — unit tests (35 suites, 261 tests, 0 failures), lint (39 pre-existing issues, none in Phase 2 files) and debug build pass; see `PHASE_2_VALIDATION.md`. Screen content redesigns are not part of this pass and remain to do.
+- No real-device visual, TalkBack, font-scale, landscape/cutout or performance measurements were possible here; contrast ratios are computed from the pure layer model in unit tests (`AniGlass.renderedFill`), not sampled from rendered pixels, and the `@Preview`s compile but were not rendered.
+- No commit or push was made; all Phase 0, Phase 1 and Phase 2 changes remain in the working tree on branch `anibasic-gilded-night-ui`. `releases/v2.7.5/` is untouched and the version was not bumped (owner decision).

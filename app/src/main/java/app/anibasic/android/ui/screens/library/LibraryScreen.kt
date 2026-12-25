@@ -76,7 +76,7 @@ import app.anibasic.android.ui.components.AniInitialsTile
 import app.anibasic.android.ui.components.AniListPosterImage
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniProgressBar
-import app.anibasic.android.ui.components.AppBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.EmptyState
 import app.anibasic.android.ui.components.GlassChip
 import app.anibasic.android.ui.components.GlassIconButton
@@ -94,6 +94,7 @@ import app.anibasic.android.ui.components.initialsPaletteIndex
 import app.anibasic.android.ui.components.rememberAniListPosterUrl
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAniGradients
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
@@ -129,7 +130,7 @@ fun LibraryScreen(
     val focusItem = state.items.firstOrNull()?.anime
     val backdropArt = rememberAniListPosterUrl(focusItem)
 
-    AppBackground(artworkUrl = backdropArt) {
+    AniScreenScaffold(artworkUrl = backdropArt) {
         LazyVerticalGrid(
             columns = columns,
             modifier = Modifier
@@ -139,7 +140,7 @@ fun LibraryScreen(
                 start = spacing.screenHorizontal,
                 end = spacing.screenHorizontal,
                 top = 8.dp,
-                bottom = dims.bottomBarClearance + 28.dp,
+                bottom = LocalAniInsets.current.contentBottom,
             ),
             horizontalArrangement = Arrangement.spacedBy(spacing.cardGap),
             verticalArrangement = Arrangement.spacedBy(if (state.isGridView) spacing.cardGap else 14.dp),

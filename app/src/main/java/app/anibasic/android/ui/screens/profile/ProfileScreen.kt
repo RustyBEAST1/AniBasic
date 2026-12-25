@@ -71,7 +71,7 @@ import app.anibasic.android.domain.phase3.ProfileStatsCalculator
 import app.anibasic.android.domain.model.TrackState
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniActionRow
-import app.anibasic.android.ui.components.AniBackground
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.AniBasicEmblem
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
@@ -94,7 +94,7 @@ import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.MidnightSuccess
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
@@ -115,7 +115,6 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dims = LocalAppDimensions.current
     val connectedCount = state.accounts.size
 
     // The profile banner (or avatar) tints the blurred backdrop when one is set.
@@ -125,10 +124,10 @@ fun ProfileScreen(
             ?.trim()
     }
 
-    AniBackground(artworkUrl = profileArt) {
+    AniScreenScaffold(artworkUrl = profileArt) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
         ) {
             item(key = "profile_header") {
                 ScreenHeader(

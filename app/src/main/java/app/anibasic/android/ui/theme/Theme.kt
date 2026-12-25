@@ -80,7 +80,7 @@ fun AniBasicTheme(
             inversePrimary = primary,
             outline = outline,
             outlineVariant = outline.copy(alpha = 0.14f),
-            error = Color(0xFFF07178),
+            error = GildedNightPalette.Error,
             onError = Color(0xFF1B0808),
             scrim = Color.Black,
         )
@@ -120,6 +120,9 @@ fun AniBasicTheme(
 
     val spacing = AppSpacing.forDensity(appearance.layoutDensity)
     val dimensions = AppDimensions.from(appearance)
+    // Base insets; the app shell refines contentBottom with the live dock height, dock
+    // visibility and the measured system navigation-bar inset via LocalAniInsets.
+    val insets = remember(spacing) { AniInsets.from(spacing) }
     val typography = AppTypography.from(appearance)
     val shapes = AppShapes.from(appearance.cardCornerRadiusDp)
     val surfaces = rememberAniSurfaces(isDark = isDark, isAmoled = isAmoled, world = world, appearance = appearance)
@@ -147,6 +150,7 @@ fun AniBasicTheme(
         LocalAppearanceSettings provides appearance,
         LocalAppSpacing provides spacing,
         LocalAppDimensions provides dimensions,
+        LocalAniInsets provides insets,
         LocalAniWorld provides world,
         LocalAniSurfaces provides surfaces,
         LocalAniGradients provides gradients,

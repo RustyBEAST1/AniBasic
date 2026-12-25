@@ -24,27 +24,41 @@ enum class AccentPreset(
     }
 }
 
-// AniBasic "Smoked Gold" dark palette — smoked navy canvas with layered frosted glass.
-val DarkBackground = Color(0xFF080D14)
-val DarkSurface = Color(0xFF101925)
-val DarkSurfaceVariant = Color(0xFF142030)
-val DarkSurfaceElevated = Color(0xFF172433)
-val DarkOnBackground = Color(0xFFFFFFFF)
-val DarkOnSurface = Color(0xFFFFFFFF)
-val DarkOnSurfaceVariant = Color(0xFFAAB5C2)
-val DarkOutline = Color(0x66526171)
-val DarkOutlineSubtle = Color(0x33526171)
+// AniBasic Gilded Night dark palette: deep charcoal/midnight canvas, solid content surfaces,
+// porcelain-white primary text, muted grey secondary text and cool-grey dividers.
+// Values mirror GildedNightPalette; the old names stay for source compatibility.
+val DarkBackground = GildedNightPalette.Background
+val DarkSurface = GildedNightPalette.Surface
+val DarkSurfaceVariant = GildedNightPalette.BackgroundElevated
+val DarkSurfaceElevated = GildedNightPalette.SurfaceRaised
+val DarkOnBackground = GildedNightPalette.TextPrimary
+val DarkOnSurface = GildedNightPalette.TextPrimary
+val DarkOnSurfaceVariant = GildedNightPalette.TextSecondary
+val DarkOutline = GildedNightPalette.Divider
+val DarkOutlineSubtle = Color(0x3334404C)
 
-// Smoked Gold semantic accents. The legacy *Cyan names are kept so existing call sites compile;
-// their values now carry the warm-gold accent family.
-val MidnightCyan = Color(0xFFF2CE7A)
-val MidnightCyanSecondary = Color(0xFFE8C77E)
-val MidnightCyanDeep = Color(0xFF8E6B2D)
-val MidnightMuted = Color(0xFF7A8796)
-val MidnightSuccess = Color(0xFF57C99A)
-val MidnightWarning = Color(0xFFE8C77E)
-val MidnightError = Color(0xFFF07178)
-val MidnightInk = Color(0xFF0D0D0F)
+// Gilded Night semantic accents (muted champagne gold, #F2CE7A reference). The legacy *Cyan
+// names are kept so existing call sites compile; their values carry the Gilded Night family.
+val MidnightCyan = GildedNightPalette.Gold
+val MidnightCyanSecondary = GildedNightPalette.GoldSoft
+val MidnightCyanDeep = GildedNightPalette.GoldDeep
+val MidnightMuted = GildedNightPalette.TextMuted
+val MidnightSuccess = GildedNightPalette.Success
+val MidnightWarning = GildedNightPalette.Warning
+val MidnightError = GildedNightPalette.Error
+val MidnightInk = GildedNightPalette.OnGold
+
+// Gilded Night named aliases for new code.
+val GildedBackground = GildedNightPalette.Background
+val GildedSurface = GildedNightPalette.Surface
+val GildedSurfaceRaised = GildedNightPalette.SurfaceRaised
+val GildedGold = GildedNightPalette.Gold
+val GildedGoldSoft = GildedNightPalette.GoldSoft
+val GildedGoldDeep = GildedNightPalette.GoldDeep
+val GildedTextPrimary = GildedNightPalette.TextPrimary
+val GildedTextSecondary = GildedNightPalette.TextSecondary
+val GildedTextMuted = GildedNightPalette.TextMuted
+val GildedDivider = GildedNightPalette.Divider
 
 // Light palette — warm ivory paper and slate ink.
 val LightBackground = Color(0xFFF8F5EE)
@@ -66,7 +80,7 @@ val AuroraBlue = Color(0xFFD9B45E)
 val AuroraMagenta = Color(0xFF8E6B2D)
 // Legacy aliases kept so existing call sites and previews compile unchanged.
 val AniEmber = AniViolet
-val AniInk = Color(0xFF080D14)
+val AniInk = GildedNightPalette.Background
 val AniPorcelain = Color(0xFFFFFFFF)
 
 // Semantic status tokens (dark theme): Watching green, Planned blue, Completed purple,
@@ -88,10 +102,10 @@ val StatusNeutral = Color(0xFF989EAB)
 val OverlayOnArtStrong = Color(0xFFFFFFFF)
 val OverlayOnArt = Color(0xFFFFFFFF)
 val OverlayOnArtMuted = Color(0xFFE8ECF1)
-val OverlayScrim = Color(0xFF080D14)
+val OverlayScrim = GildedNightPalette.Scrim
 
 // Appearance preview swatches (fixed miniature canvas inside style cards).
-val PreviewCanvasDark = Color(0xFF080D14)
+val PreviewCanvasDark = GildedNightPalette.Background
 val PreviewCanvasLight = Color(0xFFF8F5EE)
 val PreviewInkDark = Color(0xFFFFFFFF)
 val PreviewInkLight = Color(0xFF15181D)
