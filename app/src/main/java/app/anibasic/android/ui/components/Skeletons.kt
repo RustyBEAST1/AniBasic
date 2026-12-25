@@ -1222,3 +1222,82 @@ fun ProfileSkeleton(
         }
     }
 }
+/**
+ * Staff & Credits loading skeleton. Mirrors the real segmented track, two-card featured row,
+ * section label and stacked crew/cast rows using only shared tonal bones (no fake content).
+ */
+@Composable
+fun CreditsSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Segmented tab track.
+            SkeletonBone(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(50),
+            )
+            // Two featured cards.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(2) {
+                    SkeletonBone(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(132.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                }
+            }
+            // Section label.
+            SkeletonBone(
+                modifier = Modifier
+                    .width(104.dp)
+                    .height(14.dp),
+                shape = RoundedCornerShape(AniRadius.tiny),
+            )
+            // Structured crew rows.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(4) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(68.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(LocalAniSurfaces.current.contentSurface)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SkeletonBone(
+                            modifier = Modifier.size(44.dp),
+                            shape = RoundedCornerShape(AniRadius.control),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.55f)
+                                    .height(13.dp),
+                                shape = RoundedCornerShape(AniRadius.tiny),
+                            )
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.36f)
+                                    .height(10.dp),
+                                shape = RoundedCornerShape(AniRadius.tiny),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
