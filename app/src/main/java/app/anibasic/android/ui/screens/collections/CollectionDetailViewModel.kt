@@ -24,7 +24,11 @@ data class CollectionDetailUiState(
     val collection: AnimeCollection? = null,
     val libraryCandidates: List<LibraryItem> = emptyList(),
     val pickerOpen: Boolean = false,
+    /** Shown inside the open picker dialog when adding a title failed; null otherwise. */
+    val pickerError: String? = null,
     val editorOpen: Boolean = false,
+    /** Shown inside the open editor dialog; null whenever the editor has no current failure. */
+    val editorError: String? = null,
     val confirmDelete: Boolean = false,
     val deleted: Boolean = false,
     val message: String? = null,
@@ -46,6 +50,8 @@ class CollectionDetailViewModel @Inject constructor(
     private var collection: AnimeCollection? = null
     private var library: List<LibraryItem> = emptyList()
     private var collectionLoaded = false
+    /** Title whose add failed while the picker stayed open, so the dialog's retry can resend it. */
+    private var pendingAddAnime: Anime? = null
 
     init {
         viewModelScope.launch {
@@ -78,11 +84,12 @@ class CollectionDetailViewModel @Inject constructor(
     }
 
     fun openPicker() {
-        _uiState.value = _uiState.value.copy(pickerOpen = true, message = null)
+        _uiState.value = _uiState.value.copy(pickerOpen = true, pickerError = null, message = null)
     }
 
     fun dismissPicker() {
-        _uiState.value = _uiState.value.copy(pickerOpen = false)
+        pendingAddAnime = null
+        _uiState.value = _uiState.value.copy(pickerOpen = false, pickerError = null)
     }
 
     fun addAnime(anime: Anime) {
@@ -90,25 +97,49 @@ class CollectionDetailViewModel @Inject constructor(
             val result = runSuspendCatching {
                 phase3Repository.addAnimeToCollection(collectionId, CollectionAnime.from(anime))
             }
-            val added = result.getOrNull()
-            val message = when {
-                result.isFailure -> "Couldn't add ${anime.preferredTitle}. Try again."
-                added == true -> "Added ${anime.preferredTitle}."
-                else -> "${anime.preferredTitle} is already in this collection."
+            when {
+                result.isFailure -> {
+                    pendingAddAnime = anime
+                    _uiState.value = _uiState.value.copy(
+                        pickerOpen = true,
+                        pickerError = collectionAddFailedMessage(anime.preferredTitle),
+                        message = null,
+                    )
+                }
+                result.getOrNull() == true -> {
+                    pendingAddAnime = null
+                    _uiState.value = _uiState.value.copy(
+                        pickerOpen = false,
+                        pickerError = null,
+                        message = collectionAddedMessage(anime.preferredTitle),
+                    )
+                }
+                else -> {
+                    pendingAddAnime = null
+                    _uiState.value = _uiState.value.copy(
+                        pickerOpen = false,
+                        pickerError = null,
+                        message = collectionAlreadyAddedMessage(anime.preferredTitle),
+                    )
+                }
             }
-            _uiState.value = _uiState.value.copy(
-                pickerOpen = result.isFailure,
-                message = message,
-            )
         }
+    }
+
+    /** Retries the last failed add from the picker's inline error panel. */
+    fun retryPendingAdd() {
+        val pending = pendingAddAnime ?: return
+        addAnime(pending)
     }
 
     fun removeAnime(animeId: Long) {
         viewModelScope.launch {
             runSuspendCatching {
                 phase3Repository.removeAnimeFromCollection(collectionId, animeId)
+            }.onSuccess {
+                _uiState.value = _uiState.value.copy(message = null)
             }.onFailure {
-                _uiState.value = _uiState.value.copy(message = "Couldn't remove that title. Try again.")
+                _uiState.value = _uiState.value.copy(message = collectionRemoveFailedMessage())
             }
         }
     }
@@ -121,18 +152,20 @@ class CollectionDetailViewModel @Inject constructor(
         viewModelScope.launch {
             runSuspendCatching {
                 phase3Repository.moveCollectionItem(collectionId, animeId, direction)
+            }.onSuccess {
+                _uiState.value = _uiState.value.copy(message = null)
             }.onFailure {
-                _uiState.value = _uiState.value.copy(message = "Couldn't reorder that title. Try again.")
+                _uiState.value = _uiState.value.copy(message = collectionReorderFailedMessage())
             }
         }
     }
 
     fun openEditor() {
-        _uiState.value = _uiState.value.copy(editorOpen = true, message = null)
+        _uiState.value = _uiState.value.copy(editorOpen = true, editorError = null, message = null)
     }
 
     fun dismissEditor() {
-        _uiState.value = _uiState.value.copy(editorOpen = false)
+        _uiState.value = _uiState.value.copy(editorOpen = false, editorError = null)
     }
 
     fun saveCollection(
@@ -142,30 +175,36 @@ class CollectionDetailViewModel @Inject constructor(
         accentColor: Long,
         isPublic: Boolean,
     ) {
+        val validationError = collectionValidationError(name, coverImageUrl)
+        if (validationError != null) {
+            // Keep the editor open and show the reason inside it; never behind the dialog.
+            _uiState.value = _uiState.value.copy(editorOpen = true, editorError = validationError, message = null)
+            return
+        }
         viewModelScope.launch {
             val cleanName = name.trim()
-            if (cleanName.isEmpty()) {
-                _uiState.value = _uiState.value.copy(message = "Give the collection a name first.")
-                return@launch
-            }
-            val trimmedCover = coverImageUrl?.trim()?.takeIf { it.isNotEmpty() }
-            if (trimmedCover != null && !trimmedCover.startsWith("https://")) {
-                _uiState.value = _uiState.value.copy(message = "Cover image URL must start with https://.")
-                return@launch
-            }
+            val trimmedCover = normalizedCollectionCover(coverImageUrl)
             val saved = runSuspendCatching {
                 phase3Repository.updateCollection(collectionId, cleanName, description, trimmedCover, accentColor, isPublic)
             }
             _uiState.value = if (saved.isSuccess) {
-                _uiState.value.copy(editorOpen = false, message = "Saved \"$cleanName\".")
+                _uiState.value.copy(
+                    editorOpen = false,
+                    editorError = null,
+                    message = collectionSavedMessage(cleanName),
+                )
             } else {
-                _uiState.value.copy(message = "Couldn't save the collection. Try again.")
+                _uiState.value.copy(
+                    editorOpen = true,
+                    editorError = collectionSaveFailedMessage(),
+                    message = null,
+                )
             }
         }
     }
 
     fun requestDelete() {
-        _uiState.value = _uiState.value.copy(confirmDelete = true)
+        _uiState.value = _uiState.value.copy(confirmDelete = true, message = null)
     }
 
     fun dismissDelete() {
@@ -176,9 +215,9 @@ class CollectionDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val deleted = runSuspendCatching { phase3Repository.deleteCollection(collectionId) }
             _uiState.value = if (deleted.isSuccess) {
-                _uiState.value.copy(confirmDelete = false, deleted = true)
+                _uiState.value.copy(confirmDelete = false, deleted = true, message = null)
             } else {
-                _uiState.value.copy(confirmDelete = false, message = "Couldn't delete the collection. Try again.")
+                _uiState.value.copy(confirmDelete = false, message = collectionDeleteFailedMessage())
             }
         }
     }

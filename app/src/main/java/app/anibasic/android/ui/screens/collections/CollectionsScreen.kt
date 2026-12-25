@@ -17,25 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,30 +37,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AnimeCollection
-import app.anibasic.android.ui.components.AccentColorPicker
-import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.components.ListRowsSkeleton
-import app.anibasic.android.ui.components.AniCard
+import app.anibasic.android.ui.components.AniActionPill
+import app.anibasic.android.ui.components.AniContentCard
+import app.anibasic.android.ui.components.AniEmptyState
 import app.anibasic.android.ui.components.AniIconButton
-import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.Phase3NoticeCard
 import app.anibasic.android.ui.components.RemoteArtwork
-import app.anibasic.android.ui.components.phase3FieldColors
-import app.anibasic.android.ui.screens.settings.ToggleRow
+import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.ui.components.SkeletonShimmer
 import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniSpacingScale
+import app.anibasic.android.ui.theme.AniType
 import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.OverlayOnArtMuted
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
-import app.anibasic.android.ui.theme.LocalAniWorld
 import app.anibasic.android.ui.theme.pressScale
+
+private const val COLLECTIONS_EMPTY_MESSAGE =
+    "Start one for a rainy-day list, a studio retrospective or the titles you keep recommending to friends. You can reorder titles inside each collection at any time."
 
 /** Custom collections list: create, edit and delete collections without touching the library. */
 @Composable
@@ -88,7 +81,7 @@ fun CollectionsScreen(
                 AniScreenHeader(
                     title = "Collections",
                     onBack = onBack,
-                    subtitle = "Group titles your own way - by mood, era or a marathon order. Collections are saved on this device and stay separate from your tracking statuses.",
+                    subtitle = collectionsSubtitle(state.collections.size, state.isLoading),
                     trailing = {
                         AniIconButton(
                             icon = Icons.Rounded.Add,
@@ -111,23 +104,28 @@ fun CollectionsScreen(
                 }
             }
 
-            if (state.isLoading) {
-                item(key = "col_loading") {
-                    ListRowsSkeleton(rows = 4, rowHeight = 92.dp, contentPadding = PaddingValues(vertical = 4.dp))
+            when {
+                state.isLoading -> item(key = "col_loading") {
+                    CollectionsSkeleton(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
                 }
-            } else if (state.collections.isEmpty()) {
-                item(key = "col_empty") {
-                    Column(modifier = Modifier.padding(top = 22.dp)) {
-                        EmptyStateView(
-                            title = "No collections yet",
-                            message = "Start one for a rainy-day list, a studio retrospective or the titles you keep recommending to friends. You can reorder titles inside each collection at any time.",
-                            actionLabel = "New collection",
-                            onAction = { viewModel.openCreate() },
-                        )
-                    }
+
+                state.collections.isEmpty() -> item(key = "col_empty") {
+                    AniEmptyState(
+                        icon = Icons.Rounded.Bookmarks,
+                        title = "No collections yet",
+                        message = COLLECTIONS_EMPTY_MESSAGE,
+                        actionLabel = "New collection",
+                        onAction = { viewModel.openCreate() },
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
                 }
-            } else {
-                items(state.collections, key = { "col_${it.id}" }) { collection ->
+
+                else -> items(
+                    items = state.collections,
+                    key = { collection -> collectionListKey(collection.id) },
+                ) { collection ->
                     CollectionCard(
                         collection = collection,
                         onClick = { onOpenCollection(collection.id) },
@@ -144,6 +142,7 @@ fun CollectionsScreen(
         key(state.editing?.id) {
             CollectionEditorDialog(
                 editing = state.editing,
+                error = state.editorError,
                 onDismiss = { viewModel.dismissEditor() },
                 onSave = { name, description, cover, accent, isPublic ->
                     viewModel.saveCollection(state.editing?.id, name, description, cover, accent, isPublic)
@@ -153,43 +152,56 @@ fun CollectionsScreen(
     }
 
     state.pendingDelete?.let { target ->
-        AlertDialog(
-            shape = MaterialTheme.shapes.extraLarge,
-            onDismissRequest = { viewModel.dismissDelete() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = {
-                Text(
-                    text = "Delete \"${target.name}\"?",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Text(
-                    text = "This removes the collection and its ${target.items.size} saved title${if (target.items.size == 1) "" else "s"}. Nothing is removed from your library, your tracking entries or any connected provider account.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmDelete() }) {
-                    Text(
-                        text = "Delete",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissDelete() }) {
-                    Text(
-                        text = "Keep",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
+        CollectionDeleteDialog(
+            collection = target,
+            onDismiss = { viewModel.dismissDelete() },
+            onConfirm = { viewModel.confirmDelete() },
         )
+    }
+}
+
+/** Skeleton that mirrors the solid cover card layout, so nothing jumps when real data arrives. */
+@Composable
+private fun CollectionsSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space3),
+        ) {
+            repeat(3) {
+                AniContentCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    SkeletonBone(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(152.dp),
+                        shape = RoundedCornerShape(topStart = AniRadius.card, topEnd = AniRadius.card),
+                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = AniSpacingScale.space4, vertical = AniSpacingScale.space3),
+                        verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+                    ) {
+                        SkeletonBone(
+                            modifier = Modifier
+                                .fillMaxWidth(0.55f)
+                                .height(16.dp),
+                        )
+                        SkeletonBone(
+                            modifier = Modifier
+                                .fillMaxWidth(0.8f)
+                                .height(12.dp),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2)) {
+                            SkeletonBone(modifier = Modifier.size(width = 64.dp, height = 32.dp))
+                            SkeletonBone(modifier = Modifier.size(width = 64.dp, height = 32.dp))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -202,10 +214,9 @@ private fun CollectionCard(
     modifier: Modifier = Modifier,
 ) {
     val accent = Color(collection.accentColor)
-    val cover = collection.coverImageUrl ?: collection.items.firstOrNull()?.posterUrl
-    val world = LocalAniWorld.current
+    val cover = collectionCoverUrl(collection)
     val interactionSource = remember { MutableInteractionSource() }
-    AniCard(
+    AniContentCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(0.dp),
@@ -213,12 +224,13 @@ private fun CollectionCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(164.dp)
+                .height(152.dp)
                 .pressScale(interactionSource, 0.985f)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     role = Role.Button,
+                    onClickLabel = collectionOpenLabel(collection.name),
                     onClick = onClick,
                 )
                 .background(
@@ -240,7 +252,7 @@ private fun CollectionCard(
                 )
             } else {
                 Text(
-                    text = collection.name.trim().take(1).uppercase(),
+                    text = collectionInitial(collection.name),
                     style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
                     color = OverlayOnArtStrong.copy(alpha = 0.88f),
                     modifier = Modifier.align(Alignment.Center),
@@ -277,7 +289,7 @@ private fun CollectionCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = collection.description,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AniType.bodySmall,
                         color = OverlayOnArtStrong.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -289,8 +301,8 @@ private fun CollectionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = collectionCountLabel(collection.items.size),
+                        style = AniType.metadata,
                         color = OverlayOnArtMuted,
                     )
                     Box(
@@ -300,158 +312,41 @@ private fun CollectionCard(
                             .background(accent),
                     )
                     Text(
-                        text = if (collection.isPublic) "Public" else "Private",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OverlayOnArtMuted.copy(alpha = 0.8f),
+                        text = collectionVisibilityLabel(collection.isPublic),
+                        style = AniType.metadata,
+                        color = OverlayOnArtMuted,
                     )
                 }
             }
         }
+        // Solid accent strip in the collection's own colour.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(2.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(accent, world.accentSecondary, accent.copy(alpha = 0.2f)),
-                    ),
-                ),
+                .height(3.dp)
+                .background(accent),
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = AniSpacingScale.space3, vertical = AniSpacingScale.space2),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
         ) {
-            Text(
-                text = "Open collection",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onClick)
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+            AniActionPill(
+                label = "Open",
+                onClick = onClick,
+                primary = true,
             )
-            TextButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                Text(
-                    text = "Edit",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                Text(
-                    text = "Delete",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Spacer(Modifier.weight(1f))
+            AniActionPill(
+                label = "Edit",
+                onClick = onEdit,
+            )
+            AniActionPill(
+                label = "Delete",
+                onClick = onDelete,
+            )
         }
     }
-}
-
-/** Shared create/edit form. [editing] null means a new collection. */
-@Composable
-internal fun CollectionEditorDialog(
-    editing: AnimeCollection?,
-    onDismiss: () -> Unit,
-    onSave: (name: String, description: String, coverImageUrl: String?, accentColor: Long, isPublic: Boolean) -> Unit,
-) {
-    var name by rememberSaveable(editing?.id) { mutableStateOf(editing?.name ?: "") }
-    var description by rememberSaveable(editing?.id) { mutableStateOf(editing?.description ?: "") }
-    var cover by rememberSaveable(editing?.id) { mutableStateOf(editing?.coverImageUrl ?: "") }
-    var accent by rememberSaveable(editing?.id) { mutableLongStateOf(editing?.accentColor ?: 0xFFF2CE7A) }
-    var isPublic by rememberSaveable(editing?.id) { mutableStateOf(editing?.isPublic ?: false) }
-
-    AlertDialog(
-        shape = MaterialTheme.shapes.extraLarge,
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = {
-            Text(
-                text = if (editing == null) "New collection" else "Edit collection",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { if (it.length <= 80) name = it },
-                    label = { Text("Name") },
-                    singleLine = true,
-                    colors = phase3FieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { if (it.length <= 400) description = it },
-                    label = { Text("Description (optional)") },
-                    minLines = 2,
-                    maxLines = 4,
-                    colors = phase3FieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = cover,
-                    onValueChange = { cover = it },
-                    label = { Text("Cover image URL (optional)") },
-                    placeholder = { Text("https://...") },
-                    singleLine = true,
-                    colors = phase3FieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Leave the cover blank to use the first poster in the collection. Only https:// links are saved.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "Accent colour",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(10.dp))
-                AccentColorPicker(selected = accent, onSelect = { accent = it })
-                Spacer(Modifier.height(8.dp))
-                ToggleRow(
-                    title = "Public collection",
-                    description = "Marks the collection as shareable. AniBasic has no public profile links yet, so this flag is stored with the collection and nothing is uploaded.",
-                    checked = isPublic,
-                    onCheckedChange = { isPublic = it },
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(name, description, cover, accent, isPublic) },
-                enabled = name.isNotBlank(),
-            ) {
-                Text(
-                    text = if (editing == null) "Create" else "Save",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (name.isNotBlank()) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = "Cancel",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-    )
 }

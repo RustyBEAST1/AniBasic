@@ -2,6 +2,7 @@ package app.anibasic.android.ui.screens.collections
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.AnimeCollection
 import app.anibasic.android.domain.repository.Phase3Repository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,6 +17,8 @@ data class CollectionsUiState(
     val collections: List<AnimeCollection> = emptyList(),
     val editorOpen: Boolean = false,
     val editing: AnimeCollection? = null,
+    /** Shown inside the open editor dialog; null whenever the editor has no current failure. */
+    val editorError: String? = null,
     val pendingDelete: AnimeCollection? = null,
     val message: String? = null,
 )
@@ -41,19 +44,29 @@ class CollectionsViewModel @Inject constructor(
     }
 
     fun openCreate() {
-        _uiState.value = _uiState.value.copy(editorOpen = true, editing = null, message = null)
+        _uiState.value = _uiState.value.copy(
+            editorOpen = true,
+            editing = null,
+            editorError = null,
+            message = null,
+        )
     }
 
     fun openEdit(collection: AnimeCollection) {
-        _uiState.value = _uiState.value.copy(editorOpen = true, editing = collection, message = null)
+        _uiState.value = _uiState.value.copy(
+            editorOpen = true,
+            editing = collection,
+            editorError = null,
+            message = null,
+        )
     }
 
     fun dismissEditor() {
-        _uiState.value = _uiState.value.copy(editorOpen = false, editing = null)
+        _uiState.value = _uiState.value.copy(editorOpen = false, editing = null, editorError = null)
     }
 
     fun requestDelete(collection: AnimeCollection) {
-        _uiState.value = _uiState.value.copy(pendingDelete = collection)
+        _uiState.value = _uiState.value.copy(pendingDelete = collection, message = null)
     }
 
     fun dismissDelete() {
@@ -72,44 +85,77 @@ class CollectionsViewModel @Inject constructor(
         accentColor: Long,
         isPublic: Boolean,
     ) {
+        val validationError = collectionValidationError(name, coverImageUrl)
+        if (validationError != null) {
+            // Keep the editor open and show the reason inside it; never behind the dialog.
+            _uiState.value = _uiState.value.copy(editorError = validationError, message = null)
+            return
+        }
         viewModelScope.launch {
             val cleanName = name.trim()
-            if (cleanName.isEmpty()) {
-                _uiState.value = _uiState.value.copy(message = "Give the collection a name first.")
-                return@launch
-            }
-            val trimmedCover = coverImageUrl?.trim()?.takeIf { it.isNotEmpty() }
-            if (trimmedCover != null && !trimmedCover.startsWith("https://")) {
-                _uiState.value = _uiState.value.copy(message = "Cover image URL must start with https://.")
-                return@launch
-            }
-            val message = if (id == null) {
-                val newId = phase3Repository.createCollection(cleanName, description, trimmedCover, accentColor)
-                if (newId == -1L) {
-                    "Couldn't create the collection."
-                } else {
-                    // createCollection has no public flag, so the optional sharing flag is applied right after.
-                    if (isPublic) {
+            val trimmedCover = normalizedCollectionCover(coverImageUrl)
+            if (id == null) {
+                val created = runSuspendCatching {
+                    phase3Repository.createCollection(cleanName, description, trimmedCover, accentColor)
+                }
+                val newId = created.getOrNull()
+                if (newId == null || newId == -1L) {
+                    _uiState.value = _uiState.value.copy(
+                        editorOpen = true,
+                        editorError = collectionCreateFailedMessage(),
+                        message = null,
+                    )
+                    return@launch
+                }
+                // createCollection has no public flag, so the optional sharing flag is applied right after.
+                if (isPublic) {
+                    runSuspendCatching {
                         phase3Repository.updateCollection(newId, cleanName, description, trimmedCover, accentColor, true)
                     }
-                    "Created \"$cleanName\"."
                 }
+                _uiState.value = _uiState.value.copy(
+                    editorOpen = false,
+                    editing = null,
+                    editorError = null,
+                    message = collectionCreatedMessage(cleanName),
+                )
             } else {
-                phase3Repository.updateCollection(id, cleanName, description, trimmedCover, accentColor, isPublic)
-                "Saved \"$cleanName\"."
+                val saved = runSuspendCatching {
+                    phase3Repository.updateCollection(id, cleanName, description, trimmedCover, accentColor, isPublic)
+                }
+                if (saved.isFailure) {
+                    _uiState.value = _uiState.value.copy(
+                        editorOpen = true,
+                        editorError = collectionSaveFailedMessage(),
+                        message = null,
+                    )
+                    return@launch
+                }
+                _uiState.value = _uiState.value.copy(
+                    editorOpen = false,
+                    editing = null,
+                    editorError = null,
+                    message = collectionSavedMessage(cleanName),
+                )
             }
-            _uiState.value = _uiState.value.copy(editorOpen = false, editing = null, message = message)
         }
     }
 
     fun confirmDelete() {
         val target = _uiState.value.pendingDelete ?: return
         viewModelScope.launch {
-            phase3Repository.deleteCollection(target.id)
-            _uiState.value = _uiState.value.copy(
-                pendingDelete = null,
-                message = "Deleted \"${target.name}\". Your library and tracked anime were not touched.",
-            )
+            val deleted = runSuspendCatching { phase3Repository.deleteCollection(target.id) }
+            _uiState.value = if (deleted.isSuccess) {
+                _uiState.value.copy(
+                    pendingDelete = null,
+                    message = collectionDeletedMessage(target.name),
+                )
+            } else {
+                _uiState.value.copy(
+                    pendingDelete = null,
+                    message = collectionDeleteFailedMessage(),
+                )
+            }
         }
     }
 }

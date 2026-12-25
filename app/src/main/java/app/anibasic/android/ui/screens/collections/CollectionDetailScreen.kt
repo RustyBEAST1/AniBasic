@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,19 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -49,24 +48,25 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AnimeCollection
 import app.anibasic.android.domain.model.CollectionAnime
-import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.theme.AniRadius
-import androidx.compose.foundation.lazy.grid.GridCells
-import app.anibasic.android.ui.components.GridSkeleton
-import app.anibasic.android.ui.components.AniCard
+import app.anibasic.android.ui.components.AniActionPill
+import app.anibasic.android.ui.components.AniContentCard
+import app.anibasic.android.ui.components.AniEmptyState
 import app.anibasic.android.ui.components.AniIconButton
-import app.anibasic.android.ui.components.AniMetaChip
-import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.Phase3NoticeCard
 import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
-import app.anibasic.android.ui.components.formatRating
+import app.anibasic.android.ui.components.SkeletonBone
+import app.anibasic.android.ui.components.SkeletonShimmer
 import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniSpacingScale
+import app.anibasic.android.ui.theme.AniType
 import app.anibasic.android.ui.theme.LocalAniInsets
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
+import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.pressScale
 
 /**
@@ -112,34 +112,26 @@ fun CollectionDetailScreen(
             }
 
             when {
-                state.isLoading -> {
-                    item(key = "cd_loading") {
-                        GridSkeleton(
-                            columns = GridCells.Adaptive(minSize = 104.dp),
-                            itemCount = 6,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(430.dp),
-                        )
-                    }
+                state.isLoading -> item(key = "cd_loading") {
+                    CollectionDetailSkeleton(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
                 }
 
-                collection == null -> {
-                    item(key = "cd_missing") {
-                        Column(modifier = Modifier.padding(top = 24.dp)) {
-                            EmptyStateView(
-                                title = "Collection not found",
-                                message = "It may have been deleted. Your library and tracked anime are unaffected.",
-                                actionLabel = "Back",
-                                onAction = onBack,
-                            )
-                        }
-                    }
+                collection == null -> item(key = "cd_missing") {
+                    AniEmptyState(
+                        icon = Icons.Rounded.Bookmarks,
+                        title = "Collection not found",
+                        message = COLLECTION_NOT_FOUND_MESSAGE,
+                        actionLabel = "Back",
+                        onAction = onBack,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
                 }
 
                 else -> {
-                    item(key = "cd_hero") {
-                        CollectionHeroCard(
+                    item(key = "cd_overview") {
+                        CollectionOverviewCard(
                             collection = collection,
                             onAddAnime = { viewModel.openPicker() },
                             onEdit = { viewModel.openEditor() },
@@ -150,32 +142,32 @@ fun CollectionDetailScreen(
 
                     if (collection.items.isEmpty()) {
                         item(key = "cd_empty") {
-                            Column(modifier = Modifier.padding(top = 18.dp)) {
-                                EmptyStateView(
-                                    title = "Nothing here yet",
-                                    message = "Add titles from your library and drag them into the order you want. Titles keep their own tracking status - being in a collection doesn't change it.",
-                                    actionLabel = "Add anime",
-                                    onAction = { viewModel.openPicker() },
-                                )
-                            }
+                            AniEmptyState(
+                                icon = Icons.Rounded.Bookmarks,
+                                title = "Nothing here yet",
+                                message = COLLECTION_EMPTY_MESSAGE,
+                                actionLabel = "Add anime",
+                                onAction = { viewModel.openPicker() },
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                            )
                         }
                     } else {
                         item(key = "cd_list_label") {
                             SectionHeading(
                                 title = "In this order",
-                                subtitle = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"} · use the arrows to reorder",
+                                subtitle = collectionOrderSubtitle(collection.items.size),
                                 modifier = Modifier.padding(top = 18.dp),
                             )
                         }
                         itemsIndexed(
                             items = collection.items,
-                            key = { _, item -> "cd_item_${item.animeId}" },
+                            key = { _, item -> collectionItemKey(item.animeId) },
                         ) { index, item ->
                             CollectionItemRow(
                                 item = item,
                                 position = index + 1,
-                                canMoveUp = index > 0,
-                                canMoveDown = index < collection.items.lastIndex,
+                                canMoveUp = canMoveCollectionItemUp(index, collection.items.size),
+                                canMoveDown = canMoveCollectionItemDown(index, collection.items.size),
                                 onOpen = { onOpenAnime(item.animeId) },
                                 onMoveUp = { viewModel.moveUp(item.animeId) },
                                 onMoveDown = { viewModel.moveDown(item.animeId) },
@@ -190,78 +182,12 @@ fun CollectionDetailScreen(
     }
 
     if (state.pickerOpen && collection != null) {
-        AlertDialog(
-            shape = MaterialTheme.shapes.extraLarge,
-            onDismissRequest = { viewModel.dismissPicker() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = {
-                Text(
-                    text = "Add from library",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    if (state.libraryCandidates.isEmpty()) {
-                        Text(
-                            text = "Every title in your library is already in this collection. Add more anime from Discover or Search first.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Text(
-                            text = "Pick a title to append it to the end of the collection.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        state.libraryCandidates.forEach { candidate ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(AniRadius.compact))
-                                    .clickable { viewModel.addAnime(candidate.anime) }
-                                    .padding(vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RemoteArtwork(
-                                    url = candidate.anime.posterImage ?: candidate.anime.coverImage,
-                                    modifier = Modifier
-                                        .size(width = 38.dp, height = 54.dp)
-                                        .clip(RoundedCornerShape(AniRadius.tiny)),
-                                    contentDescription = null,
-                                    sizePx = 114 to 162,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = candidate.anime.preferredTitle,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = candidate.entry.status.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.dismissPicker() }) {
-                    Text(
-                        text = "Close",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
+        CollectionPickerDialog(
+            candidates = state.libraryCandidates,
+            error = state.pickerError,
+            onDismiss = { viewModel.dismissPicker() },
+            onAdd = { anime -> viewModel.addAnime(anime) },
+            onRetry = { viewModel.retryPendingAdd() },
         )
     }
 
@@ -269,6 +195,7 @@ fun CollectionDetailScreen(
         key(collection.id) {
             CollectionEditorDialog(
                 editing = collection,
+                error = state.editorError,
                 onDismiss = { viewModel.dismissEditor() },
                 onSave = { name, description, cover, accent, isPublic ->
                     viewModel.saveCollection(name, description, cover, accent, isPublic)
@@ -278,48 +205,97 @@ fun CollectionDetailScreen(
     }
 
     if (state.confirmDelete && collection != null) {
-        AlertDialog(
-            shape = MaterialTheme.shapes.extraLarge,
-            onDismissRequest = { viewModel.dismissDelete() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = {
-                Text(
-                    text = "Delete \"${collection.name}\"?",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Text(
-                    text = "The collection and its ${collection.items.size} saved title${if (collection.items.size == 1) "" else "s"} are removed from AniBasic. Nothing is removed from your library, your tracking entries or any connected provider account.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmDelete() }) {
-                    Text(
-                        text = "Delete",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissDelete() }) {
-                    Text(
-                        text = "Keep",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
+        CollectionDeleteDialog(
+            collection = collection,
+            onDismiss = { viewModel.dismissDelete() },
+            onConfirm = { viewModel.confirmDelete() },
         )
     }
 }
 
+/** Skeleton that mirrors the overview card plus ordered poster rows. */
 @Composable
-private fun CollectionHeroCard(
+private fun CollectionDetailSkeleton(modifier: Modifier = Modifier) {
+    SkeletonShimmer {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space3),
+        ) {
+            AniContentCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                SkeletonBone(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(156.dp),
+                    shape = RoundedCornerShape(topStart = AniRadius.card, topEnd = AniRadius.card),
+                )
+                Column(
+                    modifier = Modifier.padding(AniSpacingScale.space4),
+                    verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+                ) {
+                    SkeletonBone(
+                        modifier = Modifier
+                            .fillMaxWidth(0.85f)
+                            .height(13.dp),
+                    )
+                    SkeletonBone(
+                        modifier = Modifier
+                            .fillMaxWidth(0.55f)
+                            .height(13.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2)) {
+                        SkeletonBone(modifier = Modifier.size(width = 104.dp, height = 48.dp))
+                        SkeletonBone(modifier = Modifier.size(width = 68.dp, height = 48.dp))
+                    }
+                }
+            }
+            repeat(3) {
+                AniContentCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SkeletonBone(modifier = Modifier.size(width = 24.dp, height = 18.dp))
+                        Spacer(Modifier.width(AniSpacingScale.space2))
+                        SkeletonBone(
+                            modifier = Modifier.size(width = 60.dp, height = 84.dp),
+                            shape = RoundedCornerShape(AniRadius.control),
+                        )
+                        Spacer(Modifier.width(AniSpacingScale.space3))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+                        ) {
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.8f)
+                                    .height(15.dp),
+                            )
+                            SkeletonBone(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.55f)
+                                    .height(11.dp),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space1)) {
+                                SkeletonBone(modifier = Modifier.size(40.dp))
+                                SkeletonBone(modifier = Modifier.size(40.dp))
+                                SkeletonBone(modifier = Modifier.size(40.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CollectionOverviewCard(
     collection: AnimeCollection,
     onAddAnime: () -> Unit,
     onEdit: () -> Unit,
@@ -327,20 +303,22 @@ private fun CollectionHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val accent = Color(collection.accentColor)
-    val cover = collection.coverImageUrl ?: collection.items.firstOrNull()?.posterUrl
-    AniCard(
+    val cover = collectionCoverUrl(collection)
+    AniContentCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        elevated = true,
         contentPadding = PaddingValues(0.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(168.dp)
+                .height(160.dp)
                 .background(
                     Brush.linearGradient(
-                        listOf(accent.copy(alpha = 0.8f), MaterialTheme.colorScheme.surfaceVariant),
+                        listOf(
+                            accent.copy(alpha = 0.8f),
+                            MaterialTheme.colorScheme.surfaceVariant,
+                        ),
                     ),
                 ),
         ) {
@@ -353,9 +331,9 @@ private fun CollectionHeroCard(
                 )
             } else {
                 Text(
-                    text = collection.name.trim().take(1).uppercase(),
+                    text = collectionInitial(collection.name),
                     style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+                    color = OverlayOnArtStrong.copy(alpha = 0.9f),
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
@@ -367,57 +345,63 @@ private fun CollectionHeroCard(
                     .background(accent),
             )
         }
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(AniSpacingScale.space4)) {
             if (collection.description.isNotBlank()) {
                 Text(
                     text = collection.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(AniSpacingScale.space3))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
             ) {
-                AniMetaChip(
-                    label = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
-                    accent = accent,
+                Text(
+                    text = collectionCountLabel(collection.items.size),
+                    style = AniType.metadata,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AniMetaChip(
-                    label = if (collection.isPublic) "Marked public" else "Private",
-                    accent = accent,
+                Box(
+                    modifier = Modifier
+                        .size(3.dp)
+                        .clip(CircleShape)
+                        .background(accent),
+                )
+                Text(
+                    text = collectionVisibilityLabel(collection.isPublic),
+                    style = AniType.metadata,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (collection.isPublic) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(AniSpacingScale.space2))
                 Text(
-                    text = "AniBasic has no public profile or sharing links yet, so 'public' is only a saved flag on this device - nothing is uploaded.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = COLLECTION_PUBLIC_FLAG_NOTE,
+                    style = AniType.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(14.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Spacer(Modifier.height(AniSpacingScale.space4))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+                verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
             ) {
-                AniPrimaryButton(
-                    text = "Add anime",
+                AniActionPill(
+                    label = "Add anime",
                     onClick = onAddAnime,
-                    icon = Icons.Rounded.Add,
+                    primary = true,
+                    leadingIcon = Icons.Rounded.Add,
                 )
-                AniTonalButton(text = "Edit", onClick = onEdit)
-                Spacer(Modifier.weight(1f))
-            }
-            TextButton(
-                onClick = onDelete,
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = "Delete collection",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                AniActionPill(
+                    label = "Edit",
+                    onClick = onEdit,
+                )
+                AniActionPill(
+                    label = "Delete",
+                    onClick = onDelete,
                 )
             }
         }
@@ -437,7 +421,7 @@ private fun CollectionItemRow(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    AniCard(
+    AniContentCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(10.dp),
@@ -445,11 +429,11 @@ private fun CollectionItemRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(width = 30.dp, height = 78.dp),
+                    .size(width = 28.dp, height = 78.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = position.toString().padStart(2, '0'),
+                    text = collectionItemPositionLabel(position),
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = AniDisplay, fontSize = 18.sp),
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -464,6 +448,7 @@ private fun CollectionItemRow(
                         interactionSource = interactionSource,
                         indication = null,
                         role = Role.Button,
+                        onClickLabel = collectionOpenLabel(item.title),
                         onClick = onOpen,
                     ),
             ) {
@@ -482,56 +467,53 @@ private fun CollectionItemRow(
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(AniSpacingScale.space3))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AniType.cardTitleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(onClick = onOpen),
+                    modifier = Modifier.clickable(
+                        onClickLabel = collectionOpenLabel(item.title),
+                        onClick = onOpen,
+                    ),
                 )
-                val meta = listOfNotNull(
-                    item.releaseYear?.toString(),
-                    item.averageRating?.let { "${formatRating(it)}/10" },
-                    item.genres.take(2).takeIf { it.isNotEmpty() }?.joinToString(", "),
-                ).joinToString("  \u00B7  ")
+                val meta = collectionItemMeta(item)
                 if (meta.isNotBlank()) {
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = meta,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = AniType.metadata,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (canMoveUp) {
-                        AniIconButton(
-                            icon = Icons.Rounded.ArrowUpward,
-                            contentDescription = "Move ${item.title} up",
-                            onClick = onMoveUp,
-                            size = 36.dp,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    if (canMoveDown) {
-                        AniIconButton(
-                            icon = Icons.Rounded.ArrowUpward,
-                            contentDescription = "Move ${item.title} down",
-                            onClick = onMoveDown,
-                            modifier = Modifier.rotate(180f),
-                            size = 36.dp,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                    }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.Rounded.ArrowUpward,
+                        contentDescription = collectionMoveUpLabel(item.title),
+                        onClick = onMoveUp,
+                        size = 36.dp,
+                        enabled = canMoveUp,
+                    )
+                    AniIconButton(
+                        icon = Icons.Rounded.ArrowDownward,
+                        contentDescription = collectionMoveDownLabel(item.title),
+                        onClick = onMoveDown,
+                        size = 36.dp,
+                        enabled = canMoveDown,
+                    )
                     AniIconButton(
                         icon = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Remove ${item.title} from collection",
+                        contentDescription = collectionRemoveLabel(item.title),
                         onClick = onRemove,
                         size = 36.dp,
                     )

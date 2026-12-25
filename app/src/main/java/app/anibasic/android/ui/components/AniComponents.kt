@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -856,6 +858,7 @@ fun AniIconButton(
     tint: Color = MaterialTheme.colorScheme.onBackground,
     size: Dp = 44.dp,
     filled: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val surfaces = LocalAniSurfaces.current
@@ -872,13 +875,23 @@ fun AniIconButton(
     Box(
         modifier = modifier
             .size(maxOf(size, 48.dp))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .semantics { role = Role.Button; this.contentDescription = contentDescription },
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick,
+            )
+            .semantics {
+                role = Role.Button
+                this.contentDescription = contentDescription
+                if (!enabled) disabled()
+            },
         contentAlignment = Alignment.Center,
     ) {
         val circle = Modifier
             .size(size)
-            .pressScale(interactionSource, 0.92f)
+            .then(if (enabled) Modifier.pressScale(interactionSource, 0.92f) else Modifier)
         val rim = gradients.glassRim
         val glassRim = surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()
         val styled = if (filled) {
