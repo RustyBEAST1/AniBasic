@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.LocalAniSurfaces
-import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.rememberReducedMotion
 
 /**
@@ -821,48 +820,230 @@ fun ListRowsSkeleton(
 
 @Composable
 fun DetailsSkeleton(modifier: Modifier = Modifier) {
-    val dims = LocalAppDimensions.current
-    val heroHeight = (dims.heroHeight + 132.dp).coerceAtMost(440.dp)
     SkeletonShimmer {
         Column(modifier = modifier.fillMaxWidth()) {
-            Box(contentAlignment = Alignment.BottomStart) {
+            // Artwork hero: full-bleed tonal block with eyebrow, title block and score card.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 320.dp),
+                contentAlignment = Alignment.BottomStart,
+            ) {
                 SkeletonBone(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(heroHeight),
+                    modifier = Modifier.matchParentSize(),
                     shape = RoundedCornerShape(0.dp),
                 )
                 Column(
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 72.dp, bottom = 20.dp),
                 ) {
-                    SkeletonBone(modifier = Modifier.width(120.dp).height(11.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.85f).height(36.dp), shape = RoundedCornerShape(10.dp))
-                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.55f).height(36.dp), shape = RoundedCornerShape(10.dp))
-                    SkeletonBone(modifier = Modifier.fillMaxWidth(0.6f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(68.dp, 56.dp, 64.dp, 84.dp).forEach { w ->
-                            SkeletonBone(modifier = Modifier.width(w).height(30.dp), shape = RoundedCornerShape(50))
+                    SkeletonBone(
+                        modifier = Modifier.width(112.dp).height(10.dp),
+                        shape = RoundedCornerShape(50),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SkeletonBone(
+                                modifier = Modifier.fillMaxWidth(0.94f).height(30.dp),
+                                shape = RoundedCornerShape(AniRadius.compact),
+                            )
+                            SkeletonBone(
+                                modifier = Modifier.fillMaxWidth(0.66f).height(30.dp),
+                                shape = RoundedCornerShape(AniRadius.compact),
+                            )
+                            SkeletonBone(
+                                modifier = Modifier.fillMaxWidth(0.52f).height(12.dp),
+                                shape = RoundedCornerShape(AniRadius.tiny),
+                            )
                         }
+                        SkeletonBone(
+                            modifier = Modifier.width(116.dp).height(94.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            // Metadata chips row.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(74.dp, 58.dp, 68.dp).forEach { w ->
+                    SkeletonBone(
+                        modifier = Modifier.width(w).height(30.dp),
+                        shape = RoundedCornerShape(AniRadius.compact),
+                    )
+                }
+            }
+            // Ranking chips row.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(98.dp, 86.dp).forEach { w ->
+                    SkeletonBone(
+                        modifier = Modifier.width(w).height(32.dp),
+                        shape = RoundedCornerShape(50),
+                    )
+                }
+            }
+            // Add-to-library or control deck card.
+            SkeletonBone(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 14.dp)
+                    .height(132.dp),
+                shape = MaterialTheme.shapes.large,
+            )
+            // Synopsis and tags cards.
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SkeletonBone(modifier = Modifier.height(74.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large)
-                Spacer(Modifier.height(4.dp))
-                SkeletonBone(modifier = Modifier.width(150.dp).height(24.dp), shape = RoundedCornerShape(8.dp))
-                repeat(4) {
-                    SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                }
-                SkeletonBone(modifier = Modifier.fillMaxWidth(0.7f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                Spacer(Modifier.height(4.dp))
-                SkeletonBone(modifier = Modifier.height(96.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large)
+                SkeletonBone(
+                    modifier = Modifier.fillMaxWidth().height(136.dp),
+                    shape = MaterialTheme.shapes.large,
+                )
+                SkeletonBone(
+                    modifier = Modifier.fillMaxWidth().height(108.dp),
+                    shape = MaterialTheme.shapes.large,
+                )
             }
+            // Trailer section heading and 16:9 frame.
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SkeletonBone(
+                    modifier = Modifier.width(58.dp).height(10.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                SkeletonBone(
+                    modifier = Modifier.width(170.dp).height(24.dp),
+                    shape = RoundedCornerShape(AniRadius.compact),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            SkeletonBone(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .aspectRatio(16f / 9f),
+                shape = MaterialTheme.shapes.large,
+            )
+            // Related rail.
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SkeletonBone(
+                    modifier = Modifier.width(58.dp).height(10.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                SkeletonBone(
+                    modifier = Modifier.width(190.dp).height(24.dp),
+                    shape = RoundedCornerShape(AniRadius.compact),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(3) {
+                    Column(
+                        modifier = Modifier.width(128.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SkeletonBone(
+                            modifier = Modifier.fillMaxWidth().aspectRatio(0.70f),
+                            shape = MaterialTheme.shapes.medium,
+                        )
+                        SkeletonBone(
+                            modifier = Modifier.fillMaxWidth(0.86f).height(12.dp),
+                            shape = RoundedCornerShape(50),
+                        )
+                        SkeletonBone(
+                            modifier = Modifier.fillMaxWidth(0.55f).height(10.dp),
+                            shape = RoundedCornerShape(50),
+                        )
+                    }
+                }
+            }
+            // Credits preview rows.
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SkeletonBone(
+                    modifier = Modifier.width(58.dp).height(10.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                SkeletonBone(
+                    modifier = Modifier.width(150.dp).height(24.dp),
+                    shape = RoundedCornerShape(AniRadius.compact),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(2) {
+                    SkeletonBone(
+                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        shape = MaterialTheme.shapes.large,
+                    )
+                }
+            }
+            // Facts card.
+            Spacer(Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SkeletonBone(
+                    modifier = Modifier.width(72.dp).height(10.dp),
+                    shape = RoundedCornerShape(AniRadius.tiny),
+                )
+                SkeletonBone(
+                    modifier = Modifier.width(120.dp).height(24.dp),
+                    shape = RoundedCornerShape(AniRadius.compact),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            SkeletonBone(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .height(188.dp),
+                shape = MaterialTheme.shapes.large,
+            )
+            Spacer(Modifier.height(32.dp))
         }
     }
 }

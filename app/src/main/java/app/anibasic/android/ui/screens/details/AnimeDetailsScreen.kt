@@ -3,7 +3,6 @@ package app.anibasic.android.ui.screens.details
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.core.net.toUri
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -11,7 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,19 +32,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkAdd
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Groups
@@ -54,10 +55,10 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -83,13 +84,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
@@ -108,59 +109,49 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.anibasic.android.domain.model.AiringStatus
+import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimeDetailsExtras
 import app.anibasic.android.domain.model.CharacterCredit
 import app.anibasic.android.domain.model.CreditKind
-import app.anibasic.android.domain.model.RelatedAnime
-import app.anibasic.android.domain.model.RankingChip
-import app.anibasic.android.domain.model.StaffCredit
-import app.anibasic.android.domain.model.TrailerInfo
-import app.anibasic.android.domain.model.VoiceActorCredit
-import app.anibasic.android.domain.model.Anime
-import app.anibasic.android.domain.model.AnimeSeason
 import app.anibasic.android.domain.model.LibraryEntry
+import app.anibasic.android.domain.model.RankingChip
+import app.anibasic.android.domain.model.RelatedAnime
+import app.anibasic.android.domain.model.TrailerInfo
 import app.anibasic.android.domain.model.TrackingStatus
-import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.components.AniCard
+import app.anibasic.android.domain.model.VoiceActorCredit
 import app.anibasic.android.ui.components.AniDivider
-import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniGlassSurface
 import app.anibasic.android.ui.components.AniListPosterImage
-import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
 import app.anibasic.android.ui.components.AniProgressBar
-import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.DetailsSkeleton
+import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
-import app.anibasic.android.ui.components.ErrorStateView
-import app.anibasic.android.ui.components.GlassSurface
-import app.anibasic.android.ui.components.GlassTagGroup
-import app.anibasic.android.ui.components.GlassVariant
-import app.anibasic.android.ui.components.RemoteArtwork
-import app.anibasic.android.ui.components.ScoreBlock
-import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.SynopsisBlock
 import app.anibasic.android.ui.components.SynopsisParser
+import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.rememberAniListPosterUrl
-import app.anibasic.android.ui.components.adaptiveStatusColor
 import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniGlassVariant
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAniGradients
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.LocalAniSurfaces
-import app.anibasic.android.ui.theme.pressScale
-import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
 import app.anibasic.android.ui.theme.OverlayOnArt
 import app.anibasic.android.ui.theme.OverlayOnArtStrong
 import app.anibasic.android.ui.theme.OverlayScrim
-import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.aniContentSurface
+import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.rememberReducedMotion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -236,53 +227,38 @@ fun AnimeDetailsScreen(
             }
 
             anime == null -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                ) {
-                    Row(modifier = Modifier.padding(16.dp)) {
-                        AniIconButton(
-                            icon = Icons.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            onClick = onBack,
-                        )
-                    }
-                    ErrorStateView(
-                        message = state.errorMessage ?: "This title isn't available right now.",
-                        onRetry = { viewModel.retry() },
-                        modifier = Modifier.padding(top = 40.dp),
-                    )
-                }
+                DetailsErrorPanel(
+                    message = state.errorMessage ?: DETAILS_ERROR_FALLBACK,
+                    onBack = onBack,
+                    onRetry = { viewModel.retry() },
+                )
             }
 
             else -> {
                 val extras = anime.extras
                 val tagList = remember(anime.genres, anime.tags) {
-                    (anime.genres + anime.tags)
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .distinct()
+                    detailsTagList(anime.genres, anime.tags)
                 }
                 val rankingChips = remember(extras.rankings, extras.favourites, anime.releaseYear, anime.season) {
                     extras.rankingChips(anime.releaseYear, anime.season)
                 }
-                val hasCredits = extras.hasCredits(anime)
+                val metaChips = remember(anime) { detailsMetaChips(anime) }
+                val hasCredits = detailsHasCredits(anime)
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .navigationBarsPadding(),
-                    contentPadding = PaddingValues(bottom = 36.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = LocalAniInsets.current.contentBottom),
                 ) {
                     item(key = "hero") {
                         DetailsHero(anime = anime)
                     }
 
-                    item(key = "hero_meta") {
-                        HeroMetaRow(
-                            anime = anime,
-                            modifier = Modifier.padding(top = 14.dp),
-                        )
+                    if (metaChips.isNotEmpty()) {
+                        item(key = "hero_meta") {
+                            HeroMetaRow(
+                                chips = metaChips,
+                                modifier = Modifier.padding(top = 14.dp),
+                            )
+                        }
                     }
 
                     if (rankingChips.isNotEmpty()) {
@@ -296,7 +272,7 @@ fun AnimeDetailsScreen(
 
                     if (entry == null) {
                         item(key = "add_actions") {
-                            AddToLibraryRow(
+                            AddToLibraryPanel(
                                 onAdd = { showStatusSheet = true },
                                 onPresetStatus = { viewModel.addOrUpdateStatus(it) },
                                 onBell = {
@@ -328,7 +304,7 @@ fun AnimeDetailsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 14.dp)
+                                .padding(top = 16.dp)
                                 .padding(horizontal = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -338,18 +314,10 @@ fun AnimeDetailsScreen(
                                 onToggle = { synopsisExpanded = !synopsisExpanded },
                             )
                             if (tagList.isNotEmpty()) {
-                                GlassTagGroup(
-                                    title = "Tags",
+                                DetailsTagSection(
                                     tags = tagList,
-                                    collapsible = true,
-                                    collapsedCount = 5,
-                                    showDots = false,
-                                    actionLabel = if (hasCredits) "View Staff & Cast" else null,
-                                    onAction = if (hasCredits) {
-                                        { onOpenCredits(anime.id) }
-                                    } else {
-                                        null
-                                    },
+                                    hasCredits = hasCredits,
+                                    onOpenCredits = { onOpenCredits(anime.id) },
                                 )
                             }
                         }
@@ -374,63 +342,30 @@ fun AnimeDetailsScreen(
 
                     if (extras.relations.isNotEmpty()) {
                         item(key = "related") {
-                            Column(modifier = Modifier.padding(top = 22.dp)) {
-                                SectionHeading(
+                            Column(modifier = Modifier.padding(top = 24.dp)) {
+                                DetailsSectionHeading(
                                     title = "Related anime",
                                     subtitle = "Sequels, prequels and side stories linked by the catalog.",
+                                    modifier = Modifier.padding(horizontal = 20.dp),
                                 )
-                                Spacer(Modifier.height(2.dp))
+                                Spacer(Modifier.height(12.dp))
                                 if (state.relatedLoading) {
-                                    // Poster-shaped placeholders match the RelatedCard dimensions, so the
-                                    // rail does not jump when the relation list arrives.
-                                    SkeletonShimmer {
-                                        LazyRow(
-                                            contentPadding = PaddingValues(horizontal = 20.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            items(count = 3) {
-                                                Column(
-                                                    modifier = Modifier.width(128.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                ) {
-                                                    SkeletonBone(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .aspectRatio(0.70f),
-                                                        shape = RoundedCornerShape(AniRadius.card),
-                                                    )
-                                                    SkeletonBone(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth(0.86f)
-                                                            .height(12.dp),
-                                                        shape = AniShapes.pill,
-                                                    )
-                                                    SkeletonBone(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth(0.55f)
-                                                            .height(10.dp),
-                                                        shape = AniShapes.pill,
-                                                    )
-                                                }
-                                            }
+                                    RelatedSkeletonRail()
+                                } else {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 20.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        itemsIndexed(
+                                            items = extras.relations,
+                                            key = { index, related -> detailsRelatedKey(index, related) },
+                                        ) { _, related ->
+                                            RelatedCard(
+                                                related = related,
+                                                enabled = related.canOpen && !state.relatedLoading,
+                                                onClick = { viewModel.openRelated(related) },
+                                            )
                                         }
-                                    }
-                                }
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    itemsIndexed(
-                                        items = extras.relations,
-                                        key = { index, related ->
-                                            "rel_${index}_${related.anilistId ?: related.title.hashCode()}"
-                                        },
-                                    ) { _, related ->
-                                        RelatedCard(
-                                            related = related,
-                                            enabled = related.canOpen && !state.relatedLoading,
-                                            onClick = { viewModel.openRelated(related) },
-                                        )
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
@@ -453,75 +388,41 @@ fun AnimeDetailsScreen(
                     }
 
                     item(key = "facts") {
-                        Column(modifier = Modifier.padding(top = 14.dp)) {
-                            SectionHeading(
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp),
+                        ) {
+                            DetailsSectionHeading(
                                 title = "Details",
+                                modifier = Modifier.padding(horizontal = 20.dp),
                             )
+                            Spacer(Modifier.height(12.dp))
                             FactsCard(anime = anime)
                         }
                     }
 
                     if (entry != null) {
                         item(key = "notes") {
-                            Column(modifier = Modifier.padding(top = 22.dp)) {
-                                SectionHeading(
+                            Column(modifier = Modifier.padding(top = 24.dp)) {
+                                DetailsSectionHeading(
                                     title = "Private notes",
+                                    modifier = Modifier.padding(horizontal = 20.dp),
                                 )
-                                AniCard(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 20.dp),
-                                    shape = MaterialTheme.shapes.large,
-                                ) {
-                                    OutlinedTextField(
-                                        value = notesDraft,
-                                        onValueChange = {
-                                            notesDraft = it
-                                            notesDirty = true
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        minLines = 4,
-                                        maxLines = 10,
-                                        placeholder = {
-                                            Text(
-                                                text = "What did you think? Favourite arcs, quotes, reminders…",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                            )
-                                        },
-                                        textStyle = MaterialTheme.typography.bodyMedium,
-                                        shape = RoundedCornerShape(AniRadius.control),
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                            focusedContainerColor = LocalAniSurfaces.current.card,
-                                            unfocusedContainerColor = LocalAniSurfaces.current.card,
-                                            disabledContainerColor = LocalAniSurfaces.current.card,
-                                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                            cursorColor = MaterialTheme.colorScheme.primary,
-                                            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = if (notesDirty) "Unsaved changes" else "Notes are saved",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (notesDirty) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        AniPrimaryButton(
-                                            text = "Save notes",
-                                            onClick = {
-                                                viewModel.updateNotes(notesDraft.trim())
-                                                notesDirty = false
-                                            },
-                                            icon = Icons.Rounded.Check,
-                                            enabled = notesDirty && notesDraft.trim() != entry.notes.trim(),
-                                        )
-                                    }
-                                }
+                                Spacer(Modifier.height(12.dp))
+                                NotesCard(
+                                    notesDraft = notesDraft,
+                                    notesDirty = notesDirty,
+                                    savedNotes = entry.notes,
+                                    onDraftChange = {
+                                        notesDraft = it
+                                        notesDirty = true
+                                    },
+                                    onSave = {
+                                        viewModel.updateNotes(notesDraft.trim())
+                                        notesDirty = false
+                                    },
+                                )
                             }
                         }
                     }
@@ -530,7 +431,7 @@ fun AnimeDetailsScreen(
         }
 
         if (anime != null) {
-            val hasCredits = anime.extras.hasCredits(anime)
+            val hasCredits = detailsHasCredits(anime)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -539,22 +440,22 @@ fun AnimeDetailsScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AniIconButton(
-                    icon = Icons.Rounded.ArrowBack,
+                DetailsGlassIconButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
                     onClick = onBack,
                 )
                 Spacer(Modifier.weight(1f))
-                AniIconButton(
-                    icon = Icons.Rounded.BookmarkAdd,
+                DetailsGlassIconButton(
+                    icon = if (entry == null) Icons.Rounded.BookmarkAdd else Icons.Rounded.Bookmark,
                     contentDescription = if (entry == null) "Add to library" else "Change library status",
                     onClick = { showStatusSheet = true },
-                    filled = true,
+                    tint = if (entry != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 if (entry != null || hasCredits) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Box {
-                        AniIconButton(
+                        DetailsGlassIconButton(
                             icon = Icons.Rounded.MoreHoriz,
                             contentDescription = "More options",
                             onClick = { showHeroMenu = true },
@@ -562,7 +463,7 @@ fun AnimeDetailsScreen(
                         DropdownMenu(
                             expanded = showHeroMenu,
                             onDismissRequest = { showHeroMenu = false },
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            containerColor = LocalAniSurfaces.current.contentSurfaceRaised,
                         ) {
                             if (entry != null) {
                                 DropdownMenuItem(
@@ -651,7 +552,7 @@ fun AnimeDetailsScreen(
             onDismissRequest = { showStatusSheet = false },
             sheetState = sheetState,
             shape = AniShapes.sheet,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = LocalAniSurfaces.current.contentSurfaceRaised,
         ) {
             Column(
                 modifier = Modifier
@@ -660,7 +561,7 @@ fun AnimeDetailsScreen(
                     .padding(bottom = 30.dp),
             ) {
                 Text(
-                    text = "Where does “${anime.preferredTitle}” go?",
+                    text = "Where does \u201C${anime.preferredTitle}\u201D go?",
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 29.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
@@ -669,39 +570,15 @@ fun AnimeDetailsScreen(
                 )
                 Spacer(Modifier.height(14.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TrackingStatus.entries.forEach { status ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = false)
-                            .clickable(role = Role.Button) {
+                    TrackingStatus.entries.forEach { status ->
+                        StatusSheetRow(
+                            status = status,
+                            onClick = {
                                 showStatusSheet = false
                                 viewModel.addOrUpdateStatus(status)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(adaptiveStatusColor(status)),
+                            },
                         )
-                        Spacer(Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = status.label,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = statusHint(status),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
-                }
                 }
             }
         }
@@ -711,7 +588,7 @@ fun AnimeDetailsScreen(
         AlertDialog(
             onDismissRequest = { showRemoveDialog = false },
             shape = MaterialTheme.shapes.extraLarge,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = LocalAniSurfaces.current.contentSurfaceRaised,
             title = {
                 Text(
                     text = "Remove from library?",
@@ -726,7 +603,7 @@ fun AnimeDetailsScreen(
                     ""
                 }
                 Text(
-                    text = "Your progress, rating and notes for “${anime.preferredTitle}” will be deleted from this device.$queueNote",
+                    text = "Your progress, rating and notes for \u201C${anime.preferredTitle}\u201D will be deleted from this device.$queueNote",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -796,162 +673,389 @@ fun AnimeDetailsScreen(
     }
 }
 
-private fun statusHint(status: TrackingStatus): String = when (status) {
-    TrackingStatus.WATCHING -> "Watching it now"
-    TrackingStatus.COMPLETED -> "Finished the whole thing"
-    TrackingStatus.PLANNING -> "Saved to watch later"
-    TrackingStatus.ON_HOLD -> "Paused for now"
-    TrackingStatus.DROPPED -> "Stopped watching"
-}
+// ---------------------------------------------------------------------------------------------
+// Shared Details controls
+// ---------------------------------------------------------------------------------------------
 
-/**
- * Smoked-glass synopsis panel. Long synopses clip to six lines and expand smoothly with the
- * header-right "Read more" toggle (snapping instantly when reduced motion is active).
- */
+/** Floating glass icon control reserved for the Details hero's back, bookmark and overflow actions. */
 @Composable
-private fun SynopsisPanel(
-    synopsis: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
+private fun DetailsGlassIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    val reducedMotion = rememberReducedMotion()
-    val blocks = remember(synopsis) { SynopsisParser.parse(synopsis) }
-    val annotated = remember(blocks) { synopsisAnnotated(blocks) }
-    // Measure real visual overflow instead of guessing from character count, so large font
-    // scales still get the Read more toggle and short synopses never show a dead control.
-    var hasOverflow by remember(synopsis) { mutableStateOf(false) }
-    val plainLength = remember(blocks) { blocks.sumOf { it.plainText.length } }
-    val expandable = hasOverflow || plainLength > 260
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        variant = GlassVariant.STANDARD,
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = 16.dp,
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .pressScale(interaction, 0.94f)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.36f),
-                            shape = RoundedCornerShape(10.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Description,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Text(
-                    text = "Synopsis",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
-                if ((expandable || hasOverflow) && blocks.isNotEmpty()) {
-                    val toggleInteraction = remember { MutableInteractionSource() }
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .clip(AniShapes.pill)
-                            .clickable(
-                                interactionSource = toggleInteraction,
-                                indication = null,
-                                role = Role.Button,
-                                onClickLabel = if (expanded) "Collapse synopsis" else "Expand synopsis",
-                                onClick = onToggle,
-                            )
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = if (expanded) "Show less" else "Read more",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Icon(
-                            imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
-            if (blocks.isEmpty()) {
-                Text(
-                    text = "No synopsis was provided by the catalog for this title.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = annotated,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (expanded) Int.MAX_VALUE else 6,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { result ->
-                        if (!expanded && result.hasVisualOverflow) hasOverflow = true
-                    },
-                    modifier = if (reducedMotion) {
-                        Modifier
-                    } else {
-                        Modifier.animateContentSize(animationSpec = tween(durationMillis = 240))
-                    },
+        AniGlassSurface(
+            variant = AniGlassVariant.FLOATING_CONTROL,
+            shape = CircleShape,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
     }
 }
 
+/** Solid circular icon control for in-content actions (library, episodes, rating, notes). */
 @Composable
-private fun HeroMetaRow(
-    anime: Anime,
+private fun DetailsSolidIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    filled: Boolean = false,
+    size: Dp = 48.dp,
+    tint: Color? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = CircleShape
+    val scheme = MaterialTheme.colorScheme
+    val fg = when {
+        !enabled -> scheme.onSurfaceVariant.copy(alpha = 0.4f)
+        filled -> scheme.onPrimary
+        tint != null -> tint
+        else -> scheme.onSurface
+    }
+    Box(
+        modifier = modifier
+            .size(maxOf(size, 48.dp))
+            .pressScale(interaction, 0.92f)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        val container = if (filled && enabled) {
+            Modifier
+                .clip(shape)
+                .background(scheme.primary, shape)
+                .border(1.dp, scheme.primary, shape)
+        } else {
+            Modifier.aniContentSurface(shape = shape, raised = false)
+        }
+        Box(
+            modifier = Modifier
+                .size(size)
+                .then(container),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(size * 0.44f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailsTextAction(
+    label: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val chips = remember(anime) {
-        buildList {
-            anime.averageRating?.let { rating ->
-                val formatted = formatRating(rating)
-                add(Triple(Icons.Rounded.Star, "$formatted Rating", "Rating $formatted out of 10"))
-            }
-            anime.episodeCount?.let { count ->
-                add(Triple(Icons.Rounded.PlayArrow, "$count Episodes", "$count episodes"))
-            }
-            if (anime.airingStatus != AiringStatus.UNKNOWN) {
-                add(Triple(Icons.Rounded.Schedule, anime.airingStatus.label, anime.airingStatus.label))
-            }
-            if (size < 3) {
-                anime.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { genre ->
-                    add(Triple(Icons.Rounded.Category, genre, genre))
-                }
-            }
-            if (size < 3 && anime.format.label != "Unknown") {
-                add(Triple(Icons.Rounded.Category, anime.format.label, anime.format.label))
-            }
-            if (size < 3) {
-                anime.releaseYear?.let { year ->
-                    add(Triple(Icons.Rounded.Schedule, year.toString(), year.toString()))
-                }
-            }
-        }.take(3)
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .pressScale(interaction, 0.95f)
+            .clip(AniShapes.pill)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(start = 6.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
     }
-    if (chips.isEmpty()) return
+}
+
+@Composable
+private fun DetailsSectionHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val action = onAction
+            if (actionLabel != null && action != null) {
+                Spacer(Modifier.width(10.dp))
+                DetailsTextAction(label = actionLabel, onClick = action)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hero
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun DetailsHero(anime: Anime) {
+    val bg = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    val score = remember(anime) { detailsScore(anime) }
+    val eyebrow = remember(anime) { detailsHeroEyebrow(anime) }
+    val altTitle = remember(anime) { detailsAlternateTitle(anime) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 320.dp),
+    ) {
+        AniListPosterImage(
+            anime = anime,
+            contentDescription = anime.preferredTitle,
+            modifier = Modifier.matchParentSize(),
+            sizePx = 1080 to 1620,
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to OverlayScrim.copy(alpha = 0.58f),
+                        0.26f to Color.Transparent,
+                        0.48f to OverlayScrim.copy(alpha = 0.55f),
+                        0.78f to OverlayScrim.copy(alpha = 0.92f),
+                        1.0f to bg,
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0.0f to OverlayScrim.copy(alpha = 0.42f),
+                        0.55f to Color.Transparent,
+                        1.0f to OverlayScrim.copy(alpha = 0.22f),
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 72.dp, bottom = 20.dp),
+        ) {
+            if (eyebrow != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(primary),
+                    )
+                    Text(
+                        text = eyebrow,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp,
+                        ),
+                        color = primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = anime.preferredTitle,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 34.sp,
+                        ),
+                        color = OverlayOnArtStrong,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (altTitle != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = altTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OverlayOnArt.copy(alpha = 0.82f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (score != null) {
+                    DetailsHeroScore(
+                        score = score,
+                        modifier = Modifier.width(116.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailsHeroScore(
+    score: DetailsScore,
+    modifier: Modifier = Modifier,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val bars = listOf(7.dp, 10.dp, 13.dp, 17.dp, 22.dp)
+    // Bar fill follows the real score: each step lights up as the rating crosses it.
+    val level = ((score.value.toDoubleOrNull() ?: 0.0) / 10.0).coerceIn(0.0, 1.0) * bars.size
+    Column(
+        modifier = modifier
+            .aniContentSurface(shape = AniShapes.card, raised = true)
+            .semantics(mergeDescendants = true) { contentDescription = score.description }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                text = score.value,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "/10",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 3.dp),
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            bars.forEachIndexed { index, height ->
+                val fill = (level - index).coerceIn(0.0, 1.0).toFloat()
+                Box(
+                    modifier = Modifier
+                        .width(6.dp)
+                        .height(height)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(primary.copy(alpha = 0.24f + fill * 0.76f)),
+                )
+            }
+        }
+        Text(
+            text = "${score.sourceLabel.uppercase()} SCORE",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 8.5.sp,
+                letterSpacing = 0.6.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!score.rankLabel.isNullOrBlank()) {
+            Text(
+                text = score.rankLabel.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.sp,
+                    letterSpacing = 0.5.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroMetaRow(
+    chips: List<DetailsMetaChip>,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -960,33 +1064,27 @@ private fun HeroMetaRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        chips.forEach { (icon, label, description) ->
-            GlassSurface(
-                modifier = Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = description
-                },
-                variant = GlassVariant.STANDARD,
-                shape = AniShapes.pill,
-                contentPadding = 0.dp,
+        chips.forEach { chip ->
+            Row(
+                modifier = Modifier
+                    .aniContentSurface(shape = RoundedCornerShape(AniRadius.compact), raised = false)
+                    .semantics(mergeDescendants = true) { contentDescription = chip.description }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Text(
+                    text = chip.label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -1010,399 +1108,142 @@ private fun RankingChipRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         chips.forEach { chip ->
-            GlassSurface(
-                modifier = Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = chip.description
-                },
-                variant = GlassVariant.STANDARD,
-                shape = AniShapes.pill,
-                contentPadding = 0.dp,
+            Row(
+                modifier = Modifier
+                    .aniContentSurface(shape = AniShapes.pill, raised = false)
+                    .semantics(mergeDescendants = true) { contentDescription = chip.description }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = chip.label,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Star,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = chip.label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
             }
         }
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Library actions
+// ---------------------------------------------------------------------------------------------
+
 @Composable
-private fun AddToLibraryRow(
+private fun AddToLibraryPanel(
     onAdd: () -> Unit,
     onPresetStatus: (TrackingStatus) -> Unit,
     onBell: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var statusOpen by remember { mutableStateOf(false) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val gradients = LocalAniGradients.current
-    val primary = MaterialTheme.colorScheme.primary
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val fill = if (gradients.selectedNav.isNotEmpty()) gradients.selectedNav else listOf(primary)
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(top = 14.dp)
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = true)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GlassSurface(
-            modifier = Modifier.weight(1f),
-            variant = GlassVariant.STANDARD,
-            shape = AniShapes.pill,
-            contentPadding = 4.dp,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+            AniPrimaryButton(
+                text = "Add to Library",
+                onClick = onAdd,
+                icon = Icons.Rounded.Add,
+                modifier = Modifier.weight(1f),
+            )
+            Box {
+                val interaction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .pressScale(interactionSource, 0.97f)
-                        .clip(AniShapes.pill)
-                        .background(Brush.verticalGradient(fill), AniShapes.pill)
-                        .border(1.dp, primary.copy(alpha = 0.55f), AniShapes.pill)
+                        .heightIn(min = 50.dp)
+                        .pressScale(interaction, 0.96f)
+                        .aniContentSurface(shape = RoundedCornerShape(AniRadius.control), raised = false)
                         .clickable(
-                            interactionSource = interactionSource,
+                            interactionSource = interaction,
                             indication = null,
                             role = Role.Button,
-                            onClickLabel = "Add to Library",
-                            onClick = onAdd,
+                            onClickLabel = "Add to Planning",
+                            onClick = { statusOpen = true },
                         )
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF0D0D0F)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
                     Text(
-                        text = "Add to Library",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = onPrimary,
+                        text = "Planning",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .clip(AniShapes.pill)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = "Add to Planning",
-                                onClick = { statusOpen = true },
-                            )
-                            .padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = "Planning",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = onSurface,
-                            maxLines = 1,
+                DropdownMenu(
+                    expanded = statusOpen,
+                    onDismissRequest = { statusOpen = false },
+                    containerColor = LocalAniSurfaces.current.contentSurfaceRaised,
+                ) {
+                    TrackingStatus.entries.forEach { status ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = status.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            },
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(adaptiveStatusColor(status)),
+                                )
+                            },
+                            onClick = {
+                                statusOpen = false
+                                onPresetStatus(status)
+                            },
                         )
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = onSurface,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = statusOpen,
-                        onDismissRequest = { statusOpen = false },
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        TrackingStatus.entries.forEach { status ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = status.label,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = onSurface,
-                                    )
-                                },
-                                leadingIcon = {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(adaptiveStatusColor(status)),
-                                    )
-                                },
-                                onClick = {
-                                    statusOpen = false
-                                    onPresetStatus(status)
-                                },
-                            )
-                        }
                     }
                 }
             }
         }
-        AniIconButton(
-            icon = Icons.Rounded.Notifications,
-            contentDescription = "Episode reminder settings",
-            onClick = onBell,
-            size = 46.dp,
-        )
-    }
-}
-
-@Composable
-private fun HeroScoreCard(
-    rating: Double,
-    sourceLabel: String? = null,
-    rankLabel: String? = null,
-    modifier: Modifier = Modifier,
-) {
-    val bars = listOf(7.dp, 10.dp, 13.dp, 17.dp, 22.dp)
-    val primary = MaterialTheme.colorScheme.primary
-    // Bar fill follows the real score: each step lights up as the rating crosses it.
-    val level = (rating / 10.0).coerceIn(0.0, 1.0) * bars.size
-    GlassSurface(
-        modifier = modifier.width(126.dp),
-        variant = GlassVariant.ELEVATED,
-        shape = RoundedCornerShape(18.dp),
-        contentPadding = 12.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(
-                    text = formatRating(rating),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "/10",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 3.dp),
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                bars.forEachIndexed { index, height ->
-                    val fill = (level - index).coerceIn(0.0, 1.0).toFloat()
-                    Box(
-                        modifier = Modifier
-                            .width(6.dp)
-                            .height(height)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(primary.copy(alpha = 0.24f + fill * 0.76f)),
-                    )
-                }
-            }
-            Text(
-                text = sourceLabel
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { "${it.uppercase()} SCORE" }
-                    ?: "SCORE SPECTRUM",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 8.5.sp,
-                    letterSpacing = 0.6.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            if (!rankLabel.isNullOrBlank()) {
-                Text(
-                    text = rankLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.sp,
-                        letterSpacing = 0.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = primary,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailsHero(anime: Anime) {
-    val bg = MaterialTheme.colorScheme.background
-    val dims = LocalAppDimensions.current
-    // Compact hero: the poster stays cinematic while actions, rankings and synopsis sit higher.
-    val heroHeight = (dims.heroHeight + 36.dp).coerceAtMost(340.dp)
-    val primary = MaterialTheme.colorScheme.primary
-    val globalRank = remember(anime.extras.rankings) {
-        anime.extras.rankings
-            .filter { it.rank > 0 && it.type.equals("RATED", ignoreCase = true) && it.allTime }
-            .minByOrNull { it.rank }
-            ?.rank
-    }
-    val metaLabel = remember(anime) {
-        buildList {
-            if (anime.season != AnimeSeason.UNKNOWN) {
-                add(
-                    listOfNotNull(
-                        anime.season.label.uppercase(),
-                        anime.releaseYear?.toString(),
-                    ).joinToString(" "),
-                )
-            } else {
-                anime.releaseYear?.let { add(it.toString()) }
-            }
-            anime.episodeCount?.let { count ->
-                add("$count ${if (count == 1) "EP" else "EPS"}")
-            }
-        }.takeIf { it.isNotEmpty() }?.joinToString(" \u00B7 ")
-            ?: anime.format.takeIf { it.label != "Unknown" }?.label?.uppercase()
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(heroHeight),
-    ) {
-        AniListPosterImage(
-            anime = anime,
-            contentDescription = anime.preferredTitle,
-            modifier = Modifier.fillMaxSize(),
-            sizePx = 1080 to 1620,
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to OverlayScrim.copy(alpha = 0.52f),
-                        0.24f to Color.Transparent,
-                        0.44f to bg.copy(alpha = 0.48f),
-                        0.70f to bg.copy(alpha = 0.94f),
-                        1.0f to bg,
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0.0f to bg.copy(alpha = 0.42f),
-                        0.55f to Color.Transparent,
-                        1.0f to bg.copy(alpha = 0.22f),
-                    ),
-                ),
-        )
         Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 18.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (metaLabel != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(primary),
-                        )
-                        Text(
-                            text = metaLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp,
-                            ),
-                            color = primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
-                Text(
-                    text = anime.preferredTitle,
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 34.sp,
-                    ),
-                    color = Color.White,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // Prefer English / romaji alternatives and never show the native Japanese title.
-                val altTitle = (listOfNotNull(anime.englishTitle) + anime.alternativeTitles)
-                    .firstOrNull { candidate ->
-                        candidate.isNotBlank() &&
-                            !candidate.equals(anime.preferredTitle, ignoreCase = true) &&
-                            !candidate.containsJapaneseScript()
-                    }
-                if (altTitle != null) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = altTitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OverlayOnArt.copy(alpha = 0.78f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            anime.averageRating?.let { rating ->
-                HeroScoreCard(
-                    rating = rating,
-                    sourceLabel = anime.sourceProvider.displayName,
-                    rankLabel = globalRank?.let { "GLOBAL #$it" },
-                )
-            }
+            Text(
+                text = "Choose a status now, or add first and track it from your library.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            DetailsSolidIconButton(
+                icon = Icons.Rounded.Notifications,
+                contentDescription = "Episode reminder settings",
+                onClick = onBell,
+                size = 44.dp,
+            )
         }
     }
 }
@@ -1425,14 +1266,13 @@ private fun ControlDeck(
     val canDecrease = entry.currentEpisode > 0
     val canDecreaseRating = (rating ?: 0.0) > 0.0
 
-    AniCard(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 4.dp),
-        shape = MaterialTheme.shapes.large,
-        elevated = true,
-        contentPadding = PaddingValues(18.dp),
+            .padding(top = 14.dp)
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = true)
+            .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1443,12 +1283,12 @@ private fun ControlDeck(
                     .weight(1f)
                     .semantics { heading() },
             )
-            AniIconButton(
+            DetailsSolidIconButton(
                 icon = Icons.Rounded.DeleteOutline,
                 contentDescription = "Remove from library",
                 onClick = onRemove,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = 36.dp,
+                size = 40.dp,
             )
         }
 
@@ -1467,22 +1307,21 @@ private fun ControlDeck(
         }
 
         Spacer(Modifier.height(20.dp))
-        val insetShape = RoundedCornerShape(AniRadius.control)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .aniSurface(shape = insetShape, floating = true, shadow = false)
+                .aniContentSurface(shape = AniShapes.control, raised = false)
                 .padding(horizontal = 8.dp, vertical = 14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AniIconButton(
+                DetailsSolidIconButton(
                     icon = Icons.Rounded.Remove,
                     contentDescription = "Decrease episode count",
                     onClick = { if (canDecrease) onDecrement() },
-                    tint = if (canDecrease) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    enabled = canDecrease,
                     size = 46.dp,
                 )
                 Column(
@@ -1504,13 +1343,13 @@ private fun ControlDeck(
                         )
                     }
                     Text(
-                        text = "Episodes logged · Tap the number to edit",
+                        text = "Episodes logged \u00B7 Tap the number to edit",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                 }
-                AniIconButton(
+                DetailsSolidIconButton(
                     icon = Icons.Rounded.Add,
                     contentDescription = "Log next episode",
                     onClick = onIncrement,
@@ -1530,7 +1369,7 @@ private fun ControlDeck(
             if (entry.progressFraction == null) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Episode total unknown — progress is tracked by count.",
+                    text = "Episode total unknown \u2014 progress is tracked by count.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp),
@@ -1556,7 +1395,7 @@ private fun ControlDeck(
                     color = if (rating != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            AniIconButton(
+            DetailsSolidIconButton(
                 icon = Icons.Rounded.Remove,
                 contentDescription = "Lower rating by 0.5",
                 onClick = {
@@ -1565,15 +1404,14 @@ private fun ControlDeck(
                         onRating(if (next != null && next <= 0.0) null else next)
                     }
                 },
-                tint = if (canDecreaseRating) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                enabled = canDecreaseRating,
                 size = 40.dp,
             )
             Spacer(Modifier.width(8.dp))
-            AniIconButton(
+            DetailsSolidIconButton(
                 icon = Icons.Rounded.Add,
                 contentDescription = "Raise rating by 0.5",
                 onClick = { onRating(nudgeRating(rating, 0.5)) },
-                tint = MaterialTheme.colorScheme.onSurface,
                 size = 40.dp,
             )
         }
@@ -1612,11 +1450,7 @@ private fun ControlDeck(
             }
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(
-                        if (entry.isFavourite) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                    )
+                    .aniContentSurface(shape = AniShapes.pill, raised = false)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
@@ -1643,23 +1477,30 @@ private fun StatusChoicePill(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(AniRadius.compact)
+    val interaction = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    val container = if (selected) {
+        Modifier
+            .background(scheme.primary, shape)
+            .border(1.dp, scheme.primary, shape)
+    } else {
+        Modifier.aniContentSurface(shape = shape, raised = false)
+    }
     Row(
         modifier = Modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
+            .pressScale(interaction, 0.96f)
             .clip(shape)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
-            .border(
-                1.dp,
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                shape,
-            )
+            .then(container)
             .semantics {
                 role = Role.Tab
                 this.selected = selected
             }
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(horizontal = 13.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1675,7 +1516,7 @@ private fun StatusChoicePill(
         Text(
             text = status.label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) scheme.onPrimary else scheme.onSurface,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
         )
@@ -1683,40 +1524,282 @@ private fun StatusChoicePill(
 }
 
 @Composable
-private fun FactsCard(anime: Anime) {
-    val seasonLabel = buildList {
-        if (anime.season != AnimeSeason.UNKNOWN) add(anime.season.label)
-        anime.releaseYear?.let { add(it.toString()) }
-    }.joinToString(" ")
-
-    val facts = buildList {
-        if (anime.format.label != "Unknown") add("Format" to anime.format.label)
-        add("Episodes" to (anime.episodeCount?.toString() ?: "Unknown / ongoing"))
-        if (anime.airingStatus != AiringStatus.UNKNOWN) add("Status" to anime.airingStatus.label)
-        if (seasonLabel.isNotEmpty()) add("Season" to seasonLabel)
-        if (anime.studios.isNotEmpty()) add("Studio" to anime.studios.joinToString(", "))
-        anime.extras.sourceMaterial?.takeIf { it.isNotBlank() }?.let { add("Source" to it) }
-        if (anime.genres.isNotEmpty()) add("Genres" to anime.genres.joinToString(", "))
-        if (anime.tags.isNotEmpty()) add("Themes" to anime.tags.take(6).joinToString(", "))
-        anime.imdbId?.let { add("IMDb" to it) }
-        add("Catalog" to anime.sourceProvider.displayName)
-    }
-
-    AniCard(
+private fun StatusSheetRow(
+    status: TrackingStatus,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            .heightIn(min = 56.dp)
+            .pressScale(interaction, 0.985f)
+            .aniContentSurface(shape = RoundedCornerShape(AniRadius.control), raised = false)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        facts.forEachIndexed { index, (label, value) ->
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(adaptiveStatusColor(status)),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = status.label,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = detailsStatusHint(status),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Synopsis and tags
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Solid synopsis panel. Long synopses clip to six lines and expand smoothly with the header-right
+ * "Read more" toggle (snapping instantly when reduced motion is active).
+ */
+@Composable
+private fun SynopsisPanel(
+    synopsis: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val blocks = remember(synopsis) { SynopsisParser.parse(synopsis) }
+    val annotated = remember(blocks) { synopsisAnnotated(blocks) }
+    // Measure real visual overflow instead of guessing from character count, so large font
+    // scales still get the Read more toggle and short synopses never show a dead control.
+    var hasOverflow by remember(synopsis) { mutableStateOf(false) }
+    val plainLength = remember(blocks) { blocks.sumOf { it.plainText.length } }
+    val expandable = hasOverflow || plainLength > 260
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = false)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(AniRadius.compact))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.36f),
+                        shape = RoundedCornerShape(AniRadius.compact),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Description,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = DETAILS_SYNOPSIS_HEADING,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            if ((expandable || hasOverflow) && blocks.isNotEmpty()) {
+                val toggleInteraction = remember { MutableInteractionSource() }
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .pressScale(toggleInteraction, 0.95f)
+                        .clip(AniShapes.pill)
+                        .clickable(
+                            interactionSource = toggleInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = if (expanded) "Collapse synopsis" else "Expand synopsis",
+                            onClick = onToggle,
+                        )
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = if (expanded) "Show less" else "Read more",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+        if (blocks.isEmpty()) {
+            Text(
+                text = DETAILS_SYNOPSIS_EMPTY,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Text(
+                text = annotated,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 22.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (expanded) Int.MAX_VALUE else 6,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result ->
+                    if (!expanded && result.hasVisualOverflow) hasOverflow = true
+                },
+                modifier = if (reducedMotion) {
+                    Modifier
+                } else {
+                    Modifier.animateContentSize(animationSpec = tween(durationMillis = 240))
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DetailsTagSection(
+    tags: List<String>,
+    hasCredits: Boolean,
+    onOpenCredits: () -> Unit,
+) {
+    var expanded by remember(tags) { mutableStateOf(false) }
+    val visibleTags = remember(tags, expanded) { detailsVisibleTags(tags, expanded) }
+    val toggleLabel = detailsTagToggleLabel(tags.size, expanded)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = false)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = DETAILS_TAGS_HEADING,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            if (hasCredits) {
+                DetailsTextAction(
+                    label = "View Staff & Cast",
+                    onClick = onOpenCredits,
+                )
+            }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            visibleTags.forEach { tag ->
+                Text(
+                    text = tag,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .aniContentSurface(shape = RoundedCornerShape(AniRadius.compact), raised = false)
+                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (toggleLabel != null) {
+            val interaction = remember { MutableInteractionSource() }
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .pressScale(interaction, 0.95f)
+                    .clip(AniShapes.pill)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = if (expanded) "Collapse tags" else "Expand tags",
+                        onClick = { expanded = !expanded },
+                    )
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = toggleLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Facts and notes
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun FactsCard(anime: Anime) {
+    val facts = remember(anime) { detailsFacts(anime) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = false)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        facts.forEachIndexed { index, fact ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 11.dp),
             ) {
                 Text(
-                    text = label,
+                    text = fact.label,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -1724,7 +1807,7 @@ private fun FactsCard(anime: Anime) {
                         .padding(top = 2.dp),
                 )
                 Text(
-                    text = value,
+                    text = fact.value,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -1737,8 +1820,143 @@ private fun FactsCard(anime: Anime) {
     }
 }
 
+@Composable
+private fun NotesCard(
+    notesDraft: String,
+    notesDirty: Boolean,
+    savedNotes: String,
+    onDraftChange: (String) -> Unit,
+    onSave: () -> Unit,
+) {
+    val surfaces = LocalAniSurfaces.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = false)
+            .padding(16.dp),
+    ) {
+        OutlinedTextField(
+            value = notesDraft,
+            onValueChange = onDraftChange,
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 4,
+            maxLines = 10,
+            placeholder = {
+                Text(
+                    text = "What did you think? Favourite arcs, quotes, reminders\u2026",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            textStyle = MaterialTheme.typography.bodyMedium,
+            shape = AniShapes.control,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                focusedContainerColor = surfaces.contentSurfaceRaised,
+                unfocusedContainerColor = surfaces.contentSurfaceRaised,
+                disabledContainerColor = surfaces.contentSurfaceRaised,
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = if (notesDirty) "Unsaved changes" else "Notes are saved",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (notesDirty) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            AniPrimaryButton(
+                text = "Save notes",
+                onClick = onSave,
+                icon = Icons.Rounded.Check,
+                enabled = notesDirty && notesDraft.trim() != savedNotes.trim(),
+            )
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
-// Synopsis
+// Error state
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun DetailsErrorPanel(
+    message: String,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DetailsGlassIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                onClick = onBack,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aniContentSurface(shape = MaterialTheme.shapes.large, raised = true)
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f))
+                    .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.32f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Text(
+                text = "We couldn't load this",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(6.dp))
+            AniPrimaryButton(
+                text = "Try again",
+                onClick = onRetry,
+                icon = Icons.Rounded.Refresh,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Synopsis and links helpers
 // ---------------------------------------------------------------------------------------------
 
 /** Joins parsed synopsis paragraphs with a blank line and applies bold/italic spans. */
@@ -1762,10 +1980,6 @@ private fun synopsisAnnotated(blocks: List<SynopsisBlock>): AnnotatedString = bu
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Links
-// ---------------------------------------------------------------------------------------------
-
 private fun openExternalUrl(context: Context, url: String) {
     runCatching {
         val intent = Intent(Intent.ACTION_VIEW, url.toUri())
@@ -1784,20 +1998,21 @@ private fun TrailerSection(
     onPlay: (String) -> Unit,
 ) {
     val watchUrl = trailer.watchUrl ?: return
-    Column(modifier = Modifier.padding(top = 22.dp)) {
-        SectionHeading(
+    Column(modifier = Modifier.padding(top = 24.dp)) {
+        DetailsSectionHeading(
             title = "Trailer",
-            subtitle = "Plays inside AniBasic through YouTube's official embedded player.",
+            subtitle = DETAILS_TRAILER_SUBTITLE,
+            modifier = Modifier.padding(horizontal = 20.dp),
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(12.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .aspectRatio(16f / 9f)
-                .clip(MaterialTheme.shapes.large)
+                .clip(AniShapes.card)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, OverlayOnArt.copy(alpha = 0.16f), MaterialTheme.shapes.large)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AniShapes.card)
                 .clickable(role = Role.Button, onClickLabel = "Play trailer") { onPlay(watchUrl) },
             contentAlignment = Alignment.Center,
         ) {
@@ -1857,12 +2072,48 @@ private fun relatedFormatLabel(raw: String?): String? {
 }
 
 @Composable
+private fun RelatedSkeletonRail() {
+    SkeletonShimmer {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(count = 3) {
+                Column(
+                    modifier = Modifier.width(128.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SkeletonBone(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(0.70f),
+                        shape = AniShapes.card,
+                    )
+                    SkeletonBone(
+                        modifier = Modifier
+                            .fillMaxWidth(0.86f)
+                            .height(12.dp),
+                        shape = AniShapes.pill,
+                    )
+                    SkeletonBone(
+                        modifier = Modifier
+                            .fillMaxWidth(0.55f)
+                            .height(10.dp),
+                        shape = AniShapes.pill,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun RelatedCard(
     related: RelatedAnime,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val posterShape = RoundedCornerShape(AniRadius.card)
+    val posterShape = AniShapes.card
     Column(
         modifier = Modifier
             .width(128.dp)
@@ -1969,9 +2220,6 @@ private fun RelatedCard(
 // Credits (authors, studios, characters + voice actors, staff)
 // ---------------------------------------------------------------------------------------------
 
-private fun AnimeDetailsExtras.hasCredits(anime: Anime): Boolean =
-    staff.isNotEmpty() || characters.isNotEmpty() || anime.studios.isNotEmpty()
-
 private fun vaRoleLabel(raw: String): String = when (raw.trim().uppercase()) {
     "MAIN" -> "Main character"
     "SUPPORTING" -> "Supporting character"
@@ -1998,7 +2246,7 @@ private fun CreditGroupLabel(text: String) {
 private fun CreditAvatar(
     name: String,
     imageUrl: String?,
-    size: androidx.compose.ui.unit.Dp,
+    size: Dp,
     shape: androidx.compose.ui.graphics.Shape,
 ) {
     Box(
@@ -2039,7 +2287,7 @@ private fun CreditRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .aniSurface(shape = MaterialTheme.shapes.large, elevated = false)
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = false)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2063,7 +2311,7 @@ private fun CreditRow(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.OpenInNew,
+            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
             contentDescription = "More about $name",
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             modifier = Modifier.size(16.dp),
@@ -2077,10 +2325,11 @@ private fun CharacterCreditCard(
     onOpenCharacter: () -> Unit,
     onOpenVoiceActor: (VoiceActorCredit) -> Unit,
 ) {
+    val shapes = LocalAniSurfaces.current
     Column(
         modifier = Modifier
             .width(116.dp)
-            .aniSurface(shape = MaterialTheme.shapes.large, elevated = false)
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = false)
             .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         Column(
@@ -2118,7 +2367,7 @@ private fun CharacterCreditCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(AniRadius.compact))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f))
+                    .background(shapes.contentSurfaceRaised)
                     .clickable(role = Role.Button, onClick = { onOpenVoiceActor(va) })
                     .padding(horizontal = 5.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2146,6 +2395,36 @@ private fun CharacterCreditCard(
     }
 }
 
+@Composable
+private fun CreditStudioChip(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .pressScale(interaction, 0.96f)
+            .aniContentSurface(shape = RoundedCornerShape(AniRadius.compact), raised = true)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CreditsSection(
@@ -2159,12 +2438,13 @@ private fun CreditsSection(
     val studioUrl = { name: String -> "https://anilist.co/search/studio?search=${Uri.encode(name)}" }
     val characterUrl = { name: String -> "https://anilist.co/search/character?search=${Uri.encode(name)}" }
 
-    Column(modifier = Modifier.padding(top = 22.dp)) {
-        SectionHeading(
+    Column(modifier = Modifier.padding(top = 24.dp)) {
+        DetailsSectionHeading(
             title = "Credits",
             subtitle = "People, studios and characters listed by the catalog. Tap any name for details.",
             actionLabel = "View all",
             onAction = onOpenAll,
+            modifier = Modifier.padding(horizontal = 20.dp),
         )
 
         // ---- Authors / original creators ---------------------------------------
@@ -2215,9 +2495,8 @@ private fun CreditsSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 anime.studios.forEach { studio ->
-                    AniPill(
+                    CreditStudioChip(
                         label = studio,
-                        selected = false,
                         onClick = {
                             onOpenCredit(
                                 CreditInfo(
@@ -2248,7 +2527,7 @@ private fun CreditsSection(
             ) {
                 itemsIndexed(
                     items = extras.characters,
-                    key = { index, character -> "char_${index}_${character.name}" },
+                    key = { index, character -> detailsCharacterKey(index, character) },
                 ) { _, character ->
                     CharacterCreditCard(
                         character = character,
@@ -2440,13 +2719,13 @@ private fun EpisodeNumberField(
                         }
                     }
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
                         shape = RoundedCornerShape(AniRadius.control),
                     )
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             )
             Spacer(Modifier.width(4.dp))
-            AniIconButton(
+            DetailsSolidIconButton(
                 icon = Icons.Rounded.Check,
                 contentDescription = "Save episode number",
                 onClick = {
@@ -2458,8 +2737,3 @@ private fun EpisodeNumberField(
         }
     }
 }
-
-// Kana, kanji and related CJK blocks used by native Japanese titles.
-private val JapaneseScript = Regex("[\\u3040-\\u30FF\\u31F0-\\u31FF\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]")
-
-private fun String.containsJapaneseScript(): Boolean = JapaneseScript.containsMatchIn(this)
