@@ -3,6 +3,8 @@ package app.anibasic.android.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,8 +20,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -31,8 +37,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.anibasic.android.ui.theme.AniLayout
 import app.anibasic.android.ui.theme.AniRadius
@@ -205,5 +216,178 @@ fun AniSettingsLinkRow(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp),
         )
+    }
+}
+
+/**
+ * Semantic kinds for a settings choice/action row (Phase 3K).
+ *
+ * Radio rows use Role.RadioButton + selected, checkbox/switch rows expose toggle state, action
+ * rows use Role.Button without selected, and info rows expose no clickable role.
+ */
+enum class ChoiceRowKind { Radio, Checkbox, Switch, Action, Info }
+
+/** Pure semantic mapping for [AniChoiceRow], unit-testable without Compose UI instrumentation. */
+data class ChoiceRowSemantics(
+    val role: Role?,
+    val exposesSelected: Boolean,
+    val usesToggleState: Boolean,
+    val interactive: Boolean,
+)
+
+internal fun choiceRowSemantics(
+    kind: ChoiceRowKind,
+    enabled: Boolean = true,
+    hasOnClick: Boolean = true,
+): ChoiceRowSemantics {
+    val role = when (kind) {
+        ChoiceRowKind.Radio -> Role.RadioButton
+        ChoiceRowKind.Checkbox -> Role.Checkbox
+        ChoiceRowKind.Switch -> Role.Switch
+        ChoiceRowKind.Action -> Role.Button
+        ChoiceRowKind.Info -> null
+    }
+    return ChoiceRowSemantics(
+        role = role,
+        exposesSelected = kind == ChoiceRowKind.Radio,
+        usesToggleState = kind == ChoiceRowKind.Checkbox || kind == ChoiceRowKind.Switch,
+        interactive = enabled && hasOnClick && kind != ChoiceRowKind.Info,
+    )
+}
+
+/** Returns the single click handler for a row, or null when the row is disabled/non-interactive. */
+internal fun choiceRowOnClick(
+    kind: ChoiceRowKind,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)?,
+): (() -> Unit)? = when {
+    kind == ChoiceRowKind.Info -> null
+    !enabled -> null
+    else -> onClick
+}
+
+/**
+ * Shared settings choice row with one click target and correct semantics. Selection controls are
+ * non-clickable themselves ([RadioButton]/[Checkbox]/Switch with null callbacks) so the whole
+ * >=48dp row handles the tap once. Action rows show a trailing chevron and never expose selected.
+ */
+@Composable
+fun AniChoiceRow(
+    title: String,
+    description: String,
+    kind: ChoiceRowKind,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+) {
+    val semantics = choiceRowSemantics(kind = kind, enabled = enabled, hasOnClick = onClick != null)
+    val clickHandler = choiceRowOnClick(kind = kind, enabled = enabled, onClick = onClick)
+    val shape = RoundedCornerShape(AniRadius.compact)
+    val base = modifier
+        .fillMaxWidth()
+        .heightIn(min = AniLayout.touchTargetMin)
+        .clip(shape)
+    val rowModifier = when {
+        !semantics.interactive && kind == ChoiceRowKind.Info -> base
+        !semantics.interactive -> base.semantics(mergeDescendants = true) {
+            if (semantics.role != null) this.role = semantics.role
+            if (semantics.exposesSelected) this.selected = selected
+            if (semantics.usesToggleState) this.toggleableState = ToggleableState(selected)
+            if (!enabled) disabled()
+        }
+        kind == ChoiceRowKind.Radio -> base.selectable(
+            selected = selected,
+            enabled = true,
+            role = Role.RadioButton,
+            onClick = { clickHandler?.invoke() },
+        )
+        kind == ChoiceRowKind.Checkbox -> base.toggleable(
+            value = selected,
+            enabled = true,
+            role = Role.Checkbox,
+            onValueChange = { clickHandler?.invoke() },
+        )
+        kind == ChoiceRowKind.Switch -> base.toggleable(
+            value = selected,
+            enabled = true,
+            role = Role.Switch,
+            onValueChange = { clickHandler?.invoke() },
+        )
+        kind == ChoiceRowKind.Action -> base.clickable(
+            enabled = true,
+            role = Role.Button,
+            onClick = { clickHandler?.invoke() },
+        )
+        else -> base
+    }
+    Row(
+        modifier = rowModifier.padding(vertical = AniSpacingScale.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (kind == ChoiceRowKind.Radio) {
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                enabled = enabled,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledSelectedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f),
+                    disabledUnselectedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                ),
+            )
+            Spacer(Modifier.width(AniSpacingScale.space2))
+        } else if (kind == ChoiceRowKind.Checkbox) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primary,
+                    uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkmarkColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+            Spacer(Modifier.width(AniSpacingScale.space2))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = AniType.cardTitleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (description.isNotBlank()) {
+                Spacer(Modifier.height(AniSpacingScale.space1))
+                Text(
+                    text = description,
+                    style = AniType.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (kind == ChoiceRowKind.Switch) {
+            Spacer(Modifier.width(AniSpacingScale.space3))
+            Switch(
+                checked = selected,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                ),
+            )
+        } else if (kind == ChoiceRowKind.Action) {
+            Spacer(Modifier.width(AniSpacingScale.space2))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }

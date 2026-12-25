@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -32,19 +31,15 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,34 +59,33 @@ import app.anibasic.android.domain.model.HomeSectionConfig
 import app.anibasic.android.domain.model.LayoutDensity
 import app.anibasic.android.domain.model.NavBarStyle
 import app.anibasic.android.domain.model.PosterAspectRatio
+import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.PosterSize
+import app.anibasic.android.ui.components.AniAccentSwatch
+import app.anibasic.android.ui.components.AniActionPill
+import app.anibasic.android.ui.components.AniDivider
+import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniScreenScaffold
+import app.anibasic.android.ui.components.AniSettingsCard
+import app.anibasic.android.ui.components.AniSettingsSectionLabel
+import app.anibasic.android.ui.components.AniSettingsToggleRow
+import app.anibasic.android.ui.components.Phase3NoticeCard
+import app.anibasic.android.ui.theme.AniLayout
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.AniSpacingScale
+import app.anibasic.android.ui.theme.AniType
+import app.anibasic.android.ui.theme.LocalAniInsets
 import app.anibasic.android.ui.theme.PreviewCanvasDark
 import app.anibasic.android.ui.theme.PreviewCanvasLight
 import app.anibasic.android.ui.theme.PreviewInkDark
 import app.anibasic.android.ui.theme.PreviewInkLight
 import app.anibasic.android.ui.theme.SwatchCheckInk
-import app.anibasic.android.ui.theme.aniSurface
-import app.anibasic.android.ui.components.AniDivider
-import app.anibasic.android.ui.components.AniIconButton
-import app.anibasic.android.ui.components.AniPill
-import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.theme.aniContentSurface
 import app.anibasic.android.ui.theme.pressScale
 import kotlin.math.roundToInt
-
-private val CustomAccentPresets: List<Pair<String, Long>> = listOf(
-    "Gold" to 0xFFF2CE7A,
-    "Steel" to 0xFF8A99B2,
-    "Ice" to 0xFF8FB8F0,
-    "Sky" to 0xFF6DB6FF,
-    "Jade" to 0xFF5CD6A4,
-    "Amber" to 0xFFF0A94B,
-    "Coral" to 0xFFFF6B7E,
-    "Lagoon" to 0xFF4FD1C5,
-)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,33 +95,48 @@ fun AppearanceScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val s = state.settings
-    var showResetDialog by remember { mutableStateOf(false) }
 
     AniScreenScaffold {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 44.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = 4.dp,
+                bottom = LocalAniInsets.current.contentBottom,
+            ),
         ) {
             item(key = "appearance_top") {
                 AniScreenHeader(
                     title = "Look & feel",
                     onBack = onBack,
-                    subtitle = "Tune the theme, surfaces, motion, layout and Discover sections. Changes apply immediately and are stored on this device.",
+                    subtitle = "Theme, surfaces, motion, layout and Discover sections. Changes stay on this device.",
                 )
+            }
+
+            state.message?.let { message ->
+                item(key = "appearance_message") {
+                    Phase3NoticeCard(
+                        label = "Notice",
+                        text = message,
+                        modifier = Modifier
+                            .padding(horizontal = AniSpacingScale.space5)
+                            .padding(bottom = AniSpacingScale.space3),
+                    )
+                }
             }
 
             // ---- Theme & colour -----------------------------------------------------------
             item(key = "theme_section") {
                 Column {
-                    SectionLabel("Theme & colour")
-                    SettingsCard {
+                    AniSettingsSectionLabel("Theme & colour")
+                    AniSettingsCard {
                         Text(
                             text = "Mode",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space3,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = ExtendedThemeMode.entries.map { it.label to it },
@@ -136,58 +145,73 @@ fun AppearanceScreen(
                         )
                         Text(
                             text = "Accent",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space4,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+                            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space1),
                         ) {
-                            AccentPalette.entries.forEach { preset ->
-                                AccentDot(
-                                    label = preset.label,
-                                    color = Color(preset.darkHex.toInt()),
-                                    selected = s.accentPalette == preset,
-                                    onClick = { viewModel.setAccentPalette(preset) },
+                            AccentPalette.entries.forEach { palette ->
+                                val option = appearanceAccentOption(palette)
+                                AniAccentSwatch(
+                                    color = Color(option.argb.toInt()),
+                                    selected = s.accentPalette == palette,
+                                    onClick = { viewModel.setAccentPalette(palette) },
+                                    contentDescription = option.description,
+                                    label = option.label,
                                 )
                             }
                         }
                         if (s.accentPalette == AccentPalette.CUSTOM) {
                             Text(
                                 text = "Custom shade",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AniType.cardTitleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                                modifier = Modifier.padding(
+                                    top = AniSpacingScale.space4,
+                                    bottom = AniSpacingScale.space2,
+                                ),
                             )
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+                                verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space1),
                             ) {
-                                CustomAccentPresets.forEach { (label, argb) ->
-                                    AccentDot(
-                                        label = label,
-                                        color = Color(argb.toInt()),
-                                        selected = s.customAccentArgb == argb,
-                                        onClick = { viewModel.setCustomAccentArgb(argb) },
+                                CustomAccentPresets.forEach { preset ->
+                                    val option = customAccentOption(preset)
+                                    AniAccentSwatch(
+                                        color = Color(option.argb.toInt()),
+                                        selected = s.customAccentArgb == preset.argb,
+                                        onClick = { viewModel.setCustomAccentArgb(preset.argb) },
+                                        contentDescription = option.description,
+                                        label = option.label,
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(AniSpacingScale.space3))
                         AniDivider()
                         Text(
                             text = "Resets mode, accent, background and ambient tint to the AniBasic defaults.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AniType.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space2,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
-                        AniTonalButton(
-                            text = "Reset theme & colours",
-                            onClick = { viewModel.resetThemeAndColors() },
+                        AniActionPill(
+                            label = "Reset theme & colours",
+                            onClick = {
+                                viewModel.requestReset(AppearanceResetTarget.THEME_AND_COLORS)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(AniSpacingScale.space2))
                     }
                 }
             }
@@ -195,8 +219,8 @@ fun AppearanceScreen(
             // ---- Style --------------------------------------------------------------------
             item(key = "style_section") {
                 Column {
-                    SectionLabel("Surface style")
-                    SettingsCard {
+                    AniSettingsSectionLabel("Surface style")
+                    AniSettingsCard {
                         AppearanceStyle.entries.forEach { style ->
                             StyleCard(
                                 style = style,
@@ -205,20 +229,23 @@ fun AppearanceScreen(
                                 onClick = { viewModel.setStylePreset(style) },
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(AniSpacingScale.space2))
                         AniDivider()
                         Text(
                             text = "Background",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space3,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = BackgroundStyle.entries.map { it.label to it },
                             selected = s.backgroundStyle,
                             onSelect = { viewModel.setBackgroundStyle(it) },
                         )
-                        ToggleRow(
+                        AniSettingsToggleRow(
                             title = "Detail atmosphere",
                             description = "Tint the background of a details page with colours pulled from its poster.",
                             checked = s.dynamicDetailAtmosphere,
@@ -226,7 +253,7 @@ fun AppearanceScreen(
                         )
                         AppearanceSlider(
                             label = "Ambient tint strength",
-                            valueText = "${(s.backgroundTintStrength * 100).roundToInt()}%",
+                            valueText = appearancePercentText(s.backgroundTintStrength),
                             value = s.backgroundTintStrength,
                             range = 0f..0.6f,
                             onChange = { viewModel.setBackgroundTintStrength(it) },
@@ -234,9 +261,12 @@ fun AppearanceScreen(
                         AniDivider()
                         Text(
                             text = "Chrome",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space3,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = GlassIntensity.entries.map { it.label to it },
@@ -245,18 +275,18 @@ fun AppearanceScreen(
                         )
                         AppearanceSlider(
                             label = "Floating chrome opacity",
-                            valueText = "${(s.glassOpacity * 100).roundToInt()}%",
+                            valueText = appearancePercentText(s.glassOpacity),
                             value = s.glassOpacity,
                             range = 0.4f..1f,
                             onChange = { viewModel.setGlassOpacity(it) },
                         )
-                        ToggleRow(
+                        AniSettingsToggleRow(
                             title = "Edge highlight",
                             description = "Specular rim around glass panes, floating bars and buttons.",
                             checked = s.glassBorderHighlight,
                             onCheckedChange = { viewModel.setGlassBorderHighlight(it) },
                         )
-                        ToggleRow(
+                        AniSettingsToggleRow(
                             title = "Depth shadow",
                             description = "Soft shadow beneath elevated cards and floating bars.",
                             checked = s.glassDepthShadow,
@@ -265,20 +295,26 @@ fun AppearanceScreen(
                         AniDivider()
                         AppearanceSlider(
                             label = "Corner radius",
-                            valueText = "${s.cardCornerRadiusDp} dp",
+                            valueText = appearanceCornerRadiusText(s.cardCornerRadiusDp),
                             value = s.cardCornerRadiusDp.toFloat(),
                             range = 16f..24f,
                             steps = 0,
                             isInt = true,
-                            onChange = { viewModel.setCardCornerRadius(16.coerceAtLeast(it.roundToInt()).coerceAtMost(24)) },
+                            onChange = {
+                                viewModel.setCardCornerRadius(
+                                    16.coerceAtLeast(it.roundToInt()).coerceAtMost(24),
+                                )
+                            },
                         )
-                        Spacer(Modifier.height(8.dp))
-                        AniTonalButton(
-                            text = "Reset surface style",
-                            onClick = { viewModel.resetGlass() },
+                        Spacer(Modifier.height(AniSpacingScale.space2))
+                        AniActionPill(
+                            label = "Reset surface style",
+                            onClick = {
+                                viewModel.requestReset(AppearanceResetTarget.SURFACE_STYLE)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(AniSpacingScale.space2))
                     }
                 }
             }
@@ -286,20 +322,23 @@ fun AppearanceScreen(
             // ---- Motion -------------------------------------------------------------------
             item(key = "motion_section") {
                 Column {
-                    SectionLabel("Motion")
-                    SettingsCard {
+                    AniSettingsSectionLabel("Motion")
+                    AniSettingsCard {
                         Text(
                             text = "Animation intensity",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space3,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = AnimationIntensity.entries.map { it.label to it },
                             selected = s.animationIntensity,
                             onSelect = { viewModel.setAnimationIntensity(it) },
                         )
-                        ToggleRow(
+                        AniSettingsToggleRow(
                             title = "Always reduce motion",
                             description = "Turn off fades and scale effects even if your device hasn't asked for it.",
                             checked = s.reducedMotionOverride,
@@ -312,13 +351,16 @@ fun AppearanceScreen(
             // ---- Layout & typography ------------------------------------------------------
             item(key = "layout_section") {
                 Column {
-                    SectionLabel("Layout & typography")
-                    SettingsCard {
+                    AniSettingsSectionLabel("Layout & typography")
+                    AniSettingsCard {
                         Text(
                             text = "Layout density",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space3,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = LayoutDensity.entries.map { it.label to it },
@@ -327,9 +369,12 @@ fun AppearanceScreen(
                         )
                         Text(
                             text = "Poster size",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space4,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = PosterSize.entries.map { it.label to it },
@@ -338,9 +383,12 @@ fun AppearanceScreen(
                         )
                         Text(
                             text = "Poster shape",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space4,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = PosterAspectRatio.entries.map { it.label to it },
@@ -349,26 +397,32 @@ fun AppearanceScreen(
                         )
                         Text(
                             text = "Poster display",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space4,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         Text(
                             text = "Used for the title tile while a poster loads or when none is available.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AniType.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 8.dp),
+                            modifier = Modifier.padding(bottom = AniSpacingScale.space2),
                         )
                         PillGroup(
-                            options = app.anibasic.android.domain.model.PosterDisplay.entries.map { it.label to it },
+                            options = PosterDisplay.entries.map { it.label to it },
                             selected = s.posterDisplay,
                             onSelect = { viewModel.setPosterDisplay(it) },
                         )
                         Text(
                             text = "Grid columns",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space4,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = GridColumns.entries.map { it.label to it },
@@ -377,9 +431,12 @@ fun AppearanceScreen(
                         )
                         Text(
                             text = "Font weight",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AniType.cardTitleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space4,
+                                bottom = AniSpacingScale.space2,
+                            ),
                         )
                         PillGroup(
                             options = FontWeightPreset.entries.map { it.label to it },
@@ -388,18 +445,20 @@ fun AppearanceScreen(
                         )
                         AppearanceSlider(
                             label = "Text size",
-                            valueText = "${(s.fontScale * 100).roundToInt()}%",
+                            valueText = appearancePercentText(s.fontScale),
                             value = s.fontScale,
                             range = 0.85f..1.25f,
                             onChange = { viewModel.setFontScale(it) },
                         )
-                        Spacer(Modifier.height(6.dp))
-                        AniTonalButton(
-                            text = "Reset layout & type",
-                            onClick = { viewModel.resetLayoutAndTypography() },
+                        Spacer(Modifier.height(AniSpacingScale.space2))
+                        AniActionPill(
+                            label = "Reset layout & type",
+                            onClick = {
+                                viewModel.requestReset(AppearanceResetTarget.LAYOUT_AND_TYPE)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(AniSpacingScale.space2))
                     }
                 }
             }
@@ -407,21 +466,21 @@ fun AppearanceScreen(
             // ---- Navigation ---------------------------------------------------------------
             item(key = "nav_section") {
                 Column {
-                    SectionLabel("Navigation bar")
-                    SettingsCard {
-                        Spacer(Modifier.height(12.dp))
+                    AniSettingsSectionLabel("Navigation bar")
+                    AniSettingsCard {
+                        Spacer(Modifier.height(AniSpacingScale.space3))
                         PillGroup(
                             options = NavBarStyle.entries.map { it.label to it },
                             selected = s.navBarStyle,
                             onSelect = { viewModel.setNavBarStyle(it) },
                         )
-                        ToggleRow(
+                        AniSettingsToggleRow(
                             title = "Show tab labels",
                             description = "Display text under each tab icon.",
                             checked = s.showNavLabels,
                             onCheckedChange = { viewModel.setShowNavLabels(it) },
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(AniSpacingScale.space1))
                     }
                 }
             }
@@ -429,14 +488,17 @@ fun AppearanceScreen(
             // ---- Discover sections --------------------------------------------------------
             item(key = "sections_section") {
                 Column {
-                    SectionLabel("Discover sections")
+                    AniSettingsSectionLabel("Discover sections")
                     Text(
                         text = "Switch a rail off to hide it, or move it up to change the order.",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AniType.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 26.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(
+                            horizontal = AniSpacingScale.space5,
+                            vertical = AniSpacingScale.space1,
+                        ),
                     )
-                    SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
+                    AniSettingsCard(modifier = Modifier.padding(top = AniSpacingScale.space2)) {
                         s.homeSections.forEachIndexed { index, config ->
                             HomeSectionRow(
                                 config = config,
@@ -448,9 +510,12 @@ fun AppearanceScreen(
                         }
                         Text(
                             text = "The featured hero is always shown and \"For You\" is added automatically from your library taste.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AniType.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
+                            modifier = Modifier.padding(
+                                top = AniSpacingScale.space2,
+                                bottom = AniSpacingScale.space3,
+                            ),
                         )
                     }
                 }
@@ -459,76 +524,49 @@ fun AppearanceScreen(
             // ---- Reset & restore ----------------------------------------------------------
             item(key = "reset_section") {
                 Column {
-                    SectionLabel("Reset & restore")
-                    Column(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        AniTonalButton(
-                            text = "Restore previous look",
+                    AniSettingsSectionLabel("Reset & restore")
+                    AniSettingsCard {
+                        Spacer(Modifier.height(AniSpacingScale.space2))
+                        AniActionPill(
+                            label = "Restore previous look",
                             onClick = { viewModel.restorePrevious() },
                             enabled = state.canRestorePrevious,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        AniTonalButton(
-                            text = "Reset everything",
-                            onClick = { showResetDialog = true },
+                        Spacer(Modifier.height(AniSpacingScale.space2))
+                        AniActionPill(
+                            label = "Reset everything",
+                            onClick = {
+                                viewModel.requestReset(AppearanceResetTarget.EVERYTHING)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(AniSpacingScale.space2))
                         Text(
                             text = "Restoring brings back the look you had before your last appearance change. Resetting returns every theme, layout and Discover option to its AniBasic default.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AniType.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(
+                                horizontal = AniSpacingScale.space1,
+                                vertical = AniSpacingScale.space1,
+                            ),
                         )
+                        Spacer(Modifier.height(AniSpacingScale.space1))
                     }
                 }
             }
         }
     }
 
-    if (showResetDialog) {
-        AlertDialog(
-            shape = MaterialTheme.shapes.extraLarge,
-            onDismissRequest = { showResetDialog = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = {
-                Text(
-                    text = "Reset appearance?",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Text(
-                    text = "Every theme, accent, layout, navigation and Discover section choice goes back to its default. You can still restore your previous look straight afterwards.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showResetDialog = false
-                        viewModel.resetAll()
-                    },
-                ) {
-                    Text(
-                        text = "Reset",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(
-                        text = "Cancel",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            },
+    state.pendingReset?.let { target ->
+        DestructiveConfirmDialog(
+            title = appearanceResetTitle(target),
+            message = appearanceResetMessage(target),
+            confirmLabel = appearanceResetConfirmLabel(target),
+            busy = state.resetInProgress,
+            error = state.resetError,
+            onConfirm = { viewModel.confirmReset() },
+            onDismiss = { viewModel.dismissReset() },
         )
     }
 }
@@ -541,8 +579,8 @@ private fun <T> PillGroup(
     onSelect: (T) -> Unit,
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+        verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
     ) {
         options.forEach { (label, value) ->
             AniPill(
@@ -551,56 +589,6 @@ private fun <T> PillGroup(
                 onClick = { onSelect(value) },
             )
         }
-    }
-}
-
-@Composable
-private fun AccentDot(
-    label: String,
-    color: Color,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(AniRadius.compact))
-            .semantics(mergeDescendants = true) {
-                role = Role.RadioButton
-                this.selected = selected
-                contentDescription = "$label accent"
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(color)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant,
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(SwatchCheckInk),
-                )
-            }
-        }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
     }
 }
 
@@ -617,14 +605,9 @@ private fun StyleCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 10.dp)
+            .padding(top = AniSpacingScale.space2)
             .pressScale(interactionSource, 0.985f)
-            .aniSurface(
-                shape = shape,
-                floating = selected,
-                elevated = selected,
-                shadow = false,
-            )
+            .aniContentSurface(shape = shape, raised = selected)
             .then(
                 if (selected) {
                     Modifier.border(width = 1.5.dp, color = accent, shape = shape)
@@ -641,21 +624,21 @@ private fun StyleCard(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = AniSpacingScale.space3, vertical = AniSpacingScale.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StylePreview(style = style, isDark = isDark, accent = accent)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(AniSpacingScale.space3))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = style.label,
-                style = MaterialTheme.typography.titleMedium,
+                style = AniType.cardTitleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(AniSpacingScale.space1))
             Text(
                 text = style.subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = AniType.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -696,7 +679,11 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
             .size(46.dp)
             .clip(RoundedCornerShape(if (style == AppearanceStyle.CINEMATIC) 14.dp else 10.dp))
             .background(base)
-            .border(1.dp, ink.copy(alpha = 0.16f), RoundedCornerShape(if (style == AppearanceStyle.CINEMATIC) 14.dp else 10.dp)),
+            .border(
+                1.dp,
+                ink.copy(alpha = 0.16f),
+                RoundedCornerShape(if (style == AppearanceStyle.CINEMATIC) 14.dp else 10.dp),
+            ),
     ) {
         if (style == AppearanceStyle.CINEMATIC) {
             Box(
@@ -731,7 +718,11 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 )
                 .border(
                     width = 1.dp,
-                    color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.42f) else ink.copy(alpha = 0.12f),
+                    color = if (style == AppearanceStyle.LIQUID_GLASS) {
+                        ink.copy(alpha = 0.42f)
+                    } else {
+                        ink.copy(alpha = 0.12f)
+                    },
                     shape = RoundedCornerShape(AniRadius.tiny),
                 ),
         )
@@ -756,20 +747,25 @@ private fun AppearanceSlider(
     steps: Int = 0,
     isInt: Boolean = false,
 ) {
-    Column(modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) {
+    Column(
+        modifier = Modifier.padding(
+            top = AniSpacingScale.space2,
+            bottom = AniSpacingScale.space1,
+        ),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = AniType.cardTitleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = valueText,
-                style = MaterialTheme.typography.labelLarge,
+                style = AniType.metadata,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.End,
             )
@@ -803,25 +799,25 @@ private fun HomeSectionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .heightIn(min = AniLayout.touchTargetMin)
+            .padding(vertical = AniSpacingScale.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Disabled state comes from AniIconButton itself: no click, disabled() semantics,
+        // 0.38 alpha and no press-scale animation on the first, immovable section.
         AniIconButton(
             icon = Icons.Rounded.ArrowUpward,
             contentDescription = "Move ${config.type.label} up",
-            onClick = { if (!isFirst) onMoveUp() },
-            tint = if (isFirst) {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+            onClick = onMoveUp,
+            enabled = !isFirst,
+            tint = MaterialTheme.colorScheme.onSurface,
             size = 34.dp,
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(AniSpacingScale.space2))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = config.type.label,
-                style = MaterialTheme.typography.titleMedium,
+                style = AniType.cardTitleSmall,
                 color = if (config.visible) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
@@ -831,7 +827,7 @@ private fun HomeSectionRow(
             if (isFirst) {
                 Text(
                     text = "Always shown",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = AniType.tinyLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -852,4 +848,3 @@ private fun HomeSectionRow(
         )
     }
 }
-

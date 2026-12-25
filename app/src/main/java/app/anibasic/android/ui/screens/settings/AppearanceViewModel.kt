@@ -2,6 +2,7 @@ package app.anibasic.android.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
 import app.anibasic.android.domain.model.AccentPalette
 import app.anibasic.android.domain.model.AnimationIntensity
@@ -19,6 +20,7 @@ import app.anibasic.android.domain.model.PosterAspectRatio
 import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.PosterSize
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,6 +31,10 @@ import javax.inject.Inject
 data class AppearanceUiState(
     val settings: AppearanceSettings = AppearanceSettings(),
     val canRestorePrevious: Boolean = false,
+    val pendingReset: AppearanceResetTarget? = null,
+    val resetInProgress: Boolean = false,
+    val resetError: String? = null,
+    val message: String? = null,
 )
 
 @HiltViewModel
@@ -36,13 +42,27 @@ class AppearanceViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepositoryImpl,
 ) : ViewModel() {
 
+    private data class AppearanceOperationState(
+        val pendingReset: AppearanceResetTarget? = null,
+        val resetInProgress: Boolean = false,
+        val resetError: String? = null,
+        val message: String? = null,
+    )
+
+    private val operationFlow = MutableStateFlow(AppearanceOperationState())
+
     val uiState: StateFlow<AppearanceUiState> = combine(
+        operationFlow,
         preferencesRepository.observeAppearance(),
         preferencesRepository.observePreviousAppearance(),
-    ) { current, previous ->
+    ) { operations, current, previous ->
         AppearanceUiState(
             settings = current,
             canRestorePrevious = previous != null && previous != current,
+            pendingReset = operations.pendingReset,
+            resetInProgress = operations.resetInProgress,
+            resetError = operations.resetError,
+            message = operations.message,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -84,60 +104,113 @@ class AppearanceViewModel @Inject constructor(
     }
 
     fun moveHomeSectionUp(type: HomeSectionType) = update { current ->
-        val list = current.homeSections.toMutableList()
-        val idx = list.indexOfFirst { it.type == type }
-        if (idx > 0) {
-            val item = list.removeAt(idx)
-            list.add(idx - 1, item)
+        current.copy(homeSections = moveHomeSectionUp(current.homeSections, type))
+    }
+
+    /** Opens a confirmation dialog for a destructive reset; nothing changes until confirmReset. */
+    fun requestReset(target: AppearanceResetTarget) {
+        val current = operationFlow.value
+        if (current.resetInProgress) return
+        operationFlow.value = current.copy(pendingReset = target, resetError = null)
+    }
+
+    fun dismissReset() {
+        val current = operationFlow.value
+        if (current.resetInProgress) return
+        operationFlow.value = current.copy(pendingReset = null, resetError = null)
+    }
+
+    fun confirmReset() {
+        val current = operationFlow.value
+        val target = current.pendingReset ?: return
+        if (current.resetInProgress) return
+        operationFlow.value = current.copy(resetInProgress = true, resetError = null)
+        viewModelScope.launch {
+            val result = runSuspendCatching { performReset(target) }
+            val latest = operationFlow.value
+            operationFlow.value = if (result.isSuccess) {
+                latest.copy(
+                    pendingReset = null,
+                    resetInProgress = false,
+                    resetError = null,
+                    message = appearanceResetSuccessMessage(target),
+                )
+            } else {
+                latest.copy(
+                    resetInProgress = false,
+                    resetError = appearanceResetFailureMessage(target),
+                )
+            }
         }
-        current.copy(homeSections = list)
     }
 
-    fun resetThemeAndColors() = update {
-        val d = AppearanceSettings()
-        it.copy(
-            themeMode = d.themeMode,
-            accentPalette = d.accentPalette,
-            customAccentArgb = d.customAccentArgb,
-            backgroundStyle = d.backgroundStyle,
-            dynamicDetailAtmosphere = d.dynamicDetailAtmosphere,
-            backgroundTintStrength = d.backgroundTintStrength,
-        )
-    }
-
-    fun resetGlass() = update {
-        val d = AppearanceSettings()
-        it.copy(
-            glassIntensity = d.glassIntensity,
-            glassOpacity = d.glassOpacity,
-            glassBorderHighlight = d.glassBorderHighlight,
-            glassDepthShadow = d.glassDepthShadow,
-            cardCornerRadiusDp = d.cardCornerRadiusDp,
-        )
-    }
-
-    fun resetLayoutAndTypography() = update {
-        val d = AppearanceSettings()
-        it.copy(
-            fontScale = d.fontScale,
-            fontWeightPreset = d.fontWeightPreset,
-            layoutDensity = d.layoutDensity,
-            posterSize = d.posterSize,
-            gridColumns = d.gridColumns,
-            posterAspectRatio = d.posterAspectRatio,
-            posterDisplay = d.posterDisplay,
-            navBarStyle = d.navBarStyle,
-            showNavLabels = d.showNavLabels,
-            homeSections = d.homeSections,
-        )
-    }
+    // Existing public reset APIs are preserved for callers/tests; the screen routes them through
+    // requestReset + confirmReset so destructive actions always need confirmation.
+    fun resetThemeAndColors() = performDirectReset(AppearanceResetTarget.THEME_AND_COLORS)
+    fun resetGlass() = performDirectReset(AppearanceResetTarget.SURFACE_STYLE)
+    fun resetLayoutAndTypography() = performDirectReset(AppearanceResetTarget.LAYOUT_AND_TYPE)
+    fun resetAll() = performDirectReset(AppearanceResetTarget.EVERYTHING)
 
     fun restorePrevious() {
-        viewModelScope.launch { preferencesRepository.restorePreviousAppearance() }
+        val current = operationFlow.value
+        if (current.resetInProgress) return
+        val hasPrevious = preferencesRepository.observePreviousAppearance().value != null
+        operationFlow.value = current.copy(resetInProgress = true, resetError = null)
+        viewModelScope.launch {
+            val result = runSuspendCatching { preferencesRepository.restorePreviousAppearance() }
+            val latest = operationFlow.value
+            operationFlow.value = if (result.isSuccess) {
+                latest.copy(
+                    resetInProgress = false,
+                    message = if (hasPrevious) appearanceRestoreSuccessMessage() else latest.message,
+                )
+            } else {
+                latest.copy(
+                    resetInProgress = false,
+                    message = appearanceRestoreFailureMessage(),
+                )
+            }
+        }
     }
 
-    fun resetAll() {
-        viewModelScope.launch { preferencesRepository.resetAppearanceToDefaults() }
+    private fun performDirectReset(target: AppearanceResetTarget) {
+        val current = operationFlow.value
+        if (current.resetInProgress) return
+        operationFlow.value = current.copy(
+            pendingReset = null,
+            resetInProgress = true,
+            resetError = null,
+        )
+        viewModelScope.launch {
+            val result = runSuspendCatching { performReset(target) }
+            val latest = operationFlow.value
+            operationFlow.value = if (result.isSuccess) {
+                latest.copy(
+                    resetInProgress = false,
+                    resetError = null,
+                    message = appearanceResetSuccessMessage(target),
+                )
+            } else {
+                latest.copy(
+                    resetInProgress = false,
+                    resetError = null,
+                    message = appearanceResetFailureMessage(target),
+                )
+            }
+        }
+    }
+
+    private suspend fun performReset(target: AppearanceResetTarget) {
+        when (target) {
+            AppearanceResetTarget.THEME_AND_COLORS ->
+                preferencesRepository.updateAppearance(::resetThemeAndColorsSettings)
+            AppearanceResetTarget.SURFACE_STYLE ->
+                preferencesRepository.updateAppearance(::resetSurfaceStyleSettings)
+            AppearanceResetTarget.LAYOUT_AND_TYPE ->
+                preferencesRepository.updateAppearance(::resetLayoutAndTypeSettings)
+            AppearanceResetTarget.EVERYTHING ->
+                preferencesRepository.resetAppearanceToDefaults()
+        }
     }
 
     private fun update(transform: (AppearanceSettings) -> AppearanceSettings) {

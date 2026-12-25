@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.anibasic.android.core.ApiConfig
 import app.anibasic.android.core.AppResult
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.core.userMessage
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
 import app.anibasic.android.domain.model.AccentPalette
@@ -46,6 +47,9 @@ data class SettingsUiState(
     val showAniListCallbackDialog: Boolean = false,
     val aniListAuthUrl: String? = null,
     val statusMessage: String? = null,
+    val pendingDestructive: SettingsDestructiveAction? = null,
+    val destructiveInProgress: Boolean = false,
+    val destructiveError: String? = null,
 )
 
 @HiltViewModel
@@ -60,6 +64,7 @@ class SettingsViewModel @Inject constructor(
     private val anilistDialogFlow = MutableStateFlow(false)
     private val anilistAuthUrlFlow = MutableStateFlow<String?>(null)
     private val messageFlow = MutableStateFlow<String?>(null)
+    private val destructiveFlow = MutableStateFlow(SettingsDestructiveUiState())
 
     init {
         viewModelScope.launch {
@@ -72,27 +77,48 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private data class SettingsDestructiveUiState(
+        val pending: SettingsDestructiveAction? = null,
+        val inProgress: Boolean = false,
+        val error: String? = null,
+    )
+
     private data class TransientUiState(
         val showKitsuLoginDialog: Boolean,
         val showAniListCallbackDialog: Boolean,
         val aniListAuthUrl: String?,
         val statusMessage: String?,
         val preferredTitleLanguage: PreferredTitleLanguage,
+        val pendingDestructive: SettingsDestructiveAction? = null,
+        val destructiveInProgress: Boolean = false,
+        val destructiveError: String? = null,
     )
+
+    private val transientStateFlow = combine(
+        combine(kitsuDialogFlow, anilistDialogFlow, anilistAuthUrlFlow) { showKitsu, showAnilist, url ->
+            Triple(showKitsu, showAnilist, url)
+        },
+        combine(messageFlow, preferencesRepository.observePreferredTitle(), destructiveFlow) { msg, titleLanguage, destructive ->
+            Triple(msg, titleLanguage, destructive)
+        },
+    ) { dialogs, notices ->
+        TransientUiState(
+            showKitsuLoginDialog = dialogs.first,
+            showAniListCallbackDialog = dialogs.second,
+            aniListAuthUrl = dialogs.third,
+            statusMessage = notices.first,
+            preferredTitleLanguage = notices.second,
+            pendingDestructive = notices.third.pending,
+            destructiveInProgress = notices.third.inProgress,
+            destructiveError = notices.third.error,
+        )
+    }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         preferencesRepository.preferences,
         preferencesRepository.observeAppearance(),
         authRepository.observeAccounts(),
-        combine(
-            kitsuDialogFlow,
-            anilistDialogFlow,
-            anilistAuthUrlFlow,
-            messageFlow,
-            preferencesRepository.observePreferredTitle(),
-        ) { showKitsu, showAnilist, url, msg, titleLanguage ->
-            TransientUiState(showKitsu, showAnilist, url, msg, titleLanguage)
-        },
+        transientStateFlow,
     ) { prefs, app, accounts, transient ->
         val preset = when (app.accentPalette) {
             AccentPalette.MIDNIGHT -> AccentPreset.MIDNIGHT
@@ -115,6 +141,9 @@ class SettingsViewModel @Inject constructor(
             showAniListCallbackDialog = transient.showAniListCallbackDialog,
             aniListAuthUrl = transient.aniListAuthUrl,
             statusMessage = transient.statusMessage,
+            pendingDestructive = transient.pendingDestructive,
+            destructiveInProgress = transient.destructiveInProgress,
+            destructiveError = transient.destructiveError,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -302,17 +331,75 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun disconnectProvider(provider: Provider) {
+    /** Opens the confirmation dialog; nothing is executed until [confirmDestructiveAction]. */
+    fun requestDisconnectProvider(provider: Provider) {
+        requestDestructiveAction(SettingsDestructiveAction.DisconnectProvider(provider))
+    }
+
+    /** Opens the confirmation dialog; nothing is executed until [confirmDestructiveAction]. */
+    fun requestClearSearchHistory() {
+        requestDestructiveAction(SettingsDestructiveAction.ClearSearchHistory)
+    }
+
+    fun dismissDestructiveAction() {
+        val current = destructiveFlow.value
+        if (current.inProgress) return
+        destructiveFlow.value = SettingsDestructiveUiState()
+    }
+
+    fun confirmDestructiveAction() {
+        val current = destructiveFlow.value
+        val action = current.pending ?: return
+        if (current.inProgress) return
+        destructiveFlow.value = current.copy(inProgress = true, error = null)
         viewModelScope.launch {
-            authRepository.disconnect(provider)
-            messageFlow.value = "Disconnected ${provider.displayName}"
+            val result = performDestructiveAction(action)
+            if (result.isSuccess) {
+                destructiveFlow.value = SettingsDestructiveUiState()
+                messageFlow.value = settingsDestructiveSuccessMessage(action)
+            } else {
+                destructiveFlow.value = destructiveFlow.value.copy(
+                    inProgress = false,
+                    error = settingsDestructiveFailureMessage(action),
+                )
+            }
+        }
+    }
+
+    fun disconnectProvider(provider: Provider) {
+        val action = SettingsDestructiveAction.DisconnectProvider(provider)
+        viewModelScope.launch {
+            val result = performDestructiveAction(action)
+            messageFlow.value = if (result.isSuccess) {
+                settingsDestructiveSuccessMessage(action)
+            } else {
+                settingsDestructiveFailureMessage(action)
+            }
         }
     }
 
     fun clearSearchHistory() {
+        val action = SettingsDestructiveAction.ClearSearchHistory
         viewModelScope.launch {
-            preferencesRepository.clearSearchHistory()
-            messageFlow.value = "Search history cleared"
+            val result = performDestructiveAction(action)
+            messageFlow.value = if (result.isSuccess) {
+                settingsDestructiveSuccessMessage(action)
+            } else {
+                settingsDestructiveFailureMessage(action)
+            }
         }
     }
+
+    private fun requestDestructiveAction(action: SettingsDestructiveAction) {
+        if (destructiveFlow.value.inProgress) return
+        destructiveFlow.value = SettingsDestructiveUiState(pending = action)
+    }
+
+    private suspend fun performDestructiveAction(action: SettingsDestructiveAction): Result<Unit> =
+        runSuspendCatching {
+            when (action) {
+                is SettingsDestructiveAction.DisconnectProvider -> authRepository.disconnect(action.provider)
+                SettingsDestructiveAction.ClearSearchHistory -> preferencesRepository.clearSearchHistory()
+            }
+        }
 }
