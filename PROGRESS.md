@@ -92,6 +92,29 @@
 - [!] `:app:assembleDebug` finalizer `exportVersionedDebugApk` still blocks a plain build while `releases/v2.7.5/AniBasic-2.7.5-debug.apk` exists; validation used `-x exportVersionedDebugApk`; `releases/` untouched and no version bump
 - [x] Checkpoint: Phase 3A preserved as review checkpoint `feat(ui): redesign Discover screen with Gilded Night` on `anibasic-gilded-night-ui` (parent `fbf5de0c2ae289a7c5211e97b6c524eb82805cfc`); not pushed, version and release APKs untouched
 
+## Gilded Night UI Overhaul — Phase 3B (Search screen redesign, 2026-12-25)
+
+> Search only; follows `AniBasic_UI_Overhaul_Roadmap.md`. No ViewModel, repository, Room, API, navigation, Gradle or version changes; no mock data or new dependencies. `SearchScreen(onOpenAnime, viewModel)` signature and route arguments unchanged.
+
+- [x] Audit completed before editing: `SearchViewModel`, `SearchFilters`, existing tests, navigation wiring, shared components and skeletons. Existing behavior preserved: 2-character query minimum, 350 ms debounce, cancellation/stale guards, provider selection, all filters/sort, pagination, history, suggestions, genre lists, tracked status and error mapping
+- [x] `SearchScreen.kt` rebuilt: `AniScreenScaffold` + one `LazyVerticalGrid` (`gridCellsFor`), `statusBarsPadding()`, `imePadding()`, bottom content padding `LocalAniInsets.current.contentBottom`, full-span header/messages/footer
+- [x] Field-first header: compact `AniScreenHeader`, solid raised `SearchField` (search icon, corrected title-only placeholder, 48dp clear, 48dp filter button with active-count badge, gold focus/active border, IME Search), solid `ProviderSegmentedControl` with Tab/selected semantics
+- [x] Active filter state: quick chips (All + 6 curated genres + Movies) while searching/filtered; individually removable gold chips for every active field via pure `activeSearchFilters`/`withoutActiveFilter` plus `Clear all`; toggles call existing ViewModel methods
+- [x] Idle start from real data only: guidance hint, real history card (up to 8; select, per-item remove, clear, 48dp targets), four real browse category presets (AniList only) as two-column solid cards with gold icon medallions and 2-line labels, wrapped genre chips. Removed misleading `SyncStatusChip`, hardcoded category tints and glass
+- [x] Artwork-first results: 2-column/adaptive poster cards with real `AniListPosterImage`, `StatusBadge` top-start, `RatingBadge` bottom-end, 2-line title, `metaLine()`, up to 2 gold genres; stable lazy-grid keys from `Anime.searchResultKey()` (provider remote id → local id → title/year); results header with count/next-page/provider, sort summary and non-AniList filter caveat
+- [x] States preserved: searching message + updated `SearchSkeleton` (full-span heading/count/sort placeholders + 2-column tonal poster cards, shared shimmer, no glass), single-character notice, error card with Try again, empty card with Clear filters when filtered; error-with-existing-results footer retry preserved
+- [x] Pagination preserved: `LaunchedEffect(hasNextPage, page, errorMessage)` auto-load in footer, loading-more skeleton pill, Retry loading more, Load more results and end text; no ViewModel/paging/dedupe changes
+- [x] Filter sheet on solid raised surface: all existing sections/options (Sort, multi-select Genres, Year first 40 + Any, Season, Format, Airing status, Minimum rating), Apply/Reset/dismiss semantics preserved, provider note for non-AniList, `Show results (n)` label
+- [x] Keyboard/input: hides on IME Search, suggestion/history selection, filter open, Apply and Reset; clear keeps focus; `imePadding()` added without changing global nav/inset behavior
+- [x] New pure `SearchPresentation.kt` helpers (filter chips/removal, stable result key, real browse presets, result/sort/loading/empty/provider copy, labels) with Unicode-escaped punctuation
+- [x] Tests: new `SearchPresentationTest` (15 tests); existing `SearchViewModelTest` (13) and `SearchFiltersTest` untouched and passing
+- [x] Phase 3B validation: `:app:testDebugUnitTest` 37 suites, 282 tests, 0 failures, 0 errors, 0 skipped; `:app:lintDebug :app:assembleDebug -x exportVersionedDebugApk` BUILD SUCCESSFUL (1m 31s) — lint 39 issues (38 warnings + 1 hint + 0 errors, same baseline), none in Search/Skeletons/new files; debug APK `app/build/outputs/apk/debug/app-debug.apk` 24,236,640 bytes (2026-12-25 19:43:56)
+- [x] Docs: `PHASE_3B_VALIDATION.md`, `docs/GILDED_NIGHT_DESIGN_SYSTEM.md` §13 Search pattern and §14 status, `PROGRESS.md`
+- [!] Device/emulator/Android Studio preview unavailable: runtime visuals, keyboard/IME overlap, large-font wrapping, landscape, TalkBack, image loading/failure, reduced-motion switching and frame-time performance were not observed
+- [!] Error-with-existing-results retry remains in the pagination footer exactly as before; error on a later page when `hasNextPage` is false has no separate retry control (pre-existing behavior preserved)
+- [!] `:app:assembleDebug` finalizer `exportVersionedDebugApk` still blocks a plain build while `releases/v2.7.5/AniBasic-2.7.5-debug.apk` exists; validation used `-x exportVersionedDebugApk`; `releases/` untouched and no version bump
+- [!] Uncommitted: Phase 3B remains in the working tree on `anibasic-gilded-night-ui` at HEAD `a443d23775f1acfee2a43385b502be44b21669ce` awaiting owner review (no commit, no push)
+
 ## Phase 0 — Audit
 
 - [x] Git and baseline inspection
@@ -116,7 +139,7 @@
 ## Phase 2 — UI overhaul
 
 - [x] Discover: complete Phase 3 redesign — tighter immersive hero with metadata chips and provider/refresh chrome, editorial recommendation spotlight, redesigned continue-watching surface cards, unified poster rails, ranked seasonal cards, recent library cards, consistent section/empty/error states; existing feed order, enrichment, quick-add and episode increment preserved
-- [x] Search: complete Phase 3 redesign — editorial screen header, catalog selector label, refined filter summary, editorial section labels, redesigned result cards with poster rating badge and press feedback, restyled filter sheet; all query/provider/filter/suggestion/history/pagination behavior preserved
+- [x] Search: complete Phase 3 redesign — editorial screen header, catalog selector label, refined filter summary, editorial section labels, redesigned result cards with poster rating badge and press feedback, restyled filter sheet; all query/provider/filter/suggestion/history/pagination behavior preserved (Gilded Night pass supersedes the Search UI in Phase 3B above)
 - [x] Library: complete Phase 3 redesign — editorial header with view toggle, `AniStatTile` summary row, consistent filter pills/tools, `AniActionRow` Collections shortcut, refined list rows and grid cells; single-observer filtered/counts flow, filters, sorting and +1 logging preserved
 - [x] Anime details: complete Phase 3 redesign — tighter responsive hero with accent rating chip, inset episode/progress console inside the control deck, restyled trailer/story/related/credits/facts/notes sections; overlay/scrim tokens, job dedup/cancellation and all actions preserved
 - [x] Calendar: complete Phase 3 redesign — editorial screen header with refresh action, poster-led next-episode card with countdown pill, section headings for unscheduled/hidden titles, meta-chip day counts, press-scale calendar navigation and refined event rows; suspend cancellation safety, month/week/upcoming modes, filters, hide/unhide and local-zone timing preserved

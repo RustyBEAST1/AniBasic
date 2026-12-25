@@ -12,20 +12,23 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,25 +38,24 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,15 +63,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,36 +88,33 @@ import app.anibasic.android.domain.model.SearchFilters
 import app.anibasic.android.domain.model.SearchSort
 import app.anibasic.android.domain.model.TrackingStatus
 import app.anibasic.android.ui.components.AniListPosterImage
-import app.anibasic.android.ui.components.AniMetaChip
-import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
-import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.components.EmptyState
-import app.anibasic.android.ui.components.ErrorState
-import app.anibasic.android.ui.components.GlassChip
-import app.anibasic.android.ui.components.GlassSegment
-import app.anibasic.android.ui.components.GlassSegmentedControl
-import app.anibasic.android.ui.components.GlassSurface
-import app.anibasic.android.ui.components.GlassTagChip
-import app.anibasic.android.ui.components.GlassTagGroup
-import app.anibasic.android.ui.components.GlassVariant
 import app.anibasic.android.ui.components.RatingBadge
-import app.anibasic.android.ui.components.ScreenHeader
 import app.anibasic.android.ui.components.SearchSkeleton
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
-import app.anibasic.android.ui.components.StatusPill
-import app.anibasic.android.ui.components.SynopsisParser
+import app.anibasic.android.ui.components.StatusBadge
 import app.anibasic.android.ui.components.formatRating
+import app.anibasic.android.ui.components.gridCellsFor
 import app.anibasic.android.ui.components.metaLine
-import app.anibasic.android.ui.components.tagDotColor
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.LocalAniInsets
-import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.LocalAppearanceSettings
+import app.anibasic.android.ui.theme.aniContentSurface
 import app.anibasic.android.ui.theme.pressScale
+import java.time.LocalDate
 
+/**
+ * Search - a field-first Gilded Night exploration tool: compact header, prominent solid search
+ * field, provider selector, removable active filters, wrapped genre/history chips and an
+ * artwork-first result grid. All query, debounce, cancellation, pagination and history behavior
+ * stays in SearchViewModel; this screen only renders state and forwards user actions.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
@@ -122,366 +123,181 @@ fun SearchScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
+    val appearance = LocalAppearanceSettings.current
+    val dims = LocalAppDimensions.current
+    val columns = gridCellsFor(appearance, dims)
     var showFilterSheet by remember { mutableStateOf(false) }
 
+    val idle = state.trimmedQuery.isEmpty() &&
+        !state.filters.isActive &&
+        !state.isLoading &&
+        state.results.isEmpty() &&
+        state.errorMessage == null
+
     AniScreenScaffold {
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = columns,
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
+                .statusBarsPadding()
+                .imePadding(),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 4.dp,
+                bottom = LocalAniInsets.current.contentBottom,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item(key = "header") {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 8.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Text(
-                            text = "Search",
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { heading() },
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        SyncStatusChip(
-                            isLoading = state.isLoading || state.isLoadingMore,
-                            hasError = state.errorMessage != null,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                    Text(
-                        text = "One search across AniList, MyAnimeList & Kitsu.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 4.dp, bottom = 14.dp),
-                    )
-                    SearchField(
-                        query = state.query,
-                        onQueryChange = { viewModel.onQueryChange(it) },
-                        onSubmit = {
-                            viewModel.submitSearch()
-                            keyboard?.hide()
-                        },
-                        onClear = { viewModel.onQueryChange("") },
-                        filterCount = state.filterCount,
-                        onOpenFilters = { showFilterSheet = true },
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    // Provider selection: equal pill segments matching the mockup.
-                    GlassSegmentedControl(
-                        segments = Provider.entries.map { GlassSegment(it.displayName) },
-                        selectedIndex = Provider.entries.indexOf(state.provider).coerceAtLeast(0),
-                        onSelect = { index ->
-                            Provider.entries.getOrNull(index)?.let { viewModel.selectProvider(it) }
-                        },
-                        scrollable = false,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                    // Quick genre/format filters appear while searching or filtering; the idle
-                    // layout stays clean and uses the Browse cards below instead.
-                    if (state.trimmedQuery.isNotEmpty() || state.filters.isActive) {
-                        Spacer(Modifier.height(10.dp))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            item(key = "quick_all") {
-                                GlassChip(
-                                    label = "All",
-                                    selected = state.filters.genres.isEmpty() && state.filters.format == null,
-                                    onClick = { viewModel.clearGenreFilters() },
-                                )
-                            }
-                            val quickGenres = listOf("Action", "Romance", "Drama", "Sci-Fi", "Comedy", "Fantasy")
-                            items(quickGenres, key = { "quick_$it" }) { genre ->
-                                GlassChip(
-                                    label = genre,
-                                    selected = state.filters.genres.any { it.equals(genre, ignoreCase = true) },
-                                    onClick = { viewModel.toggleGenre(genre) },
-                                )
-                            }
-                            item(key = "quick_movies") {
-                                val movies = state.filters.format == AnimeFormat.MOVIE
-                                GlassChip(
-                                    label = "Movies",
-                                    selected = movies,
-                                    onClick = {
-                                        viewModel.applyFilters(
-                                            state.filters.copy(format = if (movies) null else AnimeFormat.MOVIE),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    if (state.filters.isActive) {
-                        Spacer(Modifier.height(10.dp))
-                        ActiveFilterSummary(
-                            filters = state.filters,
-                            onClearAll = { viewModel.clearFilters() },
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                SearchHeader(
+                    state = state,
+                    onQueryChange = viewModel::onQueryChange,
+                    onSubmit = {
+                        viewModel.submitSearch()
+                        keyboard?.hide()
+                    },
+                    onClear = { viewModel.onQueryChange("") },
+                    onOpenFilters = {
+                        keyboard?.hide()
+                        showFilterSheet = true
+                    },
+                    onSelectProvider = viewModel::selectProvider,
+                    onClearGenreFilters = viewModel::clearGenreFilters,
+                    onToggleGenre = viewModel::toggleGenre,
+                    onApplyFilters = viewModel::applyFilters,
+                    onClearFilters = viewModel::clearFilters,
+                )
             }
 
-            // ---- Type-ahead suggestions -------------------------------------------------
-            if (state.trimmedQuery.isNotEmpty() && state.suggestions.isNotEmpty() && !state.isLoading && !state.hasSearched) {
-                item(key = "suggestions") {
-                    GlassTagGroup(
-                        title = "Suggestions",
-                        tags = state.suggestions,
-                        onTagClick = { term ->
+            // Type-ahead suggestions, only while the current query is not yet submitted.
+            if (state.trimmedQuery.isNotEmpty() &&
+                state.suggestions.isNotEmpty() &&
+                !state.isLoading &&
+                !state.hasSearched
+            ) {
+                item(key = "suggestions", span = { GridItemSpan(maxLineSpan) }) {
+                    SuggestionSection(
+                        suggestions = state.suggestions,
+                        onSelect = { term ->
                             viewModel.selectSuggestion(term)
                             keyboard?.hide()
                         },
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     )
                 }
             }
 
-            // ---- Idle content: browse categories, genre pills, real recent queries ----------
-            if (state.trimmedQuery.isEmpty()) {
-                if (state.provider == Provider.ANILIST) {
-                    item(key = "browse_categories") {
-                        val currentSeason = remember { AnimeSeason.fromMonth(java.time.LocalDate.now().monthValue) }
-                        val categories = remember(currentSeason) {
-                            listOf(
-                                BrowseCategory(
-                                    label = "Top rated",
-                                    subtitle = "Highest catalog scores",
-                                    filters = SearchFilters(sort = SearchSort.RATING),
-                                    icon = Icons.Rounded.Star,
-                                    tint = Color(0xFFF2CE7A),
-                                ),
-                                BrowseCategory(
-                                    label = "Seasonal airing",
-                                    subtitle = "Airing now",
-                                    filters = SearchFilters(
-                                        season = currentSeason,
-                                        airingStatus = AiringStatus.AIRING,
-                                        sort = SearchSort.POPULARITY,
-                                    ),
-                                    icon = Icons.Rounded.Schedule,
-                                    tint = Color(0xFF5AA9FF),
-                                ),
-                                BrowseCategory(
-                                    label = "Popular movies",
-                                    subtitle = "Feature films",
-                                    filters = SearchFilters(
-                                        format = AnimeFormat.MOVIE,
-                                        sort = SearchSort.POPULARITY,
-                                    ),
-                                    icon = Icons.Rounded.Movie,
-                                    tint = Color(0xFFF5A54C),
-                                ),
-                                BrowseCategory(
-                                    label = "Upcoming",
-                                    subtitle = "Not yet aired",
-                                    filters = SearchFilters(
-                                        airingStatus = AiringStatus.NOT_YET_AIRED,
-                                        sort = SearchSort.POPULARITY,
-                                    ),
-                                    icon = Icons.Rounded.CalendarMonth,
-                                    tint = Color(0xFFB388FF),
-                                ),
-                            )
-                        }
-                        Column(modifier = Modifier.padding(top = 10.dp)) {
-                            SearchSectionLabel(
-                                text = "Browse categories",
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Column(
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                categories.chunked(2).forEach { rowItems ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        rowItems.forEach { category ->
-                                            BrowseCategoryCard(
-                                                label = category.label,
-                                                subtitle = category.subtitle,
-                                                icon = category.icon,
-                                                tint = category.tint,
-                                                selected = state.filters.normalized() == category.filters.normalized(),
-                                                onClick = { viewModel.applyFilters(category.filters) },
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        if (rowItems.size == 1) {
-                                            Spacer(Modifier.weight(1f))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+            // Idle start: real history, real category presets and real/curated genre chips.
+            if (idle) {
+                item(key = "idle_hint", span = { GridItemSpan(maxLineSpan) }) {
+                    IdleHint()
                 }
-
-                if (state.genreSuggestions.isNotEmpty()) {
-                    item(key = "genre_ideas") {
-                        GlassTagGroup(
-                            title = "Browse by genre",
-                            metaLabel = "${state.genreSuggestions.size} curated",
-                            tags = state.genreSuggestions,
-                            selectedTags = state.filters.genres,
-                            onTagClick = { genre -> viewModel.selectGenreSuggestion(genre) },
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                        )
-                    }
-                }
-
                 if (state.history.isNotEmpty()) {
-                    item(key = "history") {
+                    item(key = "history", span = { GridItemSpan(maxLineSpan) }) {
                         RecentQueriesCard(
                             history = state.history.take(8),
                             onSelect = { term ->
                                 viewModel.selectHistory(term)
                                 keyboard?.hide()
                             },
-                            onClear = { viewModel.clearHistory() },
-                            modifier = Modifier
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 2.dp, bottom = 10.dp),
+                            onRemove = viewModel::removeHistory,
+                            onClear = viewModel::clearHistory,
+                        )
+                    }
+                }
+                if (state.provider == Provider.ANILIST) {
+                    item(key = "browse_categories", span = { GridItemSpan(maxLineSpan) }) {
+                        val currentSeason = remember { AnimeSeason.fromMonth(LocalDate.now().monthValue) }
+                        val categories = remember(currentSeason) { searchBrowseCategories(currentSeason) }
+                        BrowseCategoriesSection(
+                            categories = categories,
+                            onSelect = viewModel::applyFilters,
+                        )
+                    }
+                }
+                if (state.genreSuggestions.isNotEmpty()) {
+                    item(key = "genre_ideas", span = { GridItemSpan(maxLineSpan) }) {
+                        GenreSuggestionsSection(
+                            genres = state.genreSuggestions,
+                            selectedGenres = state.filters.genres,
+                            onToggle = viewModel::selectGenreSuggestion,
                         )
                     }
                 }
             }
 
-            val hasCriteria = state.trimmedQuery.isNotEmpty() || state.filters.isActive
             when {
                 state.isLoading -> {
-                    item(key = "searching") {
+                    item(key = "searching", span = { GridItemSpan(maxLineSpan) }) {
                         SearchingBlock(
                             provider = state.provider,
                             query = state.trimmedQuery,
                             hasFilters = state.filters.isActive,
+                            aspectRatio = dims.posterAspectRatio,
                         )
                     }
                 }
 
                 state.errorMessage != null && state.results.isEmpty() -> {
-                    item(key = "error") {
-                        ErrorState(
+                    item(key = "error", span = { GridItemSpan(maxLineSpan) }) {
+                        SearchStateCard(
+                            title = "We couldn't load this",
                             message = state.errorMessage.orEmpty(),
-                            onRetry = { viewModel.submitSearch() },
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                            icon = Icons.Rounded.ErrorOutline,
+                            isError = true,
+                            actionLabel = "Try again",
+                            onAction = { viewModel.submitSearch() },
                         )
                     }
                 }
 
                 state.trimmedQuery.length == 1 && !state.filters.isActive -> {
-                    item(key = "short") {
-                        Text(
-                            text = "Keep typing \u2014 searches begin at two characters.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        )
+                    item(key = "short_query", span = { GridItemSpan(maxLineSpan) }) {
+                        ShortQueryNotice()
                     }
                 }
 
                 state.hasSearched && state.results.isEmpty() -> {
-                    item(key = "empty") {
-                        EmptyState(
-                            title = when {
-                                state.trimmedQuery.isNotEmpty() -> "No matches for \u201C${state.trimmedQuery}\u201D"
-                                state.filters.genres.size == 1 -> "No ${state.filters.genres.first()} titles found"
-                                else -> "Nothing matches these filters"
-                            },
-                            message = if (state.filters.isActive) {
-                                "Try removing a filter, checking the spelling, or switching catalogs above."
-                            } else {
-                                "Check the spelling, try a shorter title, or switch catalogs above."
-                            },
-                            actionLabel = if (state.filters.isActive) "Clear filters" else null,
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                        SearchStateCard(
+                            title = searchEmptyTitle(state.trimmedQuery, state.filters),
+                            message = searchEmptyMessage(state.filters),
+                            icon = Icons.Rounded.Search,
+                            actionLabel = searchEmptyActionLabel(state.filters),
                             onAction = if (state.filters.isActive) {
                                 { viewModel.clearFilters() }
                             } else {
                                 null
                             },
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                         )
                     }
                 }
 
                 state.results.isNotEmpty() -> {
-                    item(key = "results_header") {
-                        Column(modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                SearchSectionLabel(
-                                    text = "Results",
-                                    modifier = Modifier.weight(1f),
-                                )
-                                AniMetaChip(
-                                    label = "${state.results.size}${if (state.hasNextPage) "+" else ""} on ${state.provider.displayName}",
-                                )
-                            }
-                            Text(
-                                text = "Sorted by ${state.filters.sort.label.lowercase()}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
-                            )
-                            if (state.provider != Provider.ANILIST && state.filters.isActive) {
-                                Text(
-                                    text = "${state.provider.displayName} applies text search only; some filters may be ignored by this catalog.",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp),
-                                )
-                            }
-                        }
+                    item(key = "results_header", span = { GridItemSpan(maxLineSpan) }) {
+                        ResultsHeader(state = state)
                     }
 
-                    itemsIndexed(
+                    gridItems(
                         items = state.results,
-                        key = { index, anime -> "result_${anime.id}_${anime.title}_$index" },
-                    ) { _, anime ->
-                        SearchResultRow(
+                        key = { anime -> anime.searchResultKey() },
+                    ) { anime ->
+                        SearchResultCard(
                             anime = anime,
                             status = state.statusFor(anime),
+                            aspectRatio = dims.posterAspectRatio,
                             onClick = { onOpenAnime(anime.id) },
                         )
                     }
 
-                    item(key = "results_footer") {
+                    item(key = "results_footer", span = { GridItemSpan(maxLineSpan) }) {
                         ResultsFooter(
                             page = state.page,
                             hasNextPage = state.hasNextPage,
                             isLoadingMore = state.isLoadingMore,
                             errorMessage = state.errorMessage,
                             onLoadMore = { viewModel.loadNextPage() },
-                        )
-                    }
-                }
-
-                !hasCriteria && state.history.isEmpty() -> {
-                    item(key = "idle") {
-                        EmptyState(
-                            title = "Search every catalog",
-                            message = "Type at least two letters to look through AniList, MyAnimeList or Kitsu, or pick a genre above.",
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 30.dp),
                         )
                     }
                 }
@@ -502,6 +318,7 @@ fun SearchScreen(
             onReset = {
                 viewModel.clearFilters()
                 showFilterSheet = false
+                keyboard?.hide()
             },
             onDismiss = { showFilterSheet = false },
         )
@@ -509,69 +326,59 @@ fun SearchScreen(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Section label
+// Header: compact title, prominent search field, provider selector and active filter state
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun SearchSectionLabel(
-    text: String,
-    modifier: Modifier = Modifier,
-    trailing: (@Composable () -> Unit)? = null,
+private fun SearchHeader(
+    state: SearchUiState,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onClear: () -> Unit,
+    onOpenFilters: () -> Unit,
+    onSelectProvider: (Provider) -> Unit,
+    onClearGenreFilters: () -> Unit,
+    onToggleGenre: (String) -> Unit,
+    onApplyFilters: (SearchFilters) -> Unit,
+    onClearFilters: () -> Unit,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AniScreenHeader(
+            title = SEARCH_TITLE,
+            subtitle = SEARCH_SUBTITLE,
+            statusBarsPadding = false,
+            applyHorizontalPadding = false,
         )
-        trailing?.invoke()
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Search field
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun SyncStatusChip(
-    isLoading: Boolean,
-    hasError: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val label = when {
-        hasError -> "Offline"
-        isLoading -> "Searching"
-        else -> "Synced"
-    }
-    val dotColor = if (hasError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    Row(
-        modifier = modifier
-            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(dotColor),
+        SearchField(
+            query = state.query,
+            onQueryChange = onQueryChange,
+            onSubmit = onSubmit,
+            onClear = onClear,
+            filterCount = state.filterCount,
+            onOpenFilters = onOpenFilters,
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+        Spacer(Modifier.height(12.dp))
+        ProviderSegmentedControl(
+            selected = state.provider,
+            onSelect = onSelectProvider,
         )
+        if (state.trimmedQuery.isNotEmpty() || state.filters.isActive) {
+            Spacer(Modifier.height(10.dp))
+            QuickFilterRow(
+                filters = state.filters,
+                onClearGenreFilters = onClearGenreFilters,
+                onToggleGenre = onToggleGenre,
+                onApplyFilters = onApplyFilters,
+            )
+        }
+        if (state.filters.isActive) {
+            Spacer(Modifier.height(10.dp))
+            ActiveFiltersRow(
+                filters = state.filters,
+                onApplyFilters = onApplyFilters,
+                onClearFilters = onClearFilters,
+            )
+        }
     }
 }
 
@@ -591,19 +398,20 @@ private fun SearchField(
     val shape = AniShapes.pill
     var focused by remember { mutableStateOf(false) }
     val highlight = active || focused
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(58.dp)
-            .aniSurface(shape = shape, floating = true, shadow = false)
+            .heightIn(min = 58.dp)
+            .aniContentSurface(shape = shape, raised = true)
             .then(
                 if (highlight) {
-                    Modifier.border(1.5.dp, primary.copy(alpha = 0.75f), shape)
+                    Modifier.border(1.5.dp, primary.copy(alpha = 0.82f), shape)
                 } else {
                     Modifier
                 },
             )
-            .padding(start = 18.dp, end = 6.dp),
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -612,12 +420,12 @@ private fun SearchField(
             tint = if (highlight) primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Box(modifier = Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    text = "Search titles, genres, seasons\u2026",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = SEARCH_FIELD_HINT,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -627,7 +435,7 @@ private fun SearchField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium,
                 ),
@@ -655,7 +463,7 @@ private fun SearchField(
                 )
             }
         } else {
-            Spacer(Modifier.width(2.dp))
+            Spacer(Modifier.width(4.dp))
         }
         Box(
             modifier = Modifier
@@ -668,8 +476,8 @@ private fun SearchField(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(primary.copy(alpha = if (active) 0.22f else 0.12f))
-                    .border(1.dp, primary.copy(alpha = if (active) 0.80f else 0.50f), CircleShape),
+                    .background(primary.copy(alpha = if (active) 0.22f else 0.14f))
+                    .border(1.dp, primary.copy(alpha = if (active) 0.80f else 0.45f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -705,188 +513,331 @@ private fun SearchField(
 }
 
 @Composable
-private fun ActiveFilterSummary(
-    filters: SearchFilters,
-    onClearAll: () -> Unit,
+private fun ProviderSegmentedControl(
+    selected: Provider,
+    onSelect: (Provider) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val parts = buildList {
-        filters.genres.sorted().forEach { add(it) }
-        filters.year?.let { add(it.toString()) }
-        filters.season?.takeIf { it != AnimeSeason.UNKNOWN }?.let { add(it.label) }
-        filters.format?.takeIf { it != AnimeFormat.UNKNOWN }?.let { add(it.label) }
-        filters.airingStatus?.takeIf { it != AiringStatus.UNKNOWN }?.let { add(it.label) }
-        filters.minRating?.let { add("${formatRating(it)}+ rating") }
-        filters.sort.takeIf { it != SearchSort.RELEVANCE }?.let { add(it.label) }
-    }
+    val shape = AniShapes.pill
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(AniRadius.control))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(AniRadius.control))
-            .padding(start = 14.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+            .aniContentSurface(shape = shape, raised = false)
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            imageVector = Icons.Rounded.FilterList,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(15.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = parts.joinToString(" \u00B7 "),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(
-            onClick = onClearAll,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-        ) {
-            Text(
-                text = "Clear",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
+        Provider.entries.forEach { provider ->
+            val isSelected = provider == selected
+            val interaction = remember(provider) { MutableInteractionSource() }
+            val selectedFill = if (isSelected) {
+                Modifier.background(MaterialTheme.colorScheme.primary, shape)
+            } else {
+                Modifier
+            }
+            val contentColor = if (isSelected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .pressScale(interaction, 0.97f)
+                    .clip(shape)
+                    .then(selectedFill)
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Tab
+                        this.selected = isSelected
+                    }
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                    ) { onSelect(provider) }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = provider.displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = contentColor,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Suggestion chips / searching / rows
-// ---------------------------------------------------------------------------------------------
+@Composable
+private fun QuickFilterRow(
+    filters: SearchFilters,
+    onClearGenreFilters: () -> Unit,
+    onToggleGenre: (String) -> Unit,
+    onApplyFilters: (SearchFilters) -> Unit,
+) {
+    val quickSelected = filters.genres.isEmpty() && filters.format == null
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "quick_all") {
+            SearchFilterChip(
+                label = "All",
+                selected = quickSelected,
+                role = Role.Tab,
+                onClick = onClearGenreFilters,
+            )
+        }
+        rowItems(
+            items = QUICK_FILTER_GENRES,
+            key = { genre -> "quick_$genre" },
+        ) { genre ->
+            SearchFilterChip(
+                label = genre,
+                selected = filters.genres.any { it.equals(genre, ignoreCase = true) },
+                role = Role.Tab,
+                onClick = { onToggleGenre(genre) },
+            )
+        }
+        item(key = "quick_movies") {
+            val movies = filters.format == AnimeFormat.MOVIE
+            SearchFilterChip(
+                label = "Movies",
+                selected = movies,
+                role = Role.Tab,
+                onClick = {
+                    onApplyFilters(
+                        filters.copy(format = if (movies) null else AnimeFormat.MOVIE),
+                    )
+                },
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecentSearchChip(
-    term: String,
-    onClick: () -> Unit,
-    onRemove: () -> Unit,
+private fun ActiveFiltersRow(
+    filters: SearchFilters,
+    onApplyFilters: (SearchFilters) -> Unit,
+    onClearFilters: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(AniRadius.compact)
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .aniSurface(shape = shape, floating = true, shadow = false),
-        verticalAlignment = Alignment.CenterVertically,
+    val chips = remember(filters) { activeSearchFilters(filters) }
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = term,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = "Search $term", onClick = onClick)
-                .padding(start = 14.dp, end = 6.dp)
-                .wrapContentHeight(),
-        )
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(shape)
-                .clickable(role = Role.Button, onClickLabel = "Remove $term", onClick = onRemove),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = "Remove $term",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(15.dp),
+        chips.forEach { chip ->
+            key(chip.id) {
+                SearchFilterChip(
+                    label = chip.label,
+                    selected = true,
+                    trailingIcon = Icons.Rounded.Close,
+                    onClickLabel = "Remove ${chip.label} filter",
+                    onClick = { onApplyFilters(filters.withoutActiveFilter(chip.id)) },
+                )
+            }
+        }
+        key("clear_all") {
+            SearchFilterChip(
+                label = "Clear all",
+                selected = false,
+                onClick = onClearFilters,
             )
         }
     }
 }
 
-private data class BrowseCategory(
-    val label: String,
-    val subtitle: String,
-    val filters: SearchFilters,
-    val icon: ImageVector,
-    val tint: Color,
-)
-
 @Composable
-private fun BrowseCategoryCard(
+private fun SearchFilterChip(
     label: String,
-    subtitle: String,
-    icon: ImageVector,
-    tint: Color,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    role: Role? = null,
+    onClickLabel: String? = null,
+    trailingIcon: ImageVector? = null,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val shape = MaterialTheme.shapes.medium
-    val tileShape = RoundedCornerShape(14.dp)
-    GlassSurface(
-        modifier = modifier
-            .heightIn(min = 86.dp)
-            .pressScale(interactionSource, 0.97f)
-            .clip(shape)
+    val interaction = remember { MutableInteractionSource() }
+    val shape = AniShapes.pill
+    val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val base = modifier
+        .heightIn(min = 48.dp)
+        .pressScale(interaction, 0.96f)
+        .clip(shape)
+    val styled = if (selected) {
+        base
+            .background(primary, shape)
+            .border(1.dp, primary, shape)
+    } else {
+        base.aniContentSurface(shape = shape, raised = false)
+    }
+    val contentColor = if (selected) onPrimary else MaterialTheme.colorScheme.onSurface
+    val semanticsModifier = if (role == Role.Tab) {
+        Modifier.semantics(mergeDescendants = true) {
+            this.role = Role.Tab
+            this.selected = selected
+        }
+    } else {
+        Modifier
+    }
+    Row(
+        modifier = styled
+            .then(semanticsModifier)
             .clickable(
-                interactionSource = interactionSource,
+                interactionSource = interaction,
                 indication = null,
-                role = Role.Button,
+                onClickLabel = onClickLabel,
+                role = if (role == Role.Tab) null else role ?: Role.Button,
                 onClick = onClick,
-            ),
-        variant = if (selected) GlassVariant.INTERACTIVE else GlassVariant.STANDARD,
-        shape = shape,
-        contentPadding = 12.dp,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(tileShape)
-                    .background(tint.copy(alpha = 0.16f))
-                    .border(1.dp, tint.copy(alpha = 0.38f), tileShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                modifier = Modifier.size(18.dp),
             )
+            .padding(
+                start = 14.dp,
+                end = if (trailingIcon != null) 10.dp else 14.dp,
+                top = 8.dp,
+                bottom = 8.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (trailingIcon != null) {
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchSectionHeading(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+@Composable
+private fun SearchCountChip(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .aniContentSurface(shape = AniShapes.pill, raised = false)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+// ---------------------------------------------------------------------------------------------
+// Idle start sections
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun IdleHint() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aniContentSurface(shape = MaterialTheme.shapes.medium, raised = false)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = SEARCH_IDLE_HINT,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SuggestionSection(
+    suggestions: List<String>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        SearchSectionHeading(text = "Suggestions")
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            suggestions.forEach { term ->
+                key(term) {
+                    SearchFilterChip(
+                        label = term,
+                        selected = false,
+                        onClickLabel = "Search $term",
+                        onClick = { onSelect(term) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GenreSuggestionsSection(
+    genres: List<String>,
+    selectedGenres: Set<String>,
+    onToggle: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        SearchSectionHeading(text = "Browse by genre")
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            genres.forEach { genre ->
+                key(genre) {
+                    SearchFilterChip(
+                        label = genre,
+                        selected = selectedGenres.any { it.equals(genre, ignoreCase = true) },
+                        role = Role.Tab,
+                        onClick = { onToggle(genre) },
+                    )
+                }
+            }
         }
     }
 }
@@ -896,86 +847,96 @@ private fun BrowseCategoryCard(
 private fun RecentQueriesCard(
     history: List<String>,
     onSelect: (String) -> Unit,
+    onRemove: (String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val clearInteraction = remember { MutableInteractionSource() }
-    GlassSurface(
-        modifier = modifier.fillMaxWidth(),
-        variant = GlassVariant.STANDARD,
-        shape = MaterialTheme.shapes.medium,
-        contentPadding = 16.dp,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .aniContentSurface(shape = MaterialTheme.shapes.medium, raised = false)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Recent searches",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(AniShapes.pill)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Clear recent searches",
+                        onClick = onClear,
+                    )
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Recent queries",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
+                    text = "Clear",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
                 )
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .pressScale(clearInteraction, 0.95f)
-                        .clip(AniShapes.pill)
-                        .clickable(
-                            interactionSource = clearInteraction,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = onClear,
-                        )
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Clear",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                history.forEachIndexed { index, term ->
-                    val interaction = remember(term) { MutableInteractionSource() }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            history.forEach { term ->
+                key(term) {
                     Row(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .pressScale(interaction, 0.96f)
-                            .aniSurface(shape = AniShapes.pill, floating = true, shadow = false)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Button,
-                                onClickLabel = "Search $term",
-                                onClick = { onSelect(term) },
-                            )
-                            .padding(horizontal = 12.dp),
+                            .clip(AniShapes.pill)
+                            .aniContentSurface(shape = AniShapes.pill, raised = false),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            text = "#${index + 1}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
-                        Text(
                             text = term,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Search $term",
+                                    onClick = { onSelect(term) },
+                                )
+                                .padding(start = 14.dp, end = 6.dp)
+                                .wrapContentHeight(),
                         )
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(AniShapes.pill)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Remove $term",
+                                    onClick = { onRemove(term) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Remove $term",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -984,66 +945,293 @@ private fun RecentQueriesCard(
 }
 
 @Composable
-private fun SearchingBlock(
-    provider: Provider,
-    query: String,
-    hasFilters: Boolean,
+private fun BrowseCategoriesSection(
+    categories: List<SearchBrowseCategory>,
+    onSelect: (SearchFilters) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SearchSectionLabel(
-            text = "Searching",
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        )
-        Text(
-            text = when {
-                query.isNotEmpty() -> "Searching ${provider.displayName} for \u201C$query\u201D\u2026"
-                hasFilters -> "Applying filters on ${provider.displayName}\u2026"
-                else -> "Searching ${provider.displayName}\u2026"
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
-        )
-        SearchSkeleton()
+    Column(modifier = modifier.fillMaxWidth()) {
+        SearchSectionHeading(text = "Browse categories")
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            categories.chunked(2).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowItems.forEach { category ->
+                        BrowseCategoryCard(
+                            category = category,
+                            onClick = { onSelect(category.filters) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (rowItems.size == 1) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SearchResultRow(
-    anime: Anime,
-    status: TrackingStatus?,
+private fun BrowseCategoryCard(
+    category: SearchBrowseCategory,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(AniRadius.control)
-    val interactionSource = remember { MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    val icon = when (category.kind) {
+        SearchBrowseCategoryKind.TOP_RATED -> Icons.Rounded.Star
+        SearchBrowseCategoryKind.SEASONAL_AIRING -> Icons.Rounded.Schedule
+        SearchBrowseCategoryKind.POPULAR_MOVIES -> Icons.Rounded.Movie
+        SearchBrowseCategoryKind.UPCOMING -> Icons.Rounded.CalendarMonth
+    }
+    val iconShape = RoundedCornerShape(AniRadius.compact)
+    Column(
+        modifier = modifier
+            .heightIn(min = 128.dp)
+            .pressScale(interaction, 0.97f)
+            .aniContentSurface(shape = shape, raised = false)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = "Browse ${category.label}",
+                onClick = onClick,
+            )
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(iconShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f), iconShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            text = category.label,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = category.subtitle,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Loading, message and results states
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun SearchingBlock(
+    provider: Provider,
+    query: String,
+    hasFilters: Boolean,
+    aspectRatio: Float,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SearchSectionHeading(text = "Searching")
+        Text(
+            text = searchLoadingMessage(provider = provider, query = query, hasFilters = hasFilters),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SearchSkeleton(
+            modifier = Modifier.fillMaxWidth(),
+            aspectRatio = aspectRatio,
+        )
+    }
+}
+
+@Composable
+private fun ShortQueryNotice() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
-            .pressScale(interactionSource, 0.985f)
-            .aniSurface(shape = MaterialTheme.shapes.medium, elevated = true)
+            .aniContentSurface(shape = MaterialTheme.shapes.medium, raised = false)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = SEARCH_SHORT_QUERY_HINT,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SearchStateCard(
+    title: String,
+    message: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val tint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .aniContentSurface(shape = MaterialTheme.shapes.large, raised = true)
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = 0.14f))
+                .border(1.dp, tint.copy(alpha = 0.34f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(2.dp))
+            AniPrimaryButton(
+                text = actionLabel,
+                onClick = onAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultsHeader(state: SearchUiState) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, bottom = 2.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SearchSectionHeading(
+                text = "Results",
+                modifier = Modifier.weight(1f),
+            )
+            SearchCountChip(
+                label = searchResultSummary(
+                    count = state.results.size,
+                    hasNextPage = state.hasNextPage,
+                    provider = state.provider,
+                ),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = searchSortSummary(state.filters.sort),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        searchProviderFilterNote(state.provider, state.filters.isActive)?.let { note ->
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = note,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchResultCard(
+    anime: Anime,
+    status: TrackingStatus?,
+    aspectRatio: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.medium
+    val posterShape = RoundedCornerShape(AniRadius.compact)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(interaction, 0.98f)
+            .aniContentSurface(shape = shape, raised = false)
             .clickable(
-                interactionSource = interactionSource,
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(8.dp),
     ) {
         Box(
             modifier = Modifier
-                .width(78.dp)
-                .height(116.dp)
-                .clip(shape)
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .clip(posterShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             AniListPosterImage(
                 anime = anime,
-                contentDescription = anime.preferredTitle,
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                sizePx = 260 to 380,
+                sizePx = 320 to 480,
             )
+            if (status != null) {
+                StatusBadge(
+                    status = status,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp),
+                )
+            }
             anime.averageRating?.let { rating ->
                 RatingBadge(
                     rating = rating,
@@ -1053,57 +1241,35 @@ private fun SearchResultRow(
                 )
             }
         }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(top = 2.dp),
-        ) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = anime.preferredTitle,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val meta = remember(anime) { anime.metaLine() }
+        if (meta.isNotEmpty()) {
+            Spacer(Modifier.height(3.dp))
             Text(
-                text = anime.preferredTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                text = meta,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(4.dp))
-            val meta = anime.metaLine()
-            if (meta.isNotEmpty()) {
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (status != null) {
-                Spacer(Modifier.height(6.dp))
-                // Real library tracking only: results the viewer hasn't tracked stay unbadged.
-                StatusPill(status = status)
-            }
-            if (anime.genres.isNotEmpty()) {
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = anime.genres.take(3).joinToString("  \u00B7  "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            val synopsis = remember(anime.synopsis) {
-                SynopsisParser.plainText(anime.synopsis)?.takeIf { it.isNotBlank() }
-            }
-            if (synopsis != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = synopsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        }
+        if (anime.genres.isNotEmpty()) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = anime.genres.take(2).joinToString(" \u00B7 "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1125,23 +1291,26 @@ private fun ResultsFooter(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 22.dp),
+            .padding(vertical = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
         when {
             isLoadingMore -> SkeletonShimmer {
-                SkeletonBone(modifier = Modifier.width(150.dp).height(36.dp), shape = AniShapes.pill)
+                SkeletonBone(
+                    modifier = Modifier
+                        .width(150.dp)
+                        .height(38.dp),
+                    shape = AniShapes.pill,
+                )
             }
 
-            hasNextPage && errorMessage != null -> AniPill(
+            hasNextPage && errorMessage != null -> SearchFooterButton(
                 label = "Retry loading more",
-                selected = false,
                 onClick = onLoadMore,
             )
 
-            hasNextPage -> AniPill(
+            hasNextPage -> SearchFooterButton(
                 label = "Load more results",
-                selected = false,
                 onClick = onLoadMore,
             )
 
@@ -1151,6 +1320,38 @@ private fun ResultsFooter(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun SearchFooterButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = AniShapes.pill
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .pressScale(interaction, 0.96f)
+            .aniContentSurface(shape = shape, raised = true)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1175,7 +1376,7 @@ private fun FilterSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = AniShapes.sheet,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = LocalAniSurfaces.current.contentSurfaceRaised,
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
@@ -1183,7 +1384,7 @@ private fun FilterSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1196,13 +1397,13 @@ private fun FilterSheet(
                         .semantics { heading() },
                 )
                 if (draft.activeCount > 0) {
-                    AniMetaChip(label = "${draft.activeCount} active")
+                    SearchCountChip(label = searchActiveCountLabel(draft.activeCount))
                 }
             }
-            if (provider != Provider.ANILIST) {
+            searchFilterSheetNote(provider)?.let { note ->
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "${provider.displayName} only supports text search in this build; filters apply on AniList.",
+                    text = note,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1215,9 +1416,10 @@ private fun FilterSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SearchSort.entries.forEach { sort ->
-                    AniPill(
+                    SearchFilterChip(
                         label = sort.label,
                         selected = draft.sort == sort,
+                        role = Role.Tab,
                         onClick = { draft = draft.copy(sort = sort) },
                     )
                 }
@@ -1232,9 +1434,10 @@ private fun FilterSheet(
                 ) {
                     genres.forEach { genre ->
                         val selected = draft.genres.any { it.equals(genre, ignoreCase = true) }
-                        AniPill(
+                        SearchFilterChip(
                             label = genre,
                             selected = selected,
+                            role = Role.Tab,
                             onClick = { draft = draft.toggleGenre(genre) },
                         )
                     }
@@ -1249,9 +1452,10 @@ private fun FilterSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 years.forEach { year ->
-                    AniPill(
+                    SearchFilterChip(
                         label = year?.toString() ?: "Any",
                         selected = draft.year == year,
+                        role = Role.Tab,
                         onClick = { draft = draft.copy(year = if (draft.year == year) null else year) },
                     )
                 }
@@ -1265,9 +1469,10 @@ private fun FilterSheet(
             ) {
                 val seasons = listOf(null) + AnimeSeason.entries.filter { it != AnimeSeason.UNKNOWN }
                 seasons.forEach { season ->
-                    AniPill(
+                    SearchFilterChip(
                         label = season?.label ?: "Any",
                         selected = draft.season == season,
+                        role = Role.Tab,
                         onClick = { draft = draft.copy(season = if (draft.season == season) null else season) },
                     )
                 }
@@ -1281,9 +1486,10 @@ private fun FilterSheet(
             ) {
                 val formats = listOf(null) + AnimeFormat.entries.filter { it != AnimeFormat.UNKNOWN }
                 formats.forEach { format ->
-                    AniPill(
+                    SearchFilterChip(
                         label = format?.label ?: "Any",
                         selected = draft.format == format,
+                        role = Role.Tab,
                         onClick = { draft = draft.copy(format = if (draft.format == format) null else format) },
                     )
                 }
@@ -1297,10 +1503,15 @@ private fun FilterSheet(
             ) {
                 val statuses = listOf(null) + AiringStatus.entries.filter { it != AiringStatus.UNKNOWN }
                 statuses.forEach { status ->
-                    AniPill(
+                    SearchFilterChip(
                         label = status?.label ?: "Any",
                         selected = draft.airingStatus == status,
-                        onClick = { draft = draft.copy(airingStatus = if (draft.airingStatus == status) null else status) },
+                        role = Role.Tab,
+                        onClick = {
+                            draft = draft.copy(
+                                airingStatus = if (draft.airingStatus == status) null else status,
+                            )
+                        },
                     )
                 }
             }
@@ -1313,9 +1524,10 @@ private fun FilterSheet(
             ) {
                 val ratings = listOf(null) + SearchFilters.selectableRatings
                 ratings.forEach { rating ->
-                    AniPill(
+                    SearchFilterChip(
                         label = rating?.let { "${formatRating(it)}+" } ?: "Any",
                         selected = draft.minRating == rating,
+                        role = Role.Tab,
                         onClick = { draft = draft.copy(minRating = if (draft.minRating == rating) null else rating) },
                     )
                 }
@@ -1327,19 +1539,56 @@ private fun FilterSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AniTonalButton(
-                    text = "Reset",
-                    onClick = onReset,
+                SearchResetButton(
                     enabled = draft.isActive || initial.isActive,
+                    onClick = onReset,
                 )
                 AniPrimaryButton(
-                    text = if (draft.activeCount > 0) "Show results (${draft.activeCount})" else "Show results",
+                    text = searchFilterApplyLabel(draft.activeCount),
                     onClick = { onApply(draft) },
                     modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.navigationBarsPadding())
         }
+    }
+}
+
+@Composable
+private fun SearchResetButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val shape = AniShapes.pill
+    val contentColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    }
+    Box(
+        modifier = modifier
+            .heightIn(min = 50.dp)
+            .pressScale(interaction, 0.97f)
+            .aniContentSurface(shape = shape, raised = false)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Reset",
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

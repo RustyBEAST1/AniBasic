@@ -226,41 +226,51 @@ fun LibrarySkeleton(
     }
 }
 
+/**
+ * Mirrors the Gilded Night Search loading state while results arrive: a full-span results heading
+ * with count chip and sort line, then the artwork-first poster grid. The caller supplies its own
+ * horizontal padding (Search renders this inside a padded grid), and every placeholder uses the
+ * theme's tonal skeleton material rather than glass.
+ */
 @Composable
-fun SearchSkeleton(modifier: Modifier = Modifier) {
+fun SearchSkeleton(
+    modifier: Modifier = Modifier,
+    aspectRatio: Float = 0.67f,
+) {
+    val tiny = RoundedCornerShape(AniRadius.tiny)
+    val pill = RoundedCornerShape(50)
     SkeletonShimmer {
         Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SkeletonBone(modifier = Modifier.width(88.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.tiny))
-            SkeletonBone(modifier = Modifier.width(190.dp).height(36.dp), shape = RoundedCornerShape(10.dp))
-            Spacer(Modifier.height(2.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(64.dp, 78.dp, 70.dp, 88.dp).forEach { w ->
-                    SkeletonBone(modifier = Modifier.width(w).height(32.dp), shape = RoundedCornerShape(50))
-                }
+            // Results heading row: title on the left, count chip trailing.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkeletonBone(modifier = Modifier.width(92.dp).height(20.dp), shape = RoundedCornerShape(8.dp))
+                Spacer(Modifier.weight(1f))
+                SkeletonBone(modifier = Modifier.width(78.dp).height(24.dp), shape = pill)
             }
+            // Sort summary line plus provider note.
+            SkeletonBone(modifier = Modifier.width(148.dp).height(10.dp), shape = tiny)
+            SkeletonBone(modifier = Modifier.width(112.dp).height(10.dp), shape = tiny)
             Spacer(Modifier.height(4.dp))
-            repeat(5) {
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    SkeletonBone(
-                        modifier = Modifier.width(68.dp).height(100.dp),
-                        shape = MaterialTheme.shapes.small,
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f).padding(top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp),
-                    ) {
-                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.68f).height(18.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.42f).height(11.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                        SkeletonBone(modifier = Modifier.fillMaxWidth().height(10.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                        SkeletonBone(modifier = Modifier.fillMaxWidth(0.8f).height(10.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            // Two-column poster grid with the same card hierarchy as loaded results.
+            repeat(3) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    repeat(2) {
+                        PosterCardSkeleton(
+                            modifier = Modifier.weight(1f),
+                            aspectRatio = aspectRatio,
+                        )
                     }
                 }
+                if (it < 2) Spacer(Modifier.height(6.dp))
             }
         }
     }
