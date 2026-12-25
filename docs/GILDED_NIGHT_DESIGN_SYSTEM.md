@@ -434,3 +434,32 @@ Existing `AniGradientTokensTest`, `StatusPaletteTest`, `AppearanceSettingsTest` 
 - **Credit sheet and links**: every roster card/row opens `CreditInfoSheet` via `openCreditProfile`. `onOpenUrl` opens the real AniList search/source URL externally (`openCreditUrl`, `runCatching` + `ACTION_VIEW`); `onOpenWork` opens `work.siteUrl` when non-blank; `onOpenCharacter` opens a nested character sheet only for a positive real character id. `CreditInfoSheet` is unchanged.
 - **Accessibility and glass restraint**: portraits use `"Portrait of <name>"`, `"Character portrait of <name>"`, `"Voice actor portrait of <name>"` or `"Studio logo for <name>"` only for real images; initials fall back to one/two letters (or `?`) with `clearAndSetSemantics {}` so they are not announced as meaningless images. Section labels use `heading()`; tabs expose `Role.Tab` + selected; cards/rows expose `Role.Button` with descriptive `onClickLabel`s; controls meet 44–48dp targets (icon buttons 48dp, tabs 44dp inner/48dp track, VA rows 52dp, person/organisation rows 68dp, featured cards 132dp). Text wraps/truncates with `maxLines`/`TextOverflow.Ellipsis`. No `AniGlassSurface`, legacy `AniPill`, blur or glow is used; surfaces are solid `aniContentSurface`/`surfaceVariant`; press feedback uses shared `pressScale`.
 - **Pure helpers and tests**: `CreditsPresentation.kt` is Compose-free (tabs/empty copy, role priority/word-boundary detection, featured split, grouping, initials, character/VA labels, filtering, production helpers, stable lazy keys, URL encoding with `%20`, `CreditInfo` builders, subtitle) and `CreditsPresentationTest` adds 12 tests alongside the unchanged `CreditsGroupingTest` (5 tests).
+
+---
+
+## 20. Shared settings & content primitives (Phase 3I)
+
+Phase 3I extracts the reusable Gilded Night presentation pieces that the remaining screen migrations depend on. No screen workflow, ViewModel, repository, navigation, persistence key or dependency changed.
+
+### New / extracted components
+
+| Component | File | Responsibility / intended consumers |
+| --- | --- | --- |
+| `AniSettingsSectionLabel` | `ui/components/SettingsComponents.kt` | Grouped settings heading using `AniType.sectionTitle`, heading semantics and spacing tokens. Settings family (`SectionLabel` alias in `SettingsScreen.kt`). |
+| `AniSettingsCard` | `ui/components/SettingsComponents.kt` | Solid grouped settings panel on `aniContentSurface` (no glass), radius `MaterialTheme.shapes.large`. Settings family (`SettingsCard` alias). |
+| `AniSettingsToggleRow` | `ui/components/SettingsComponents.kt` | Title + supporting description + trailing switch; switch is the only toggle target; >=48dp minimum row height. Settings family (`ToggleRow` alias). |
+| `AniSettingsLinkRow` | `ui/components/SettingsComponents.kt` | Navigation/dialog settings row with leading icon tile, title, subtitle, trailing chevron, `Role.Button` and `pressScale`. Settings family (`SettingLinkRow` alias). |
+| `AniContentCard` | `ui/components/ContentComponents.kt` | Solid content container on `aniContentSurface` with configurable shape, `raised` and padding; replaces legacy glass `AniCard` for future content cards/notices. |
+| `AniEmptyState` | `ui/components/ContentComponents.kt` | Compact solid empty state: gold medallion icon, heading, message and optional single primary action. Follows the Library/Discover pattern. |
+| `AniErrorState` | `ui/components/ContentComponents.kt` | Compact solid error state: error medallion, heading, message and single retry action. |
+| `AniAccentSwatch` | `ui/components/ContentComponents.kt` | Shared accent swatch: 38dp circle inside a >=48dp target, optional caption, `Role.RadioButton` + `selected`, selected ring + inner ink dot (never colour alone). Used by `AccentColorPicker` and the Settings appearance swatches. |
+| `AniActionPill` | `ui/components/AniComponents.kt` | Imperative action pill with `Role.Button` and no selected state; `primary` gold fill or tonal solid surface, optional icon, disabled state. Use for Connect/Disconnect/Clear/Retry/Load more/Add to collection. |
+
+### Usage rules
+
+- **Pills:** `AniPill` remains the single-choice/filter control (`Role.Tab` + `selected`). Never use it for imperative actions — use `AniActionPill` so screen readers announce a button, not a tab. Phase 3I migrated the existing action call sites in Settings, Browse and Recommendations only; selection pills stay `AniPill`.
+- **Settings surfaces:** use `AniSettingsCard` + `AniSettingsLinkRow` / `AniSettingsToggleRow` and `AniSettingsSectionLabel`. Legacy `internal` names (`SectionLabel`, `SettingsCard`, `SettingLinkRow`, `ToggleRow`) in `SettingsScreen.kt` are thin aliases so existing screens (Appearance, NotificationSettings, ProfileCustomize, Collections) pick up the solid primitives without import churn; they should be replaced with the `AniSettings*` names during each screen's own redesign.
+- **Solid content:** prefer `AniContentCard` / `AniEmptyState` / `AniErrorState` for new or redesigned content. Legacy `AniCard`, `EmptyStateView` and `ErrorStateView` remain unchanged so already-migrated screens are not regressed; `Phase3NoticeCard` now renders on `AniContentCard`.
+- **Accents:** `AniAccentSwatch` is the only accent swatch implementation for new work; `AccentColorPicker` uses `accentSwatchRows`, `accentColorContentDescription` and `accentSwatchContentDescription` (Compose-free helpers in `ContentComponents.kt`).
+- **Previews and tests:** preview-only states live in `ui/components/SharedComponentsShowcase.kt` (not wired into navigation, no app data); `SharedComponentsTest` covers the pure accent-grid/description helpers. Compose interaction tests remain a documented gap until a Compose test rule is configured.
+- **Still deferred:** screen redesigns (3J–3O), destructive-action confirmations, dialog error placement, appearance-editor ownership, and legacy `AniCard`/`EmptyStateView`/`ErrorStateView` call-site migration.

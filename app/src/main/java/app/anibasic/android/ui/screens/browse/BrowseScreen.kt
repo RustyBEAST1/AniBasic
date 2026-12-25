@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.AniMetaChip
+import app.anibasic.android.ui.components.AniActionPill
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPoster
 import app.anibasic.android.ui.components.AniScreenHeader
@@ -278,9 +279,8 @@ fun BrowseScreen(
                                             shape = AniShapes.pill,
                                         )
 
-                                        state.hasNextPage -> AniPill(
+                                        state.hasNextPage -> AniActionPill(
                                             label = "Load more",
-                                            selected = false,
                                             onClick = { viewModel.loadNextPage() },
                                         )
 
@@ -293,9 +293,8 @@ fun BrowseScreen(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
-                                            AniPill(
+                                            AniActionPill(
                                                 label = "Retry",
-                                                selected = false,
                                                 onClick = { viewModel.retry() },
                                             )
                                         }

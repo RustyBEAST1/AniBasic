@@ -48,6 +48,7 @@ import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.components.ListRowsSkeleton
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
+import app.anibasic.android.ui.components.AniActionPill
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.EmptyStateView
@@ -370,14 +371,12 @@ private fun RecommendationRow(
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AniPill(
+            AniActionPill(
                 label = "Add to Planned",
-                selected = false,
                 onClick = onAddToPlanned,
             )
-            AniPill(
+            AniActionPill(
                 label = "Add to collection",
-                selected = false,
                 onClick = onAddToCollection,
             )
         }

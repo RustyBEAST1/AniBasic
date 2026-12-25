@@ -1,19 +1,12 @@
 package app.anibasic.android.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -21,17 +14,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import app.anibasic.android.ui.theme.AniSpacingScale
+import app.anibasic.android.ui.theme.AniType
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.Phase3AccentPalette
 
@@ -53,7 +41,10 @@ internal fun phase3FieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
-/** Small labelled status/notice card used for result messages across the Phase 3 screens. */
+/**
+ * Small labelled status/notice card used for result messages across the Phase 3 screens.
+ * Rendered on a solid [AniContentCard] (Phase 3I) instead of the legacy glass card.
+ */
 @Composable
 fun Phase3NoticeCard(
     label: String,
@@ -61,23 +52,23 @@ fun Phase3NoticeCard(
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
 ) {
-    AniCard(
+    AniContentCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(AniSpacingScale.space4),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = AniType.cardTitleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(AniSpacingScale.space1))
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AniType.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -85,7 +76,7 @@ fun Phase3NoticeCard(
                 TextButton(onClick = onDismiss) {
                     Text(
                         text = "Dismiss",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AniType.button,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -94,37 +85,28 @@ fun Phase3NoticeCard(
     }
 }
 
-/** Circular accent swatches (two rows) for collections and profile customisation. */
+/**
+ * Accent swatches for collections and profile customisation, rendered with the shared
+ * [AniAccentSwatch] (Phase 3I) in a compact 5-column grid.
+ */
 @Composable
 fun AccentColorPicker(
     selected: Long,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Phase3AccentPalette.chunked(5).forEach { rowColors ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                rowColors.forEach { value ->
-                    val isSelected = value == selected
-                    val swatch = Color(value)
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(swatch)
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                } else {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                },
-                            )
-                            .semantics {
-                                role = Role.Button
-                                this.selected = isSelected
-                                contentDescription = if (isSelected) "Accent selected" else "Choose accent"
-                            }
-                            .clickable { onSelect(value) },
+    val colors = Phase3AccentPalette
+    val columns = AccentSwatchColumns
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2)) {
+        accentSwatchRows(colors, columns).forEachIndexed { rowIndex, rowColors ->
+            Row(horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space1)) {
+                rowColors.forEachIndexed { columnIndex, value ->
+                    val index = rowIndex * columns + columnIndex
+                    AniAccentSwatch(
+                        color = Color(value),
+                        selected = value == selected,
+                        onClick = { onSelect(value) },
+                        contentDescription = accentColorContentDescription(index, colors.size),
                     )
                 }
             }

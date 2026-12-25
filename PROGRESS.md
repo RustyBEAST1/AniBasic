@@ -244,6 +244,23 @@
 - [!] Device/emulator QA not run — `adb-unavailable`; all findings are code-derived and not runtime-verified
 - [!] Audit/planning only: **implementation not started**; Phase 3I awaits explicit owner approval. No commit/push; only `PHASE_3H_REMAINING_SCREENS_AUDIT.md` (new) and `PROGRESS.md` changed
 
+## Gilded Night UI Overhaul - Phase 3I (shared settings & content primitives, 2026-12-26)
+
+> Shared settings/content primitives and action-vs-selection semantics only; follows the Phase 3H audit §8/§9 3I row. No screen redesigns, no ViewModel/repository/use-case/domain/provider/Room/DataStore/navigation/Gradle/dependency/theme-palette/typography changes; no version bump or release changes. Baseline branch `anibasic-gilded-night-ui`, HEAD `92ded24c1793014e2f8bdd0f1f0475d3e5e39670`, version `2.7.5` / versionCode `24`.
+
+- [x] New `ui/components/SettingsComponents.kt`: `AniSettingsSectionLabel`, `AniSettingsCard`, `AniSettingsToggleRow`, `AniSettingsLinkRow` on `aniContentSurface` + `AniType` + spacing tokens (solid surfaces, heading/Button semantics, >=48dp rows); old `internal` names (`SectionLabel`, `SettingsCard`, `ToggleRow`, `SettingLinkRow`) in `SettingsScreen.kt` kept as thin aliases to limit churn in Appearance/NotificationSettings/ProfileCustomize/Collections
+- [x] New `ui/components/ContentComponents.kt`: `AniContentCard`, `AniEmptyState`, `AniErrorState`, `AniAccentSwatch` (38dp circle in 48dp target, `Role.RadioButton` + selected, selected ring + inner ink dot), pure accent-grid/description helpers (`AccentSwatchColumns`, `accentSwatchRows`, `accentSwatchContentDescription`, `accentColorContentDescription`)
+- [x] `AniComponents.kt`: added `AniActionPill` (`Role.Button`, no selected state, primary gold or tonal solid surface, optional icon/enabled); `AniPill` unchanged (`Role.Tab` + selected) for selection/filter use
+- [x] `Phase3Common.kt`: `Phase3NoticeCard` now renders on `AniContentCard`; `AccentColorPicker` now uses `AniAccentSwatch` + helpers in a 5-column grid; signatures unchanged
+- [x] Action-pill call-site migration only: Settings (Connect/Disconnect/Clear/Try again), Browse (Load more/Retry), Recommendations (Add to Planned/Add to collection); selection pills stay `AniPill`; Settings `AccentSwatch` delegates to `AniAccentSwatch`
+- [x] Legacy `AniCard`, `EmptyStateView`, `ErrorStateView`, `AccentDot`, `ChoiceRow`, destructive confirmations, dialog error placement and appearance-editor ownership left unchanged (deferred to 3J-3O)
+- [x] Preview-only `ui/components/SharedComponentsShowcase.kt` (3 previews, not wired into navigation, no fake app data); `SharedComponentsTest` adds 5 pure-helper tests
+- [x] Docs: `docs/GILDED_NIGHT_DESIGN_SYSTEM.md` §20 added (component table + usage rules); `PHASE_3I_VALIDATION.md` written
+- [x] Validation (fresh, JDK 17 + SDK at approved temp paths): `:app:testDebugUnitTest --rerun-tasks` **BUILD SUCCESSFUL** - **43 suites / 385 tests / 0 failures / 0 errors / 0 skipped** (`SharedComponentsTest` 5/5); `:app:lintDebug --rerun-tasks` **BUILD SUCCESSFUL in 2m 20s** - **0 errors, 37 warnings, 1 hint** (baseline unchanged; only touched-file issue is pre-existing `SetJavaScriptEnabled` in `SettingsScreen.kt`); `:app:assembleDebug -x exportVersionedDebugApk --rerun-tasks` **BUILD SUCCESSFUL in 1m 30s** - debug APK `app/build/outputs/apk/debug/app-debug.apk` 23,875,524 bytes SHA-256 `E0B5D5F68C6A00A6C033B5E04323059D26BEF17C61933067668EEF536031C40D`; `git diff --check` exit 0
+- [x] Release integrity: `releases/v2.7.5/AniBasic-2.7.5-debug.apk` SHA-256 `1E4A82725C64E16C508962DAD5A6C97C3BCF4BC680F392EB49FC6D5B7795CEFA` unchanged; no APK exported; no version bump
+- [!] Device/emulator QA, preview rendering and TalkBack/font-scale/touch-target checks not performed - `adb-unavailable`; Compose interaction tests not configured (no test dependency added)
+- [!] No commit/push; Phase 3H + Phase 3I changes remain uncommitted in the working tree. **Stopped after Phase 3I; Phase 3J awaits owner approval.**
+
 ## Phase 0 — Audit
 
 - [x] Git and baseline inspection

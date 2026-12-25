@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.AniSpacingScale
+import app.anibasic.android.ui.theme.AniType
 import app.anibasic.android.ui.theme.AppDimensions
 import app.anibasic.android.ui.theme.AppMotion
 import app.anibasic.android.ui.theme.LocalAniGradients
@@ -74,6 +76,7 @@ import app.anibasic.android.ui.theme.StatusPlanningLight
 import app.anibasic.android.ui.theme.StatusCompletedLight
 import app.anibasic.android.ui.theme.StatusOnHoldLight
 import app.anibasic.android.ui.theme.StatusDroppedLight
+import app.anibasic.android.ui.theme.aniContentSurface
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
 import java.util.Locale
@@ -650,6 +653,80 @@ fun AniPill(
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Imperative action pill: Role.Button semantics with no selected state. Use this (not [AniPill])
+ * for actions such as Connect, Disconnect, Clear, Retry, Load more and Add to collection.
+ * [AniPill] stays the single-choice/filter control with Role.Tab and selected semantics.
+ */
+@Composable
+fun AniActionPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    leadingIcon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = AniShapes.pill
+    val scheme = MaterialTheme.colorScheme
+    val contentColor = when {
+        !enabled -> scheme.onSurfaceVariant.copy(alpha = 0.6f)
+        primary -> scheme.onPrimary
+        else -> scheme.onSurface
+    }
+    val styled = modifier
+        .defaultMinSize(minHeight = 48.dp)
+        .pressScale(interactionSource, 0.96f)
+        .then(
+            if (primary) {
+                Modifier
+                    .clip(shape)
+                    .background(
+                        if (enabled) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.7f),
+                        shape,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (enabled) scheme.primary.copy(alpha = 0.9f) else scheme.outlineVariant,
+                        shape = shape,
+                    )
+            } else {
+                Modifier.aniContentSurface(shape = shape, raised = false)
+            },
+        )
+    Row(
+        modifier = styled
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = AniSpacingScale.space4, vertical = AniSpacingScale.space2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space1, Alignment.CenterHorizontally),
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(15.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = AniType.button,
+            color = contentColor,
+            fontWeight = if (primary) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

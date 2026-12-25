@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -43,8 +42,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,10 +82,16 @@ import app.anibasic.android.domain.model.ConflictPolicy
 import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.Provider
+import app.anibasic.android.ui.components.AniAccentSwatch
+import app.anibasic.android.ui.components.AniActionPill
 import app.anibasic.android.ui.components.AniScreenScaffold
+import app.anibasic.android.ui.components.AniSettingsCard
+import app.anibasic.android.ui.components.AniSettingsLinkRow
+import app.anibasic.android.ui.components.AniSettingsSectionLabel
+import app.anibasic.android.ui.components.AniSettingsToggleRow
+import app.anibasic.android.ui.components.accentSwatchContentDescription
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.LocalAniSurfaces
-import app.anibasic.android.ui.theme.SwatchCheckInk
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniPill
@@ -266,15 +269,14 @@ fun SettingsScreen(
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 if (account != null) {
-                                    AniPill(
+                                    AniActionPill(
                                         label = "Disconnect",
-                                        selected = false,
                                         onClick = { viewModel.disconnectProvider(provider) },
                                     )
                                 } else {
-                                    AniPill(
+                                    AniActionPill(
                                         label = "Connect",
-                                        selected = true,
+                                        primary = true,
                                         onClick = { viewModel.connectProvider(provider) },
                                     )
                                 }
@@ -387,9 +389,8 @@ fun SettingsScreen(
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
-                            AniPill(
+                            AniActionPill(
                                 label = "Clear",
-                                selected = false,
                                 onClick = { viewModel.clearSearchHistory() },
                             )
                         }
@@ -737,9 +738,9 @@ private fun AniListSignInDialog(
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(18.dp))
-                            AniPill(
+                            AniActionPill(
                                 label = "Try again",
-                                selected = true,
+                                primary = true,
                                 onClick = {
                                     errorMessage = null
                                     isLoading = true
@@ -820,33 +821,14 @@ private fun settingsFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 @Composable
-internal fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge.copy(
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-        ),
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp)
-            .semantics { heading() },
-    )
-}
+internal fun SectionLabel(text: String) = AniSettingsSectionLabel(text)
 
 @Composable
 internal fun SettingsCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AniCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-        content = content,
-    )
+    AniSettingsCard(modifier = modifier, content = content)
 }
 
 @Composable
@@ -855,48 +837,13 @@ private fun AccentSwatch(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val dot = preset.primaryDark
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(AniRadius.compact))
-            .semantics(mergeDescendants = true) {
-                role = Role.RadioButton
-                this.selected = selected
-                contentDescription = "${preset.label} accent"
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(dot)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant,
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(SwatchCheckInk),
-                )
-            }
-        }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = preset.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-    }
+    AniAccentSwatch(
+        color = preset.primaryDark,
+        selected = selected,
+        onClick = onClick,
+        contentDescription = accentSwatchContentDescription(preset.label),
+        label = preset.label,
+    )
 }
 
 @Composable
@@ -906,57 +853,12 @@ internal fun SettingLinkRow(
     subtitle: String,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pressScale(interactionSource, 0.985f)
-            .clip(RoundedCornerShape(AniRadius.control))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-        )
-    }
+    AniSettingsLinkRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -966,38 +868,12 @@ internal fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            ),
-        )
-    }
+    AniSettingsToggleRow(
+        title = title,
+        description = description,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    )
 }
 
 @Composable
