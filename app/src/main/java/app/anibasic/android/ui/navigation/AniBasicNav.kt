@@ -365,7 +365,7 @@ private fun AniBottomBar(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = if (compact) 46.dp else 50.dp)
+                    .heightIn(min = if (compact) 48.dp else 50.dp)
                     .clip(AniShapes.pill)
                     .drawBehind {
                         if (pillAlpha > 0.001f) {

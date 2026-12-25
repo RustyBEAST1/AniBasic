@@ -23,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
@@ -61,7 +61,6 @@ import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.Phase3NoticeCard
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.formatRating
-import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
 
 /**
@@ -102,7 +101,7 @@ fun CollectionDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
                         onClick = onBack,
                     )
@@ -393,7 +392,7 @@ private fun CollectionHeroCard(
             } else {
                 Text(
                     text = collection.name.trim().take(1).uppercase(),
-                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
+                    style = MaterialTheme.typography.displayMedium,
                     color = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -480,7 +479,7 @@ private fun CollectionItemRow(
             ) {
                 Text(
                     text = position.toString().padStart(2, '0'),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = AniDisplay, fontSize = 18.sp),
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

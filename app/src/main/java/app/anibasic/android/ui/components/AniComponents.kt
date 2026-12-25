@@ -49,7 +49,8 @@ import app.anibasic.android.domain.model.GridColumns
 import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.TrackingStatus
 import androidx.compose.ui.text.style.TextAlign
-import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniInk
+import app.anibasic.android.ui.theme.AniPorcelain
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.AppDimensions
 import app.anibasic.android.ui.theme.AppMotion
@@ -353,12 +354,8 @@ fun AniPoster(
             if (rank != null) {
                 Text(
                     text = rank.toString().padStart(2, '0'),
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = AniDisplay,
-                        fontSize = 34.sp,
-                        lineHeight = 34.sp,
-                    ),
-                    color = Color(0xFFF3EEE4),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = AniPorcelain,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = 10.dp, bottom = 4.dp),
@@ -524,24 +521,30 @@ fun SectionHeading(
                 val interactionSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .pressScale(interactionSource, 0.95f)
-                        .clip(AniShapes.pill)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AniShapes.pill)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
                             onClick = onAction,
-                        )
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
+                        ),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(AniShapes.pill)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AniShapes.pill)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
@@ -570,12 +573,8 @@ fun AniPill(
     val surfaces = LocalAniSurfaces.current
     val gradients = LocalAniGradients.current
     val shape = AniShapes.pill
-    val base = modifier
-        .defaultMinSize(minHeight = 40.dp)
-        .pressScale(interactionSource, 0.96f)
-        .clip(shape)
-    val styled = if (selected) {
-        base
+    val fill = if (selected) {
+        Modifier
             .background(
                 Brush.linearGradient(
                     if (accent == MaterialTheme.colorScheme.primary) gradients.selectedNav else listOf(accent, accent),
@@ -584,27 +583,37 @@ fun AniPill(
             )
             .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
     } else {
-        base
+        Modifier
             .background(surfaces.card, shape)
             .border(1.dp, surfaces.cardBorder, shape)
     }
+    // The 48dp touch target is the outer box; the visible pill keeps its compact height inside it.
     Box(
-        modifier = styled
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .pressScale(interactionSource, 0.96f)
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 this.selected = selected
             }
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .then(fill)
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -721,23 +730,33 @@ fun AniIconButton(
     val gradients = LocalAniGradients.current
     val scheme = MaterialTheme.colorScheme
     val fg = if (filled) scheme.onPrimary else tint
-    val interaction = modifier
-        .size(size)
-        .pressScale(interactionSource, 0.92f)
-        .clip(CircleShape)
-        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-        .semantics { role = Role.Button; this.contentDescription = contentDescription }
-    val styled = if (filled) {
-        interaction
+    val fill = if (filled) {
+        Modifier
             .background(Brush.linearGradient(gradients.selectedNav), CircleShape)
             .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
     } else {
-        interaction
+        Modifier
             .background(surfaces.floatingBar, CircleShape)
             .border(1.dp, surfaces.floatingBorder, CircleShape)
     }
-    Box(modifier = styled, contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.46f))
+    // Keep a 48dp touch target even when the visible circle is smaller.
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { role = Role.Button; this.contentDescription = contentDescription }
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .pressScale(interactionSource, 0.92f)
+                .clip(CircleShape)
+                .then(fill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.46f))
+        }
     }
 }
 
@@ -809,7 +828,7 @@ fun StatusBadge(
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color(0xCC0B0C10))
+            .background(AniInk.copy(alpha = 0.80f))
             .border(1.dp, color.copy(alpha = 0.70f), CircleShape)
             .padding(horizontal = if (showLabel) 8.dp else 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -825,7 +844,7 @@ fun StatusBadge(
             Text(
                 text = status.label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFFF3EEE4),
+                color = AniPorcelain,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )

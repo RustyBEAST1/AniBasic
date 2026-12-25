@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -87,39 +89,51 @@ fun Phase3NoticeCard(
     }
 }
 
-/** Circular accent swatches (two rows) for collections and profile customisation. */
+/**
+ * Circular accent swatches for collections and profile customisation. Swatches flow onto as many
+ * rows as the available width allows (five per row in wide cards, fewer inside dialogs), and each
+ * one keeps a 48dp touch target around its 34dp visual dot.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AccentColorPicker(
     selected: Long,
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Phase3AccentPalette.chunked(5).forEach { rowColors ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                rowColors.forEach { value ->
-                    val isSelected = value == selected
-                    val swatch = Color(value)
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(swatch)
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                } else {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                },
-                            )
-                            .semantics {
-                                role = Role.Button
-                                this.selected = isSelected
-                                contentDescription = if (isSelected) "Accent selected" else "Choose accent"
-                            }
-                            .clickable { onSelect(value) },
-                    )
-                }
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Phase3AccentPalette.forEach { value ->
+            val isSelected = value == selected
+            val swatch = Color(value)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .semantics {
+                        role = Role.Button
+                        this.selected = isSelected
+                        contentDescription = if (isSelected) "Accent selected" else "Choose accent"
+                    }
+                    .clickable { onSelect(value) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(swatch)
+                        .then(
+                            if (isSelected) {
+                                Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                            } else {
+                                Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                            },
+                        ),
+                )
             }
         }
     }

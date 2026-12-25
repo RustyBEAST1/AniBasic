@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,7 +37,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -165,7 +166,7 @@ fun LibraryScreen(
                         }
                         Spacer(Modifier.width(10.dp))
                         AniIconButton(
-                            icon = if (state.isGridView) Icons.Rounded.ViewList else Icons.Rounded.GridView,
+                            icon = if (state.isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
                             contentDescription = if (state.isGridView) "Switch to list view" else "Switch to grid view",
                             onClick = { viewModel.toggleViewMode() },
                         )
@@ -432,7 +433,7 @@ private fun LibrarySearchField(
         if (value.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(AniShapes.pill)
                     .clickable(
                         role = Role.Button,
@@ -462,27 +463,33 @@ private fun LibrarySortMenu(
     var expanded by remember { mutableStateOf(false) }
     val surfaces = LocalAniSurfaces.current
     Box {
-        Row(
+        Box(
             modifier = Modifier
-                .clip(AniShapes.pill)
-                .background(surfaces.card)
-                .border(1.dp, surfaces.cardBorder, AniShapes.pill)
-                .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true }
-                .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = current.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            Icon(
-                imageVector = Icons.Rounded.ArrowDropDown,
-                contentDescription = "Change library sort",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .clip(AniShapes.pill)
+                    .background(surfaces.card)
+                    .border(1.dp, surfaces.cardBorder, AniShapes.pill)
+                    .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = current.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ArrowDropDown,
+                    contentDescription = "Change library sort",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         DropdownMenu(
             expanded = expanded,

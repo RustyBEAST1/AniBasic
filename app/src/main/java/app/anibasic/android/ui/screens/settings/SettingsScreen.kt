@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,7 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
@@ -47,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +68,7 @@ import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniSwatchInk
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
@@ -109,7 +110,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AniIconButton(
-                        icon = Icons.Rounded.ArrowBack,
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
                         onClick = onBack,
                     )
@@ -584,6 +585,7 @@ private fun AccentSwatch(
     val dot = preset.primaryDark
     Column(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(AniRadius.compact))
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
@@ -611,7 +613,7 @@ private fun AccentSwatch(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF14110B)),
+                        .background(AniSwatchInk),
                 )
             }
         }

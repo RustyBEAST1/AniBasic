@@ -62,3 +62,9 @@ val StatusCompletedLight = Color(0xFF6437BD)
 val StatusOnHoldLight = Color(0xFF955600)
 val StatusDroppedLight = Color(0xFFC22B2B)
 val RatingGold = Color(0xFFF0A94B)
+
+/** Neutral hue for cancelled sync runs and other inert outcomes where no tracking status applies. */
+val StatusCancelled = Color(0xFF989EAB)
+
+/** Near-black ink used for glyphs and selection dots placed on bright accent swatches. */
+val AniSwatchInk = Color(0xFF14110B)

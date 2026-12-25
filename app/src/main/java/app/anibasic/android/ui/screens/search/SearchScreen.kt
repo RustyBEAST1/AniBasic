@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -449,7 +450,7 @@ private fun SearchField(
         if (query.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(AniShapes.pill)
                     .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = onClear),
                 contentAlignment = Alignment.Center,
@@ -464,37 +465,43 @@ private fun SearchField(
         } else {
             Spacer(Modifier.width(4.dp))
         }
-        Row(
+        Box(
             modifier = Modifier
-                .height(42.dp)
-                .clip(AniShapes.pill)
-                .background(
-                    if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    else MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else surfaces.cardBorder,
-                    shape = AniShapes.pill,
-                )
-                .clickable(role = Role.Button, onClickLabel = "Open filters", onClick = onOpenFilters)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = "Open filters", onClick = onOpenFilters),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.FilterList,
-                contentDescription = if (active) "Filters, $filterCount active" else "Filters",
-                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(19.dp),
-            )
-            if (active) {
-                Text(
-                    text = filterCount.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
+            Row(
+                modifier = Modifier
+                    .height(42.dp)
+                    .clip(AniShapes.pill)
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else surfaces.cardBorder,
+                        shape = AniShapes.pill,
+                    )
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FilterList,
+                    contentDescription = if (active) "Filters, $filterCount active" else "Filters",
+                    tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp),
                 )
+                if (active) {
+                    Text(
+                        text = filterCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
