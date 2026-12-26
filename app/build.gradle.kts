@@ -19,6 +19,22 @@ val localProps = Properties().apply {
     }
 }
 
+fun signingValue(name: String): String? =
+    localProps.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+
+val releaseKeystoreFile = signingValue("RELEASE_KEYSTORE_FILE")
+val releaseKeystorePassword = signingValue("RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("RELEASE_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseKeystoreFile,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+
 fun secret(vararg names: String, default: String = ""): String {
     for (name in names) {
         val fromLocal = localProps.getProperty(name)?.takeIf { it.isNotBlank() }
@@ -61,6 +77,17 @@ android {
         buildConfigField("String", "KITSU_CLIENT_SECRET", quoted("KITSU_CLIENT_SECRET", "ANIBASIC_KITSU_CLIENT_SECRET"))
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystoreFile!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -73,6 +100,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -195,3 +225,26 @@ fun registerVersionedApkExport(buildType: String) {
 
 registerVersionedApkExport("debug")
 registerVersionedApkExport("release")
+
+val validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    doLast {
+        if (!hasReleaseSigning) {
+            throw GradleException(
+                "Release signing is not configured. Provide RELEASE_KEYSTORE_FILE, " +
+                    "RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD " +
+                    "through the environment, Gradle properties, or ignored secrets.properties.",
+            )
+        }
+        val keystore = rootProject.file(releaseKeystoreFile!!)
+        if (!keystore.isFile) {
+            throw GradleException(
+                "Release keystore file was not found at ${keystore.absolutePath}. " +
+                    "Check RELEASE_KEYSTORE_FILE.",
+            )
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseSigning)
+}

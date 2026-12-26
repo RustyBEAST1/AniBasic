@@ -1,4 +1,4 @@
-name: Build debug APK
+name: Build Android APKs
 
 on:
   workflow_dispatch:
@@ -43,7 +43,9 @@ jobs:
         id: version
         run: |
           version=$(grep -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"(.*)".*/\1/')
+          version_code=$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' app/build.gradle.kts | head -n1 | grep -oE '[0-9]+' | head -n1)
           echo "value=${version:-0.0.0}" >> "$GITHUB_OUTPUT"
+          echo "code=${version_code:-0}" >> "$GITHUB_OUTPUT"
 
       - name: Run unit tests and build debug APK
         env:
@@ -93,3 +95,136 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest
           if-no-files-found: ignore
           retention-days: 14
+
+  release:
+    name: Signed release APK (manual)
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Read app version
+        id: version
+        run: |
+          version=$(grep -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"(.*)".*/\1/')
+          version_code=$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' app/build.gradle.kts | head -n1 | grep -oE '[0-9]+' | head -n1)
+          echo "value=${version:-0.0.0}" >> "$GITHUB_OUTPUT"
+          echo "code=${version_code:-0}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate release secrets
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          for name in RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::GitHub secret $name is not configured"
+              exit 1
+            fi
+          done
+
+      - name: Decode release keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::GitHub secret RELEASE_KEYSTORE_BASE64 is not configured"
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/anibasic-release.jks"
+          if [ ! -s "$RUNNER_TEMP/anibasic-release.jks" ]; then
+            echo "::error::Decoded release keystore is empty"
+            exit 1
+          fi
+
+      - name: Build signed release APK
+        env:
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/anibasic-release.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          ANIBASIC_ANILIST_CLIENT_ID: ${{ secrets.ANIBASIC_ANILIST_CLIENT_ID }}
+          ANIBASIC_ANILIST_CLIENT_SECRET: ${{ secrets.ANIBASIC_ANILIST_CLIENT_SECRET }}
+          ANIBASIC_ANILIST_REDIRECT_URI: ${{ secrets.ANIBASIC_ANILIST_REDIRECT_URI }}
+          ANIBASIC_MAL_CLIENT_ID: ${{ secrets.ANIBASIC_MAL_CLIENT_ID }}
+          ANIBASIC_MAL_REDIRECT_URI: ${{ secrets.ANIBASIC_MAL_REDIRECT_URI }}
+          ANIBASIC_KITSU_CLIENT_ID: ${{ secrets.ANIBASIC_KITSU_CLIENT_ID }}
+          ANIBASIC_KITSU_CLIENT_SECRET: ${{ secrets.ANIBASIC_KITSU_CLIENT_SECRET }}
+        run: >
+          ./gradlew :app:assembleRelease
+          -x exportVersionedReleaseApk --stacktrace
+
+      - name: Verify release APK
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          version_code="${{ steps.version.outputs.code }}"
+          apk="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -s "$apk" ]; then
+            echo "::error::Signed release APK was not produced at $apk"
+            exit 1
+          fi
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk/build-tools" ]; then
+            echo "::error::Android SDK build-tools are unavailable for APK verification"
+            exit 1
+          fi
+          build_tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          apksigner="$build_tools/apksigner"
+          aapt2="$build_tools/aapt2"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          badging="$("$aapt2" dump badging "$apk")"
+          echo "$badging" | grep -m1 '^package:'
+          echo "$badging" | grep -q "name='app.anibasic.android'" || { echo "::error::Unexpected application ID"; exit 1; }
+          echo "$badging" | grep -q "versionCode='${version_code}'" || { echo "::error::Unexpected versionCode"; exit 1; }
+          echo "$badging" | grep -q "versionName='${version}'" || { echo "::error::Unexpected versionName"; exit 1; }
+
+      - name: Prepare release artifact
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          mkdir -p ci-artifacts
+          cp app/build/outputs/apk/release/app-release.apk "ci-artifacts/AniBasic-${version}-release.apk"
+          sha256sum "ci-artifacts/AniBasic-${version}-release.apk" | tee ci-artifacts/SHA256SUMS.txt
+          {
+            echo "### Signed release APK built"
+            echo ""
+            echo "- Version: \`${version}\` (versionCode \`${{ steps.version.outputs.code }}\`)"
+            echo "- File: \`AniBasic-${version}-release.apk\`"
+            echo "- Signature: verified with \`apksigner\`"
+            echo ""
+            echo '```'
+            cat ci-artifacts/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AniBasic-${{ steps.version.outputs.value }}-release-apk
+          path: |
+            ci-artifacts/AniBasic-*.apk
+            ci-artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/anibasic-release.jks"

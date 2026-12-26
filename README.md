@@ -50,3 +50,26 @@ No API secrets are bundled or hardcoded. AniList, MyAnimeList and Kitsu all work
 - AniList redirect URI default: `anibasic://anilist-callback`
 - MyAnimeList redirect URI default: `anibasic://mal-callback`
 - AniList sign-in uses AniBasic's bundled AniList API client ID (implicit grant, redirect URI `anibasic://anilist-callback`); set `ANIBASIC_ANILIST_CLIENT_ID` (and optionally `ANIBASIC_ANILIST_CLIENT_SECRET`) to override it at build time.
+
+## Release signing & GitHub Actions
+
+Release APKs must be signed. `:app:assembleRelease` runs `validateReleaseSigning` and fails with a clear error if signing is not configured, so an unsigned release is never produced silently. The four signing values are read from ignored `secrets.properties`, Gradle properties, or environment variables (never commit them; `.gitignore` excludes `secrets.properties`, `*.jks` and `*.keystore`):
+
+| Value | Purpose |
+|---|---|
+| `RELEASE_KEYSTORE_FILE` | Path to the release keystore (e.g. `anibasic-release.jks`) |
+| `RELEASE_KEYSTORE_PASSWORD` | Keystore password |
+| `RELEASE_KEY_ALIAS` | Key alias (e.g. `anibasic`) |
+| `RELEASE_KEY_PASSWORD` | Key password |
+
+Local signed build, with those four values available in the environment:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+The build runs `exportVersionedReleaseApk`, which writes `releases/v<versionName>/AniBasic-<versionName>-release.apk` and refuses to overwrite an existing file. If that file already exists, bump `versionName` and `versionCode` in `app/build.gradle.kts` before building (see `AGENTS.md`).
+
+### GitHub Actions
+
+`.github/workflows/build-apk.yml` runs unit tests and builds the debug APK on pushes and pull requests using Temurin JDK 17. On manual **Run workflow** (`workflow_dispatch`), a **Signed release APK (manual)** job runs after the debug job succeeds. Using the repository secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`, it decodes the keystore to `$RUNNER_TEMP/anibasic-release.jks`, builds the signed release with `-x exportVersionedReleaseApk`, verifies the APK with `apksigner`/`aapt2`, uploads `AniBasic-<versionName>-release-apk` as an Actions artifact with its SHA-256, and removes the decoded keystore. CI does not write into `releases/` and does not bump the version.
