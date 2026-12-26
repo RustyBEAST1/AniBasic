@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -1424,8 +1425,11 @@ private fun ControlDeck(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(AniRadius.control))
-                .semantics { role = Role.Switch }
-                .clickable(onClick = onToggleFavourite)
+                .toggleable(
+                    value = entry.isFavourite,
+                    role = Role.Switch,
+                    onValueChange = { onToggleFavourite() },
+                )
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1637,7 +1641,7 @@ private fun SynopsisPanel(
                 val toggleInteraction = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 48.dp)
                         .pressScale(toggleInteraction, 0.95f)
                         .clip(AniShapes.pill)
                         .clickable(
@@ -1748,7 +1752,7 @@ private fun DetailsTagSection(
             val interaction = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 48.dp)
                     .pressScale(interaction, 0.95f)
                     .clip(AniShapes.pill)
                     .clickable(

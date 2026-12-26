@@ -380,6 +380,49 @@
 - [!] Remaining: per-row picker busy indicator while an add is in flight (ViewModel ignores duplicate adds); `setFeedback`/`addToPlanned` retain their prior per-card behavior without a local busy control; runtime QA gap for the whole overhaul; other screens (Activity, Browse, TrailerPlayer, CreditInfoSheet, legacy cleanup) untouched
 - [!] No commit/push; Phase 3M changes remain uncommitted in the working tree. **Stopped after Phase 3M; awaits owner approval.**
 
+## Gilded Night UI Overhaul - Phase 3P (Final QA, documentation reconciliation & release readiness, 2026-12-26)
+
+> Verification and documentation pass over Phases 3A–3O; no redesign, dependency upgrade, repository/domain/Room/manifest/Gradle change, version bump, APK export, commit or push. Audited baseline branch `anibasic-gilded-night-ui`, HEAD `f30b3a6a1db4c5825074d8bb213d73b62a76f9aa` (Phase 3O; parent `10c4983f5da396a4972265fae1c13417aa110c95`), version `2.7.5` / versionCode `24`. Full report: `PHASE_3P_FINAL_QA.md`; raw evidence: `PHASE_3P_VALIDATION.md`.
+
+### Phase 3A–3O reconciliation status
+
+| Phase | Commit | Final status |
+|---|---|---|
+| 3A Discover | `a443d23` | Complete — committed + validated; source rechecked; Discover legacy empty/error wrappers remain a documented design follow-up |
+| 3B Search | `1b81324` | Complete — committed + validated; source rechecked |
+| 3C Library | `d9b4117` | Complete — committed + validated; source rechecked |
+| 3D Calendar | `8a00ac5` | Complete — committed + validated; source rechecked |
+| 3E Profile | `a8e21e0` | Complete — committed + validated; source rechecked; one legacy `AniTonalButton` call remains a documented follow-up |
+| 3F Anime Details | `d75a829` | Complete — committed + validated; source rechecked; Phase 3P fixed two accessibility defects in this file |
+| 3G Staff & Credits | `92ded24` | Complete — committed + validated; source rechecked |
+| 3H Audit | `81df6e8` | Complete — audit/documentation only; findings reconciled |
+| 3I Shared primitives | `326e4ab` | Complete — committed + validated; shared primitives rechecked |
+| 3J Collections & CollectionDetail | `f82a45e` | Complete — committed + validated; source rechecked |
+| 3K Settings & Appearance | `0590867` | Complete — committed + validated; source rechecked; dual Settings/Appearance editor remains documented |
+| 3L NotificationSettings & ProfileCustomize | `a8e1e4a` | Complete — committed + validated; source rechecked; NotificationSettings still has no error surface (L-03) |
+| 3M Recommendations | `a80feed` | Complete — committed + validated; source rechecked |
+| 3N Activity & Browse | `10c4983` | Complete — committed + validated; source rechecked |
+| 3O TrailerPlayer, CreditInfoSheet & cleanup | `f30b3a6` | Complete — committed + validated; source rechecked |
+
+- [x] Baseline verified before edits: branch `anibasic-gilded-night-ui`, HEAD `f30b3a6`, parent `10c4983`; tracked tree clean; only preserved untracked user assets; release artifact matched expected size/SHA-256; version `2.7.5` / `24`; 15 Phase 3 commits from `fbf5de0` to `f30b3a6` with expected order.
+- [x] Phase 3P source fixes (only file changed: `app/src/main/java/app/anibasic/android/ui/screens/details/AnimeDetailsScreen.kt`): Favourite row now uses `toggleable(value = entry.isFavourite, role = Role.Switch, ...)` so accessibility services receive the on/off state; synopsis and tags expand/collapse rows raised from 40dp to 48dp minimum touch target. All other findings documented rather than redesigned.
+- [x] Screen/navigation coverage: all 17 routes present in `AniBasicNav.kt` and all 17 route screens root in `AniScreenScaffold`; five-tab dock preserved with `navigateTab` saved-state behavior; Activity keeps the dock (no own back affordance); `CreditInfoSheet` modal and dialogs source-inspected; scroll roots use `LocalAniInsets.current.contentBottom`; `MainActivity` edge-to-edge/cutout/OAuth wiring unchanged.
+- [x] Design-system findings: shared Gilded tokens/primitives aligned across migrated screens; dead legacy components removed with zero callers. Residual documented inconsistencies: Discover legacy `MidnightGlass.EmptyState`/`ErrorState` wrappers, Profile `AniTonalButton`, `AniPrimaryButton` legacy gradient/glass branch retained across 10 call sites, raw `dp`/`sp` drift, `surfaceContainerHigh` in CreditInfoSheet/OAuth dialog. No redesign performed in 3P.
+- [x] Architecture regression check: `git diff fbf5de0..HEAD` touches only UI screens/components, UI tests and docs (102 files); no Gradle/manifest/data/domain/DI/Room/navigation/theme-token changes. Six ViewModel diffs (`Collections`, `CollectionDetail`, `ProfileCustomize`, `Recommendations`, `Settings`, `Appearance`) reviewed as behavior-preserving/deliberate QA fixes (dialog-scoped errors, retry/confirmation/guard state). No regression found.
+- [x] Accessibility/responsive audit: roles/labels on custom clickables, decorative icons unlabelled, action icon controls labelled, 48dp targets on most controls; two defects fixed above. Remaining source concern to verify on device/TalkBack: clickable episode-count text in Details editor is a small text target; large-font/landscape/cutout/IME/TalkBack behavior unverified.
+- [x] WebView security audit: TrailerPlayer keeps validated video-ID regex, official YouTube embed/external URLs, strict exact YouTube host allow-list, only `www.youtube.com/embed/...` kept in WebView, other allowed links external, scheme/host look-alikes blocked, JS/DOM storage only for official embed, popups/multiple windows off, media gesture required, main-frame-only errors, WebView disposal/destroy and retry recreation; pure helper tests cover navigation/state. AniList OAuth WebView (`SettingsDialogs.kt`) keeps JS/DOM storage for sign-in, popup/multi-window off, error state, disposal; pre-existing lint `SetJavaScriptEnabled` at `:407` and broad `anibasic://` callback prefix/unrestricted navigation are documented residual hardening items.
+- [x] Fresh validation (after final Phase 3P edit, JDK 17 + SDK at approved temp paths, logs under `C:\Users\SONU\AppData\Local\Temp\opencode\phase3p-validation\`):
+  - `:app:testDebugUnitTest --rerun-tasks --console=plain` — **BUILD SUCCESSFUL in 1m 13s**, exit 0; **61 suites / 555 tests / 0 failures / 0 errors / 0 skipped** (XML aggregate time 8.445s).
+  - `:app:lintDebug --rerun-tasks --console=plain` — **BUILD SUCCESSFUL in 1m 41s**, exit 0; **0 errors / 36 warnings / 0 hints** (`GradleDependency` 18, `NewerVersionAvailable` 16, `AndroidGradlePluginVersion` 1, pre-existing `SetJavaScriptEnabled` 1 at `SettingsDialogs.kt:407`); zero findings in `AnimeDetailsScreen.kt`.
+  - `:app:assembleDebug -x exportVersionedDebugApk --rerun-tasks --console=plain` — **BUILD SUCCESSFUL in 1m 6s**, exit 0; debug APK `app/build/outputs/apk/debug/app-debug.apk` **23,957,444 bytes**, SHA-256 `A003065523E70324843107A920891B136641991037D8B651CC2D46753296EECB`; no versioned export.
+  - `git diff --check` exit 0 (LF/CRLF advisory only); `git diff --cached --check` exit 0; `git status` checked; history inspected (`HEAD`/parent/branch/15 commits as expected).
+- [x] Release artifact integrity: `releases/v2.7.5/AniBasic-2.7.5-debug.apk` remains **23,662,532 bytes**, SHA-256 `1E4A82725C64E16C508962DAD5A6C97C3BCF4BC680F392EB49FC6D5B7795CEFA`, modification time unchanged; never overwritten, recreated or exported.
+- [x] Version unchanged: `2.7.5` / `versionCode 24`.
+- [x] Documentation written/reconciled: `PHASE_3P_FINAL_QA.md` (sections 1–15), `PHASE_3P_VALIDATION.md`, this `PROGRESS.md` Phase 3P entry + 3A–3O status matrix, and `docs/GILDED_NIGHT_DESIGN_SYSTEM.md` status/limitations + Phase 3P accessibility updates.
+- [!] Runtime QA not performed: `adb=NOT_FOUND`, `emulator=NOT_FOUND`, temp SDK `adb.exe=False`, no device/emulator. Actual screen visuals, YouTube embed playback, WebView/OAuth runtime behavior, TalkBack, font scaling, landscape/cutout, sheet drag/nested scroll, press feedback, contrast over artwork, performance and memory remain unverified. No Compose/instrumented tests exist (`app/src/androidTest` absent).
+- [!] Known limitations documented: no runtime/device QA; residual design inconsistencies (Discover empty/error legacy wrappers, Profile `AniTonalButton`, gradient `AniPrimaryButton`, raw `dp`/`sp`, `surfaceContainerHigh`); accessibility device checks; OAuth WebView hardening; deliberate dual Settings/Appearance editor (M-04); NotificationSettings missing error surface (L-03); retained live legacy components; 35 dependency/plugin lint notices; protected release APK predates 3P fix.
+- [x] Release readiness classification: **CONDITIONALLY READY** — automated/source checks pass with no blocker found, but release confidence is conditional on owner device/emulator QA and acceptance/scheduling of documented residual findings. Not `NOT READY` because no critical regression was found; not `READY FOR RELEASE REVIEW` because runtime QA is entirely unperformed. Recommended next step: owner review, then device/emulator QA; release build/version bump/export only after approval (never overwrite `releases/v2.7.5/`).
+- [!] Git status after Phase 3P: tracked modifications `AnimeDetailsScreen.kt`, `PROGRESS.md`, `docs/GILDED_NIGHT_DESIGN_SYSTEM.md`; untracked Phase 3P reports `PHASE_3P_FINAL_QA.md` / `PHASE_3P_VALIDATION.md`; nothing staged, no commit, no push, no version bump, no release overwrite, no destructive Git operation. Pre-existing untracked user assets preserved untouched.
 ## Phase 0 — Audit
 
 - [x] Git and baseline inspection
