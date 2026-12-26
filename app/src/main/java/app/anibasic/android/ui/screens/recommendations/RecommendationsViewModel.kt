@@ -24,9 +24,12 @@ import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.domain.repository.PreferencesRepository
 import app.anibasic.android.domain.usecase.AddToLibraryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,6 +61,7 @@ data class RecommendationsUiState(
     val librarySize: Int = 0,
     val message: String? = null,
     val pendingCollectionAnime: Anime? = null,
+    val pickerError: String? = null,
 ) {
     val isEmpty: Boolean get() = sections.isEmpty()
 }
@@ -92,7 +96,11 @@ class RecommendationsViewModel @Inject constructor(
     private var provider: Provider = Provider.ANILIST
     private var message: String? = null
     private var pendingCollectionAnime: Anime? = null
+    private var pickerError: String? = null
+    private var pendingCollectionId: Long? = null
     private var loadJob: Job? = null
+    private var collectionAddJob: Job? = null
+    private var hasLoadedOnce = false
 
     init {
         viewModelScope.launch {
@@ -121,70 +129,87 @@ class RecommendationsViewModel @Inject constructor(
 
     fun refresh() {
         if (loadJob?.isActive == true) return
+        message = null
+        _uiState.value = _uiState.value.copy(
+            isLoading = !hasLoadedOnce,
+            isRefreshing = true,
+            message = null,
+        )
         loadJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, isRefreshing = true, message = null)
-            message = null
-            val prefs = runSuspendCatching { preferencesRepository.get() }.getOrNull()
-            provider = prefs?.defaultCatalogProvider ?: Provider.ANILIST
-            val now = LocalDate.now()
-            val season = AnimeSeason.fromMonth(now.monthValue)
-            var precomputedPicks: List<AnimeRecommendation>? = null
-            val (trendingResult, popularResult, seasonalResult) = coroutineScope {
-                val trendingCall = async { animeRepository.trending(provider, 1, 20) }
-                val popularCall = async { animeRepository.popular(provider, 1, 20) }
-                val seasonalCall = async { animeRepository.seasonal(provider, now.year, season, 1, 20) }
-                Triple(trendingCall.await(), popularCall.await(), seasonalCall.await())
-            }
-            val results = listOf(trendingResult, popularResult, seasonalResult)
-            val trendingItems = (trendingResult as? AppResult.Success)?.data?.items.orEmpty()
-            val popularItems = (popularResult as? AppResult.Success)?.data?.items.orEmpty()
-            val seasonalItems = (seasonalResult as? AppResult.Success)?.data?.items.orEmpty()
+            var completed = false
+            try {
+                val prefs = runSuspendCatching { preferencesRepository.get() }.getOrNull()
+                provider = prefs?.defaultCatalogProvider ?: Provider.ANILIST
+                val now = LocalDate.now()
+                val season = AnimeSeason.fromMonth(now.monthValue)
+                var precomputedPicks: List<AnimeRecommendation>? = null
+                val (trendingResult, popularResult, seasonalResult) = coroutineScope {
+                    val trendingCall = async { animeRepository.trending(provider, 1, 20) }
+                    val popularCall = async { animeRepository.popular(provider, 1, 20) }
+                    val seasonalCall = async { animeRepository.seasonal(provider, now.year, season, 1, 20) }
+                    Triple(trendingCall.await(), popularCall.await(), seasonalCall.await())
+                }
+                val results = listOf(trendingResult, popularResult, seasonalResult)
+                val trendingItems = (trendingResult as? AppResult.Success)?.data?.items.orEmpty()
+                val popularItems = (popularResult as? AppResult.Success)?.data?.items.orEmpty()
+                val seasonalItems = (seasonalResult as? AppResult.Success)?.data?.items.orEmpty()
 
-            if (trendingItems.isEmpty() && popularItems.isEmpty() && seasonalItems.isEmpty()) {
-                // Provider unreachable or empty: fall back to the locally cached picks.
-                val cached = runSuspendCatching { phase3Repository.getRecommendationCache(cacheKey(provider)) }
-                    .getOrDefault(emptyList())
-                val animeById = animeRepository.getAnimeByIds(cached.map { it.animeId }.distinct()).associateBy { it.id }
-                val hydrated = cached.mapNotNull { entry ->
-                    val anime = animeById[entry.animeId] ?: return@mapNotNull null
-                    val section = runCatching { RecommendationSection.valueOf(entry.section) }.getOrNull()
-                        ?: return@mapNotNull null
-                    AnimeRecommendation(anime = anime, section = section, reason = entry.reason, score = entry.score)
-                }
-                hasLiveData = false
-                candidates = emptyList()
-                trending = emptyList()
-                cachedFallback = hydrated
-                fromCache = hydrated.isNotEmpty()
-                val firstError = results.filterIsInstance<AppResult.Failure>().firstOrNull()?.error?.userMessage()
-                message = when {
-                    hydrated.isNotEmpty() ->
-                        "Couldn't refresh from ${provider.displayName}. Showing cached picks, re-filtered against your current library and feedback."
-                    firstError != null -> "Couldn't load picks: $firstError"
-                    else -> "${provider.displayName} returned no catalog titles to work with right now."
-                }
-            } else {
-                hasLiveData = true
-                fromCache = false
-                trending = trendingItems
-                candidates = (popularItems + seasonalItems).distinctBy { it.id }
-                cachedFallback = emptyList()
-                val built = RecommendationEngine.build(library, candidates, trending, feedback, now)
-                precomputedPicks = built
-                runSuspendCatching {
-                    phase3Repository.saveRecommendationCache(
-                        cacheKey(provider),
-                        built.map { CachedRecommendation(it.anime.id, it.section.name, it.reason, it.score) },
-                    )
-                }
-                val failed = results.count { it is AppResult.Failure }
-                message = if (failed > 0) {
-                    "Some ${provider.displayName} sources didn't respond, so these picks use the ones that did."
+                if (trendingItems.isEmpty() && popularItems.isEmpty() && seasonalItems.isEmpty()) {
+                    // Provider unreachable or empty: fall back to the locally cached picks.
+                    val cached = runSuspendCatching { phase3Repository.getRecommendationCache(cacheKey(provider)) }
+                        .getOrDefault(emptyList())
+                    val animeById = animeRepository.getAnimeByIds(cached.map { it.animeId }.distinct()).associateBy { it.id }
+                    val hydrated = cached.mapNotNull { entry ->
+                        val anime = animeById[entry.animeId] ?: return@mapNotNull null
+                        val section = runCatching { RecommendationSection.valueOf(entry.section) }.getOrNull()
+                            ?: return@mapNotNull null
+                        AnimeRecommendation(anime = anime, section = section, reason = entry.reason, score = entry.score)
+                    }
+                    hasLiveData = false
+                    candidates = emptyList()
+                    trending = emptyList()
+                    cachedFallback = hydrated
+                    fromCache = hydrated.isNotEmpty()
+                    val firstError = results.filterIsInstance<AppResult.Failure>().firstOrNull()?.error?.userMessage()
+                    message = when {
+                        hydrated.isNotEmpty() ->
+                            "Couldn't refresh from ${provider.displayName}. Showing cached picks, re-filtered against your current library and feedback."
+                        firstError != null -> "Couldn't load picks: $firstError"
+                        else -> "${provider.displayName} returned no catalog titles to work with right now."
+                    }
                 } else {
-                    null
+                    hasLiveData = true
+                    fromCache = false
+                    trending = trendingItems
+                    candidates = (popularItems + seasonalItems).distinctBy { it.id }
+                    cachedFallback = emptyList()
+                    val built = RecommendationEngine.build(library, candidates, trending, feedback, now)
+                    precomputedPicks = built
+                    runSuspendCatching {
+                        phase3Repository.saveRecommendationCache(
+                            cacheKey(provider),
+                            built.map { CachedRecommendation(it.anime.id, it.section.name, it.reason, it.score) },
+                        )
+                    }
+                    val failed = results.count { it is AppResult.Failure }
+                    message = if (failed > 0) {
+                        "Some ${provider.displayName} sources didn't respond, so these picks use the ones that did."
+                    } else {
+                        null
+                    }
                 }
+                recompute(precomputedPicks)
+                completed = true
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (throwable: Throwable) {
+                message = "Couldn't load picks: ${throwable.message ?: RECOMMENDATIONS_ERROR_FALLBACK}"
+                recompute()
+                completed = true
+            } finally {
+                if (completed) hasLoadedOnce = true
+                _uiState.value = _uiState.value.copy(isLoading = false, isRefreshing = false)
             }
-            recompute(precomputedPicks)
         }
     }
 
@@ -206,9 +231,9 @@ class RecommendationsViewModel @Inject constructor(
             }
             if (items.isEmpty()) null else RecommendationSectionUi(section = section, items = items)
         }
+        // Refresh flags are owned exclusively by refresh(); library/feedback/collection updates
+        // must not clear an in-flight refresh or introduce a busy state on their own.
         _uiState.value = _uiState.value.copy(
-            isLoading = false,
-            isRefreshing = false,
             provider = provider,
             hasLiveData = hasLiveData,
             fromCache = fromCache,
@@ -218,6 +243,7 @@ class RecommendationsViewModel @Inject constructor(
             librarySize = library.size,
             message = message,
             pendingCollectionAnime = pendingCollectionAnime,
+            pickerError = pickerError,
         )
     }
 
@@ -241,34 +267,70 @@ class RecommendationsViewModel @Inject constructor(
 
     fun requestAddToCollection(anime: Anime) {
         if (collections.isEmpty()) {
-            message = "No collections yet. Create one in Library > Collections first."
+            pendingCollectionAnime = null
+            pendingCollectionId = null
+            pickerError = null
+            message = RECOMMENDATIONS_PICKER_NO_COLLECTIONS
             recompute()
             return
         }
         pendingCollectionAnime = anime
+        pendingCollectionId = null
+        pickerError = null
+        message = null
         recompute()
     }
 
     fun dismissCollectionPicker() {
+        collectionAddJob?.cancel()
+        collectionAddJob = null
         pendingCollectionAnime = null
+        pendingCollectionId = null
+        pickerError = null
         recompute()
     }
 
     fun addToCollection(collectionId: Long) {
+        if (collectionAddJob?.isActive == true) return
         val anime = pendingCollectionAnime ?: return
-        viewModelScope.launch {
+        pendingCollectionId = collectionId
+        pickerError = null
+        message = null
+        _uiState.value = _uiState.value.copy(
+            message = null,
+            pickerError = null,
+            pendingCollectionAnime = anime,
+        )
+        collectionAddJob = viewModelScope.launch {
             val result = runSuspendCatching {
                 phase3Repository.addAnimeToCollection(collectionId, CollectionAnime.from(anime))
             }
-            val added = result.getOrNull()
+            currentCoroutineContext().ensureActive()
             val name = collections.firstOrNull { it.id == collectionId }?.name ?: "that collection"
-            message = when {
-                result.isFailure -> "Couldn't add ${anime.preferredTitle} to $name. Try again."
-                added == true -> "Added ${anime.preferredTitle} to $name."
-                else -> "${anime.preferredTitle} is already in $name."
+            when {
+                result.isFailure -> {
+                    pickerError = pickerAddFailure(anime.preferredTitle, name)
+                    message = null
+                }
+                result.getOrNull() == true -> {
+                    message = pickerAddSuccess(anime.preferredTitle, name)
+                    pendingCollectionAnime = null
+                    pendingCollectionId = null
+                    pickerError = null
+                }
+                else -> {
+                    message = pickerAddAlready(anime.preferredTitle, name)
+                    pendingCollectionAnime = null
+                    pendingCollectionId = null
+                    pickerError = null
+                }
             }
-            if (result.isSuccess) pendingCollectionAnime = null
             recompute()
         }
+    }
+
+    fun retryAddToCollection() {
+        val collectionId = pendingCollectionId ?: return
+        addToCollection(collectionId)
     }
 }

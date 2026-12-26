@@ -1,11 +1,14 @@
 package app.anibasic.android.ui.screens.recommendations
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,15 +20,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,37 +36,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.RecommendationFeedbackAction
-import app.anibasic.android.domain.model.RecommendationSection
-import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.components.ListRowsSkeleton
-import app.anibasic.android.ui.components.AniCard
-import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniActionPill
-import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniContentCard
+import app.anibasic.android.ui.components.AniEmptyState
+import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.AniScreenScaffold
+import app.anibasic.android.ui.components.Phase3NoticeCard
 import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
-import app.anibasic.android.ui.components.formatRating
-import app.anibasic.android.ui.components.metaLine
+import app.anibasic.android.ui.theme.AniLayout
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniSpacingScale
 import app.anibasic.android.ui.theme.LocalAniInsets
-import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.pressScale
 
 /**
- * Smart Recommendations screen. Every section is computed on the device by RecommendationEngine
- * from the real library plus the selected provider's catalog, and each pick carries its reason.
+ * Smart Recommendations screen (Gilded Night, Phase 3M). Every section is computed on the device
+ * by RecommendationEngine from the real library plus the selected provider's catalog, and each
+ * pick carries its reason. Recommendation cards are solid content surfaces; feedback and library
+ * actions are imperative action pills grouped in wrapping rows.
  */
 @Composable
 fun RecommendationsScreen(
@@ -76,106 +80,85 @@ fun RecommendationsScreen(
     AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
+            contentPadding = PaddingValues(
+                top = AniSpacingScale.space1,
+                bottom = LocalAniInsets.current.contentBottom,
+            ),
         ) {
-            item(key = "rec_top") {
+            item(key = RECOMMENDATIONS_KEY_TOP) {
                 AniScreenHeader(
-                    title = "Recommended for you.",
+                    title = RECOMMENDATIONS_TITLE,
                     onBack = onBack,
-                    subtitle = "Computed on this device from your library and the ${state.provider.displayName} catalog. Not a remote recommendation service - every pick lists its reason.",
+                    subtitle = recommendationsSubtitle(state.provider),
                     trailing = {
-                        AniIconButton(
-                            icon = Icons.Rounded.Refresh,
-                            contentDescription = "Refresh recommendations",
-                            onClick = { viewModel.refresh() },
+                        RecommendationsRefreshControl(
+                            isRefreshing = state.isRefreshing,
+                            onRefresh = viewModel::refresh,
                         )
                     },
                 )
             }
 
             if (state.isLoading) {
-                item(key = "rec_loading") {
-                    ListRowsSkeleton(rows = 4, rowHeight = 100.dp, contentPadding = PaddingValues(vertical = 4.dp))
+                item(key = RECOMMENDATIONS_KEY_LOADING) {
+                    RecommendationsSkeleton()
                 }
                 return@LazyColumn
             }
 
-            state.message?.let { message ->
-                item(key = "rec_message") {
-                    AniCard(
+            // A picker-scoped error or operation must never also appear behind the open dialog.
+            val pickerOpen = state.pendingCollectionAnime != null
+            state.message?.takeIf { !pickerOpen }?.let { message ->
+                item(key = RECOMMENDATIONS_KEY_MESSAGE) {
+                    Phase3NoticeCard(
+                        label = recommendationNoticeLabel(state.fromCache),
+                        text = message,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 8.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        contentPadding = PaddingValues(14.dp),
-                    ) {
-                        Text(
-                            text = if (state.fromCache) "Cached picks" else "Recommendation notes",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+                            .padding(horizontal = AniLayout.screenHorizontal)
+                            .padding(top = AniSpacingScale.space2),
+                    )
                 }
             }
 
             if (state.librarySize == 0 && state.sections.isNotEmpty()) {
-                item(key = "rec_hint") {
-                    AniCard(
+                item(key = RECOMMENDATIONS_KEY_HINT) {
+                    Phase3NoticeCard(
+                        label = RECOMMENDATIONS_EMPTY_LIBRARY_TITLE,
+                        text = emptyLibraryHint(),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 8.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        contentPadding = PaddingValues(14.dp),
-                    ) {
-                        Text(
-                            text = "Your library is empty",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = "With nothing tracked, picks come only from what is airing or well rated in the provider catalog. Add a few titles to your library to unlock Because You Watched, Similar Anime and favourite-genre picks.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                            .padding(horizontal = AniLayout.screenHorizontal)
+                            .padding(top = AniSpacingScale.space2),
+                    )
                 }
             }
 
             if (state.isEmpty) {
-                item(key = "rec_empty") {
-                    Column(modifier = Modifier.padding(top = 20.dp)) {
-                        EmptyStateView(
-                            title = "No picks yet",
-                            message = "Nothing in the ${state.provider.displayName} catalog matched your library without repeating something you already track. Refresh after the catalog or your library changes.",
-                            actionLabel = "Refresh",
-                            onAction = { viewModel.refresh() },
-                        )
-                    }
+                item(key = RECOMMENDATIONS_KEY_EMPTY) {
+                    val actionLabel = emptyStateActionLabel(state.isRefreshing)
+                    AniEmptyState(
+                        icon = Icons.Rounded.Lightbulb,
+                        title = RECOMMENDATIONS_EMPTY_TITLE,
+                        message = emptyRecommendationsMessage(state.provider, state.isRefreshing),
+                        modifier = Modifier
+                            .padding(horizontal = AniLayout.screenHorizontal)
+                            .padding(top = AniSpacingScale.space5),
+                        actionLabel = actionLabel,
+                        onAction = if (actionLabel != null) ({ viewModel.refresh() }) else null,
+                    )
                 }
             }
 
             state.sections.forEach { sectionUi ->
-                item(key = "rec_head_${sectionUi.section.name}") {
+                item(key = sectionHeaderKey(sectionUi.section)) {
                     SectionHeading(
                         title = sectionUi.section.title,
                         subtitle = sectionUi.section.subtitle,
-                        modifier = Modifier.padding(top = 20.dp),
+                        modifier = Modifier.padding(top = AniSpacingScale.space5),
                     )
                 }
                 items(
                     items = sectionUi.items,
-                    key = { "rec_${sectionUi.section.name}_${it.anime.id}" },
+                    key = { card -> recommendationItemKey(sectionUi.section, card.anime.id) },
                 ) { card ->
                     RecommendationRow(
                         card = card,
@@ -184,7 +167,10 @@ fun RecommendationsScreen(
                         onReact = { action -> viewModel.setFeedback(card.anime.id, action) },
                         onAddToPlanned = { viewModel.addToPlanned(card.anime) },
                         onAddToCollection = { viewModel.requestAddToCollection(card.anime) },
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(
+                            horizontal = AniLayout.screenHorizontal,
+                            vertical = AniSpacingScale.space1,
+                        ),
                     )
                 }
             }
@@ -193,62 +179,69 @@ fun RecommendationsScreen(
 
     val pending = state.pendingCollectionAnime
     if (pending != null) {
-        AlertDialog(
-            shape = MaterialTheme.shapes.extraLarge,
-            onDismissRequest = { viewModel.dismissCollectionPicker() },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            title = {
-                Text(
-                    text = "Add to collection",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            },
-            text = {
-                Column {
-                    Text(
-                        text = "Choose a collection for ${pending.preferredTitle}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    state.collections.forEach { collection ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(AniRadius.compact))
-                                .clickable { viewModel.addToCollection(collection.id) }
-                                .padding(vertical = 10.dp),
-                        ) {
-                            Text(
-                                text = collection.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = "${collection.items.size} title${if (collection.items.size == 1) "" else "s"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.dismissCollectionPicker() }) {
-                    Text(
-                        text = "Cancel",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
+        RecommendationCollectionPickerDialog(
+            pending = pending,
+            collections = state.collections,
+            error = state.pickerError,
+            onDismiss = viewModel::dismissCollectionPicker,
+            onSelectCollection = { collectionId -> viewModel.addToCollection(collectionId) },
+            onRetry = viewModel::retryAddToCollection,
         )
     }
 }
 
+/**
+ * Header refresh entry point. While a refresh is actually in flight it becomes a non-clickable
+ * 48dp disabled button with a spinner so the busy state is visible and duplicate taps are
+ * impossible; it has no click handler at all in that state.
+ */
+@Composable
+private fun RecommendationsRefreshControl(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val control = refreshControlPresentation(isRefreshing)
+    if (!control.busy) {
+        AniIconButton(
+            icon = Icons.Rounded.Refresh,
+            contentDescription = control.contentDescription,
+            onClick = onRefresh,
+            modifier = modifier,
+            enabled = control.enabled,
+        )
+        return
+    }
+    val shape = CircleShape
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    Box(
+        modifier = modifier
+            .size(AniLayout.touchTargetMin)
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = control.contentDescription
+                disabled()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(shape)
+                .background(LocalAniSurfaces.current.contentSurfaceRaised, shape)
+                .border(1.dp, outline, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                color = MaterialTheme.colorScheme.primary,
+                strokeWidth = 2.dp,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecommendationRow(
     card: RecommendationCard,
@@ -261,10 +254,10 @@ private fun RecommendationRow(
 ) {
     val anime = card.anime
     val interactionSource = remember { MutableInteractionSource() }
-    AniCard(
+    AniContentCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(AniSpacingScale.space3),
     ) {
         Row(
             modifier = Modifier
@@ -275,6 +268,7 @@ private fun RecommendationRow(
                     interactionSource = interactionSource,
                     indication = null,
                     role = Role.Button,
+                    onClickLabel = "Open ${anime.preferredTitle}",
                     onClick = onOpen,
                 ),
         ) {
@@ -294,11 +288,11 @@ private fun RecommendationRow(
                         rating = rating,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(4.dp),
+                            .padding(AniSpacingScale.space1),
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(AniSpacingScale.space3))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = anime.preferredTitle,
@@ -308,12 +302,9 @@ private fun RecommendationRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(3.dp))
-                val meta = listOfNotNull(
-                    anime.metaLine().takeIf { it.isNotBlank() },
-                    anime.averageRating?.let { "${formatRating(it)}/10" },
-                ).joinToString("  \u00B7  ")
+                val meta = recommendationMetaLine(anime)
                 if (meta.isNotBlank()) {
+                    Spacer(Modifier.height(AniSpacingScale.space1))
                     Text(
                         text = meta,
                         style = MaterialTheme.typography.labelSmall,
@@ -322,55 +313,45 @@ private fun RecommendationRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aniSurface(
-                            shape = RoundedCornerShape(AniRadius.compact),
-                            floating = false,
-                            shadow = false,
-                        )
-                        .padding(horizontal = 9.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Spacer(Modifier.height(AniSpacingScale.space2))
+                Row(verticalAlignment = Alignment.Top) {
                     Icon(
                         imageVector = Icons.Rounded.Lightbulb,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .size(15.dp),
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(AniSpacingScale.space2))
                     Text(
                         text = card.reason,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AniPill(
-                label = "Like",
-                selected = reaction == RecommendationFeedbackAction.LIKE,
-                onClick = { onReact(RecommendationFeedbackAction.LIKE) },
-            )
-            AniPill(
-                label = "Dislike",
-                selected = reaction == RecommendationFeedbackAction.DISLIKE,
-                onClick = { onReact(RecommendationFeedbackAction.DISLIKE) },
-            )
-            AniPill(
-                label = "Hide",
-                selected = reaction == RecommendationFeedbackAction.HIDE,
-                onClick = { onReact(RecommendationFeedbackAction.HIDE) },
-            )
+        Spacer(Modifier.height(AniSpacingScale.space3))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+        ) {
+            feedbackActions(reaction).forEach { item ->
+                AniActionPill(
+                    label = item.label,
+                    onClick = { onReact(item.action) },
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(Modifier.height(AniSpacingScale.space2))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
+        ) {
             AniActionPill(
                 label = "Add to Planned",
                 onClick = onAddToPlanned,
