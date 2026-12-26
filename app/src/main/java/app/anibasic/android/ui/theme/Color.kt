@@ -81,18 +81,10 @@ val StatusPlanningLight = Color(0xFF1A5FC4)
 val StatusCompletedLight = Color(0xFF6437BD)
 val StatusOnHoldLight = Color(0xFF955600)
 val StatusDroppedLight = Color(0xFFC22B2B)
-val RatingGold = Color(0xFFF2CE7A)
-val StatusNeutral = Color(0xFF989EAB)
+val RatingGold = Color(0xFFF0A94B)
 
-// Artwork overlay tokens: fixed light ink and shadow scrims that stay legible over any poster.
-val OverlayOnArtStrong = Color(0xFFFFFFFF)
-val OverlayOnArt = Color(0xFFFFFFFF)
-val OverlayOnArtMuted = Color(0xFFE8ECF1)
-val OverlayScrim = Color(0xFF080D14)
+/** Neutral hue for cancelled sync runs and other inert outcomes where no tracking status applies. */
+val StatusCancelled = Color(0xFF989EAB)
 
-// Appearance preview swatches (fixed miniature canvas inside style cards).
-val PreviewCanvasDark = Color(0xFF080D14)
-val PreviewCanvasLight = Color(0xFFF8F5EE)
-val PreviewInkDark = Color(0xFFFFFFFF)
-val PreviewInkLight = Color(0xFF15181D)
-val SwatchCheckInk = Color(0xFF0D0D0F)
+/** Near-black ink used for glyphs and selection dots placed on bright accent swatches. */
+val AniSwatchInk = Color(0xFF14110B)

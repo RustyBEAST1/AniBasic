@@ -49,8 +49,8 @@ import app.anibasic.android.domain.model.GridColumns
 import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.TrackingStatus
 import androidx.compose.ui.text.style.TextAlign
-import app.anibasic.android.ui.theme.AniDisplay
-import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniInk
+import app.anibasic.android.ui.theme.AniPorcelain
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.AppDimensions
 import app.anibasic.android.ui.theme.AppMotion
@@ -380,12 +380,8 @@ fun AniPoster(
             if (rank != null) {
                 Text(
                     text = rank.toString().padStart(2, '0'),
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = AniDisplay,
-                        fontSize = 34.sp,
-                        lineHeight = 34.sp,
-                    ),
-                    color = OverlayOnArt,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = AniPorcelain,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = 10.dp, bottom = 4.dp),
@@ -569,31 +565,30 @@ fun SectionHeading(
                 // The 48dp hit area keeps the compact action thumb-sized.
                 Row(
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .pressScale(interactionSource, 0.95f)
-                        .clip(AniShapes.pill)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.Button,
                             onClick = onAction,
-                        )
-                        .padding(start = 4.dp, end = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(AniShapes.pill)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AniShapes.pill)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
@@ -612,47 +607,47 @@ fun AniPill(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val shape = AniShapes.pill
-    val base = modifier
-        .defaultMinSize(minHeight = 48.dp)
-        .pressScale(interactionSource, 0.96f)
-    // Smoked Gold: pills are fully rounded; the selected state is a solid warm-gold fill with
-    // near-black ink so selection reads through shape and fill, not colour alone.
-    val styled = if (selected) {
-        base
-            .clip(shape)
-            .background(accent, shape)
-            .border(1.dp, accent.copy(alpha = 0.9f), shape)
+    val fill = if (selected) {
+        Modifier
+            .background(
+                Brush.linearGradient(
+                    if (accent == MaterialTheme.colorScheme.primary) gradients.selectedNav else listOf(accent, accent),
+                ),
+                shape,
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
     } else {
-        base.aniSurface(shape = shape, floating = true, shadow = false)
+        Modifier
+            .background(surfaces.card, shape)
+            .border(1.dp, surfaces.cardBorder, shape)
     }
-    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = styled
+    // The 48dp touch target is the outer box; the visible pill keeps its compact height inside it.
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .pressScale(interactionSource, 0.96f)
             .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 this.selected = selected
             }
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        if (leadingIcon != null) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(15.dp),
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .then(fill)
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -784,46 +779,32 @@ fun AniIconButton(
     val surfaces = LocalAniSurfaces.current
     val gradients = LocalAniGradients.current
     val scheme = MaterialTheme.colorScheme
-    val usesCta = filled && surfaces.useGlass && gradients.glassCta.isNotEmpty()
-    val fg = if (filled) {
-        if (usesCta) gradients.glassCtaContent else scheme.onPrimary
+    val fg = if (filled) scheme.onPrimary else tint
+    val fill = if (filled) {
+        Modifier
+            .background(Brush.linearGradient(gradients.selectedNav), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
     } else {
-        tint
+        Modifier
+            .background(surfaces.floatingBar, CircleShape)
+            .border(1.dp, surfaces.floatingBorder, CircleShape)
     }
-    // The clickable surface is always at least 48dp so the touch target clears the platform
-    // minimum, while the painted circle keeps the caller's visual size centred inside it.
+    // Keep a 48dp touch target even when the visible circle is smaller.
     Box(
         modifier = modifier
-            .size(maxOf(size, 48.dp))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .semantics { role = Role.Button; this.contentDescription = contentDescription },
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { role = Role.Button; this.contentDescription = contentDescription }
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val circle = Modifier
-            .size(size)
-            .pressScale(interactionSource, 0.92f)
-        val rim = gradients.glassRim
-        val glassRim = surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()
-        val styled = if (filled) {
-            val filledCircle = circle
+        Box(
+            modifier = Modifier
+                .size(size)
+                .pressScale(interactionSource, 0.92f)
                 .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        colors = if (usesCta) gradients.glassCta else gradients.selectedNav,
-                        start = Offset.Zero,
-                        end = Offset.Infinite,
-                    ),
-                    CircleShape,
-                )
-            if (glassRim) {
-                filledCircle.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), CircleShape)
-            } else {
-                filledCircle.border(1.dp, OverlayOnArtStrong.copy(alpha = 0.18f), CircleShape)
-            }
-        } else {
-            circle.aniSurface(shape = CircleShape, floating = true, shadow = false)
-        }
-        Box(modifier = styled, contentAlignment = Alignment.Center) {
+                .then(fill),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size * 0.46f))
         }
     }
@@ -898,7 +879,7 @@ fun StatusBadge(
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(OverlayScrim.copy(alpha = 0.80f))
+            .background(AniInk.copy(alpha = 0.80f))
             .border(1.dp, color.copy(alpha = 0.70f), CircleShape)
             .padding(horizontal = if (showLabel) 8.dp else 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -914,7 +895,7 @@ fun StatusBadge(
             Text(
                 text = status.label,
                 style = MaterialTheme.typography.labelSmall,
-                color = OverlayOnArt,
+                color = AniPorcelain,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )

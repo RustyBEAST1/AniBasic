@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.DropdownMenu
@@ -103,12 +104,34 @@ fun BrowseScreen(
         Column(
             modifier = Modifier.fillMaxSize(),
         ) {
-            AniScreenHeader(
-                title = state.category.label,
-                onBack = onBack,
-                trailing = {
-                    AniMetaChip(
-                        label = "${state.visibleItems.size}${if (state.hasNextPage) "+" else ""} titles",
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 6.dp)
+                    .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                    .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                AniIconButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "BROWSE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 1.8.sp,
+                    )
+                    Text(
+                        text = state.category.label,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
             )

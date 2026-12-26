@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -86,16 +87,33 @@ fun CollectionsScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "col_top") {
-                AniScreenHeader(
-                    title = "Collections",
-                    onBack = onBack,
-                    subtitle = "Group titles your own way - by mood, era or a marathon order. Collections are saved on this device and stay separate from your tracking statuses.",
-                    trailing = {
-                        AniIconButton(
-                            icon = Icons.Rounded.Add,
-                            contentDescription = "New collection",
-                            onClick = { viewModel.openCreate() },
-                            filled = true,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(start = 8.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "LIBRARY",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.8.sp,
+                        )
+                        Text(
+                            text = "Collections",
+                            style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                 )

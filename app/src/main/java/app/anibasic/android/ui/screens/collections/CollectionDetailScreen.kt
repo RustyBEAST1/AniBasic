@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
@@ -65,7 +66,6 @@ import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
-import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.pressScale
 
@@ -95,10 +95,36 @@ fun CollectionDetailScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "cd_top") {
-                AniScreenHeader(
-                    title = collection?.name ?: "Collection",
-                    onBack = onBack,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "COLLECTION",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.8.sp,
+                        )
+                        Text(
+                            text = collection?.name ?: "Collection",
+                            style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             state.message?.let { message ->
@@ -355,8 +381,8 @@ private fun CollectionHeroCard(
             } else {
                 Text(
                     text = collection.name.trim().take(1).uppercase(),
-                    style = MaterialTheme.typography.displayMedium.copy(fontFamily = AniDisplay),
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = Color.White.copy(alpha = 0.9f),
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
@@ -451,7 +477,7 @@ private fun CollectionItemRow(
             ) {
                 Text(
                     text = position.toString().padStart(2, '0'),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = AniDisplay, fontSize = 18.sp),
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

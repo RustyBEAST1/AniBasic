@@ -644,7 +644,7 @@ private fun SearchField(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(CircleShape)
+                    .clip(AniShapes.pill)
                     .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {
@@ -660,25 +660,41 @@ private fun SearchField(
         }
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
+                .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = "Open filters", onClick = onOpenFilters),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(primary.copy(alpha = if (active) 0.22f else 0.12f))
-                    .border(1.dp, primary.copy(alpha = if (active) 0.80f else 0.50f), CircleShape),
-                contentAlignment = Alignment.Center,
+                    .height(42.dp)
+                    .clip(AniShapes.pill)
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else surfaces.cardBorder,
+                        shape = AniShapes.pill,
+                    )
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Tune,
+                    imageVector = Icons.Rounded.FilterList,
                     contentDescription = if (active) "Filters, $filterCount active" else "Filters",
-                    tint = primary,
-                    modifier = Modifier.size(18.dp),
+                    tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp),
                 )
+                if (active) {
+                    Text(
+                        text = filterCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
             if (active) {
                 Box(

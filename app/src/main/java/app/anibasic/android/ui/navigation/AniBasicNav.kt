@@ -320,13 +320,97 @@ private fun AniBottomBar(
         NavBarStyle.DOCKED_BAR -> RoundedCornerShape(AniRadius.panel)
         NavBarStyle.COMPACT_ICONS -> AniShapes.nav
     }
-    GlassNavigationBar(
-        destinations = TopDestinations,
-        currentRoute = currentRoute,
-        onNavigate = onNavigate,
-        modifier = modifier,
-        showLabels = showLabels,
-        compact = compact,
-        shape = shape,
-    )
+    val compact = navBarStyle == NavBarStyle.COMPACT_ICONS
+    val labelsVisible = showLabels && !compact
+    val motionMillis = AppMotion.duration(220, appearance)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .aniSurface(shape = shape, floating = true, border = true)
+            .padding(horizontal = if (compact) 8.dp else 6.dp, vertical = if (compact) 6.dp else 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TopDestinations.forEach { dest ->
+            val selected = currentRoute == dest.route
+            val contentColor by animateColorAsState(
+                targetValue = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                animationSpec = tween(motionMillis),
+                label = "tabTint",
+            )
+            val pillAlpha by animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = AppMotion.standardTween(motionMillis),
+                label = "tabPill",
+            )
+            val interactionSource = remember { MutableInteractionSource() }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = if (compact) 48.dp else 50.dp)
+                    .clip(AniShapes.pill)
+                    .drawBehind {
+                        if (pillAlpha > 0.001f) {
+                            drawRoundRect(
+                                brush = Brush.linearGradient(
+                                    colors = gradients.selectedNav,
+                                    start = Offset(0f, 0f),
+                                    end = Offset(size.width, size.height),
+                                ),
+                                alpha = pillAlpha,
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                            )
+                            // Restrained glow hugging the selected pill.
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.14f * pillAlpha),
+                                topLeft = Offset(1f, 1f),
+                                size = Size(size.width - 2f, size.height - 2f),
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                                style = Stroke(width = 1f),
+                            )
+                        }
+                    }
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Tab
+                        this.selected = selected
+                        contentDescription = dest.label
+                    }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                    ) { onNavigate(dest.route) }
+                    .padding(horizontal = 3.dp, vertical = if (compact) 9.dp else 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = dest.icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(if (compact) 21.dp else 22.dp),
+                )
+                if (labelsVisible) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = dest.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = AniDisplay,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            letterSpacing = 0.1.sp,
+                        ),
+                        color = contentColor,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
 }

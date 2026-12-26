@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,7 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -87,8 +88,8 @@ import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.LocalAniSurfaces
-import app.anibasic.android.ui.theme.SwatchCheckInk
+import app.anibasic.android.ui.theme.AniSwatchInk
+import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniPill
@@ -120,10 +121,34 @@ fun SettingsScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = 44.dp),
         ) {
             item(key = "settings_top") {
-                AniScreenHeader(
-                    title = "Settings",
-                    onBack = onBack,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "PREFERENCES",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.8.sp,
+                        )
+                        Text(
+                            text = "Settings",
+                            style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
             }
 
             state.statusMessage?.let { message ->
@@ -858,6 +883,7 @@ private fun AccentSwatch(
     val dot = preset.primaryDark
     Column(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(AniRadius.compact))
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
@@ -885,7 +911,7 @@ private fun AccentSwatch(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(SwatchCheckInk),
+                        .background(AniSwatchInk),
                 )
             }
         }

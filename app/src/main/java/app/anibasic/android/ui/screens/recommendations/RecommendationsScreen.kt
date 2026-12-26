@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -79,15 +79,26 @@ fun RecommendationsScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "rec_top") {
-                AniScreenHeader(
-                    title = "Recommended for you.",
-                    onBack = onBack,
-                    subtitle = "Computed on this device from your library and the ${state.provider.displayName} catalog. Not a remote recommendation service - every pick lists its reason.",
-                    trailing = {
-                        AniIconButton(
-                            icon = Icons.Rounded.Refresh,
-                            contentDescription = "Refresh recommendations",
-                            onClick = { viewModel.refresh() },
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(start = 8.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "FOR YOU",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.8.sp,
                         )
                     },
                 )

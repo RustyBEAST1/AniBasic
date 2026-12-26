@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,10 +98,42 @@ fun NotificationSettingsScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 44.dp),
         ) {
             item(key = "notif_top") {
-                AniScreenHeader(
-                    title = "Smart alerts",
-                    onBack = onBack,
-                    subtitle = "Alerts are generated on this device from verified airing times for titles in Watching.",
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "NOTIFICATIONS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.8.sp,
+                        )
+                        Text(
+                            text = "Smart alerts",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            }
+
+            item(key = "notif_intro") {
+                Text(
+                    text = "Alerts are generated on this device from verified airing times for titles in Watching. Nothing is estimated, and the same episode is never announced twice.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 )
             }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -67,12 +69,7 @@ import app.anibasic.android.domain.model.PosterAspectRatio
 import app.anibasic.android.domain.model.PosterSize
 import app.anibasic.android.ui.components.AniBackground
 import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.PreviewCanvasDark
-import app.anibasic.android.ui.theme.PreviewCanvasLight
-import app.anibasic.android.ui.theme.PreviewInkDark
-import app.anibasic.android.ui.theme.PreviewInkLight
-import app.anibasic.android.ui.theme.SwatchCheckInk
+import app.anibasic.android.ui.theme.AniSwatchInk
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
@@ -111,11 +108,34 @@ fun AppearanceScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = 44.dp),
         ) {
             item(key = "appearance_top") {
-                AniScreenHeader(
-                    title = "Look & feel",
-                    onBack = onBack,
-                    subtitle = "Tune the theme, surfaces, motion, layout and Discover sections. Changes apply immediately and are stored on this device.",
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AniIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "APPEARANCE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.8.sp,
+                        )
+                        Text(
+                            text = "Look & feel",
+                            style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
             }
 
             // ---- Theme & colour -----------------------------------------------------------
@@ -563,6 +583,7 @@ private fun AccentDot(
 ) {
     Column(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(AniRadius.compact))
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
@@ -590,7 +611,7 @@ private fun AccentDot(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(SwatchCheckInk),
+                        .background(AniSwatchInk),
                 )
             }
         }

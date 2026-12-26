@@ -36,9 +36,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -145,6 +143,79 @@ fun LibraryScreen(
             verticalArrangement = Arrangement.spacedBy(if (state.isGridView) spacing.cardGap else 14.dp),
         ) {
             item(key = "lib_header", span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
+                        .padding(18.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "YOUR COLLECTION",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                letterSpacing = 1.8.sp,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "My Library",
+                                style = MaterialTheme.typography.displayMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = if (counts != null && counts.total > 0) {
+                                    "${counts.total} titles tracked  ·  ${counts.watching} watching  ·  ${counts.completed} completed"
+                                } else {
+                                    "Nothing tracked yet — start building your shelves"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        AniIconButton(
+                            icon = if (state.isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                            contentDescription = if (state.isGridView) "Switch to list view" else "Switch to grid view",
+                            onClick = { viewModel.toggleViewMode() },
+                        )
+                    }
+                    if (counts != null && counts.total > 0) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            LibraryStatChip(
+                                label = "Watching",
+                                value = counts.watching,
+                                color = adaptiveStatusColor(TrackingStatus.WATCHING),
+                                modifier = Modifier.weight(1f),
+                            )
+                            LibraryStatChip(
+                                label = "Completed",
+                                value = counts.completed,
+                                color = adaptiveStatusColor(TrackingStatus.COMPLETED),
+                                modifier = Modifier.weight(1f),
+                            )
+                            LibraryStatChip(
+                                label = "Planned",
+                                value = counts.planning,
+                                color = adaptiveStatusColor(TrackingStatus.PLANNING),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "lib_collections", span = { GridItemSpan(maxLineSpan) }) {
+                val gradients = LocalAniGradients.current
+                val shortcutShape = RoundedCornerShape(AniRadius.control)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -701,7 +772,7 @@ private fun LibrarySearchField(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(CircleShape)
+                    .clip(AniShapes.pill)
                     .clickable(
                         role = Role.Button,
                         onClickLabel = "Clear library filter",
@@ -736,28 +807,29 @@ private fun LibrarySortButton(
     Box {
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = "Sort library, ${current.label}",
-                    onClick = { expanded = true },
-                ),
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = "Change library sort") { expanded = true },
             contentAlignment = Alignment.Center,
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(primary.copy(alpha = 0.12f))
-                    .border(1.dp, primary.copy(alpha = 0.50f), CircleShape),
-                contentAlignment = Alignment.Center,
+                    .clip(AniShapes.pill)
+                    .background(surfaces.card)
+                    .border(1.dp, surfaces.cardBorder, AniShapes.pill)
+                    .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = current.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
                 Icon(
-                    imageVector = Icons.Rounded.Tune,
-                    contentDescription = null,
-                    tint = primary,
-                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.Rounded.ArrowDropDown,
+                    contentDescription = "Change library sort",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

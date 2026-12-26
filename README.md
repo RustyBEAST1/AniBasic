@@ -1,52 +1,177 @@
+<div align="center">
+
 # AniBasic
 
 **Your anime. Your journey.**
 
-AniBasic is a native Android anime discovery and tracking app built with Kotlin, Jetpack Compose and Material 3, wrapped in its own artwork-first design language ("Smoked Gold"). It brings **AniList**, **MyAnimeList** and **Kitsu** together behind one domain model and an offline-first Room database. Posters are resolved from **AniList** only (MAL and Kitsu titles are matched to their AniList cover), and AniList sign-in happens inside the app.
+[![Release](https://img.shields.io/badge/release-v1.4.0-F0A94B?style=for-the-badge&labelColor=101217)](https://github.com/RustyBEAST1/AniBasic/releases/tag/v1.4.0)
+[![Android](https://img.shields.io/badge/Android-API%2026%E2%80%9336-3DDC97?style=for-the-badge&labelColor=101217)](app/build.gradle.kts)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.0-B388FF?style=for-the-badge&labelColor=101217)](gradle/libs.versions.toml)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-5AA9FF?style=for-the-badge&labelColor=101217)](gradle/libs.versions.toml)
+[![Tests](https://img.shields.io/badge/unit%20tests-172%20passing-3DDC97?style=for-the-badge&labelColor=101217)](#build--run)
 
-> Version 2.7.5 - **Details, Staff & Credits and title preference**: Details now has a compact hero with a provider-labelled score spectrum and real all-time rank, provider ranking/favourite chips above the library actions, and one rectangular tags container that shows about five tags with a working Show more / Show less toggle. Staff & Credits was rebuilt with a compact top bar, Main Staff / Cast / Production segments, two featured staff cards, structured staff and cast rows with real portraits or initials, language-labelled voice-actor rows, and grouped studios plus real source material only. Trailers play in-app through YouTube's official embedded player (no autoplay, loading/error/retry, external YouTube fallback). Settings now has a Preferred anime title choice (English / Japanese) persisted in DataStore and applied app-wide. Added tests for title resolution/persistence, ranking chips, tag visibility, trailer URLs and credits grouping. Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual or trailer playback QA was available. Earlier: Version 2.7.4 - **Romaji titles**: Kitsu titles now prefer the romaji `en_jp` title instead of `canonicalTitle` and avoid the native Japanese title when English/romaji exists; Details' alternate-title line now shows English/romaji alternatives and never the native Japanese title (any kana/kanji candidate is skipped). Added Kitsu mapper tests. Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual QA was available. Earlier: Version 2.7.3 - **Bug-fix pass**: dropping progress below a known total no longer leaves a title Completed with a stale finish date (and changing away from Completed clears finish date); sync `DeleteLocal` and remote-deletion conflict resolution now also remove orphaned favourites and episode history; notification toggles persist and reschedule in order instead of racing; collection add failures show an error instead of claiming the title is already added; notification PendingIntent request codes are unique per alert; AniList `airingAt` is parsed as 64-bit; sync history message includes the deleted count. Added regression tests (`LibraryRepositoryProgressTest` + sync cleanup tests). Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual QA was available. Earlier: Version 2.7.2 - **Full-app gold mockup audit pass**: after auditing every UI file against the gold mockup, shared headings are bold white, section actions are plain gold text with a chevron, Credits shares the monogram helper and uses a separate gold `✦` footer, Library uses the mockup sliders menu with `· N` status badges and no footer line, Calendar drops the long footnote, and Discover, Browse, Profile, Activity, Search, Recommendations, Collections, Appearance, Credit profile and Notifications are aligned to the same translucent glass-pill vocabulary with gold accents (progress ring/bars now gold). Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual QA was available. Earlier: Version 2.7.1 - **Gold mockup polish pass**: fixed initials monograms on `·`-separated titles (no more punctuation initials), synopsis `Read more` now appears from real text-overflow measurement at any font scale, calendar timeline lines only connect consecutive dots (no overhang past the first/last row), My Library's Collections row shows the real shelf count and names from saved collections, filter/sort controls use the mockup's sliders icon, and the selected nav capsule gets a subtle glass rim highlight. Added unit tests for the monogram helper. Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual QA was available. Earlier: Version 2.7.0 - **Gold mockup clone follow-up**: the five showcase screens (Anime Detail, Staff & Credits, Search, My Library, Airing Calendar) are now cloned 1:1 to the gold reference board while keeping the existing palette and functionality: white bold titles, dark translucent glass cards with hairline rims, pill segmented controls (gold selected pill with black ink, muted blue-grey idle), floating pill nav, pill tag chips with colour dots, gold meta lines/icons, detail hero with meta line + glass score card, gold `Add to Library` pill with `Planning` dropdown and bell (opens a snackbar pointing to Calendar notification settings; no per-title reminder exists), synopsis card with gold icon tile and header-right Read more, library header from real counts + pill search + gold sort button + status segments + In Progress feature card + grouped timeline episode rows + Collections, and a calendar top bar with filter/schedule options, weekday pill strip, Up Next card and grouped timeline rows with truthful `Tracked` pills (derived only from real model fields; real local-zone times, no invented ranks/percentages/JST). Glass translucency lowered across surfaces for a genuinely translucent smoked-glass look without changing palette colours. Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual QA was available. Earlier: Version 2.6.0 - **Smoked Liquid Glass × Material 3 Expressive · Warm Gold Edition** UI overhaul: deep navy canvas (`#080D14`), adaptive smoked glass (`#172433`) and restrained warm gold (`#F2CE7A`). It restyles every route with rectangular gold-selected chips/segments/tags, a floating smoked-glass bottom navigation with spring gold capsule, compact numeric score block, synopsis with smooth Read more and nested rectangular tags below it, Staff & Credits screen (Main Staff / Cast / Production), Search provider segments + 2×2 category grid + nested genre groups, Library in-progress feature card, Calendar Up-next card with local-zone times, warm artwork overlay tokens and no mixed legacy styling. The 2.6.0 follow-up finishes the gold pass with a smoked-gold launcher icon, navy/gold artwork fallback, warm poster/badge scrims, gold defaults for new collections/profile accents and updated system-bar colours. Existing functionality, Room v5 schema, providers and stored preferences are unchanged (default world re-authored as "Smoked Gold", no migration needed). Verified via GitHub Actions (unit tests + debug APK); no device/emulator visual QA was available. Earlier: Version 2.3.2 - Poster resolution and sign-in update: **BetterPoster is removed** and every poster is resolved from **AniList** only (MAL and Kitsu catalog titles are matched to their AniList cover by ID or title and cached in Room), and **AniList sign-in now happens inside the app** in a WebView sheet that intercepts the redirect, with a paste-redirect fallback. AniList sign-in works out of the box: AniBasic ships its own AniList API client ID, so tapping Connect opens AniList's login page inside the app (enter your AniList username and password there) and redirects straight back; a build-time `ANIBASIC_ANILIST_CLIENT_ID` still overrides it. Includes the 2.2.0 V8 color worlds and AMOLED true-black fix, and the 2.0.x Phase 3 UI overhaul and reliability passes. 210 unit tests; verified via GitHub Actions (unit tests + debug APK). No device/emulator visual or sign-in QA was available; details are tracked in `PROGRESS.md` and `AUDIT_REPORT.md`. Earlier: Version 1.4.0 - **Floating Cinematic Interface** redesign. Every screen, dialog, sheet, loading state and the bottom navigation now share one premium cinematic system: floating translucent panels over a soft pre-blurred artwork backdrop, one shape scale (panels 24dp, cards 20dp, controls 16dp, sheets 28dp top corners, pills and a fully rounded floating navigation bar), one ember-derived gradient family, **Poppins** headings with **Roboto** body text, and layout-matched poster skeletons instead of spinners on every screen. All features, Room v5, providers and stored data are unchanged. Earlier: 1.3.0 added the cinematic launch, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications and Profile customisation; 1.2.1 added credit profiles; 1.2.0 added the details overhaul, trailer switch, status badges and search revamp; 1.1.0 rebuilt the UI.
+Track, discover, and plan anime across **AniList**, **MyAnimeList**, and **Kitsu** in one offline-first Android app — wrapped in the **Floating Cinematic (*Ink & Ember*)** interface.
 
-![Smoked Gold design reference: Details, Staff & Credits, Search, Library and Calendar](docs/images/showcase.png)
+[Download](#download--install) · [Features](#features) · [Screens](#screens) · [Design System](#design-system) · [Tech Stack](#tech-stack) · [Build & Run](#build--run) · [Credentials](#credentials)
 
-> The showcase image is a **Smoked Gold design reference board**, not a device screenshot - no emulator or device was available in the build environment.
+<br />
 
-## Design language — Smoked Liquid Glass (Warm Gold)
-- **Smoked Gold canvases** (`#080D14` / `#101925`) with smoked glass surfaces (`#172433`), warm ivory text (`#F3F5F7` / `#AAB5C2`) and restrained gold accents (`#F2CE7A` / `#E8C77E` / `#8E6B2D`). A warm-ivory light mode mirrors it. See `DESIGN.md` for the full token and component system.
-- **Poppins** for headings, screen titles and important labels, **Roboto** for body text, descriptions, metadata and long-form content - both bundled under the SIL Open Font License (`docs/OFL_Poppins.txt`, `docs/OFL_Roboto.txt`).
-- **One shape scale and one gradient family** - `AniRadius` (compact 12dp, control 16dp, card 20dp, panel 24dp, sheet 28dp), pills at 50% and the bottom bar fully rounded; every gradient (primary buttons, selected navigation, focus stroke, panel sheen, hero/backdrop scrims, featured wash) comes from `AniGradients`, derived from the active accent.
-- **Selective smoked-glass layers over a soft blurred backdrop** - the floating bottom navigation, search/filter controls, toolbars, selected controls, sheets and feature cards use layered glass (translucent fill, tonal gradient, warm rim highlight, sheen and soft shadow) rather than every list row. Behind them `CinematicBackdrop` draws a pre-blurred, cached 64x96 version of the focused artwork under a tonal scrim so text stays readable; foreground artwork and text are never blurred. Minimal style, simplified glass and the Solid background turn glass effects off; the blur is never applied per list item or in real time.
-- **A distinct layout per section** rather than one repeated poster grid, unified by the same floating header panels, shapes, typography and motion.
-- **Layout-matched skeletons on every screen** - Discover, Search, Library, Details, Calendar, Profile, Collections, Recommendations, Notifications, the related-anime rail and the credit profile sheet all render poster-shaped shimmer bones that cross-fade into real artwork. There are no spinners or mascots in the UI, every skeleton screen shares one shimmer clock, and all motion collapses to static tonal blocks under reduced motion.
-- **Cinematic launch** - one short logo reveal per cold start (smoked navy ink, a warm gold bloom light, a thin gold streak, the emblem and wordmark, then Discover) plays over the already-loading app and becomes a still title card under reduced motion.
-- **Readable status colours** — Watching green, Planned blue, Completed purple, On Hold amber, Dropped red — shown only for anime you actually track, with separate dark- and light-theme hues.
+<img src="docs/images/hero.png" alt="AniBasic 1.4.0 — Your anime. Your journey." width="100%" />
 
-## Sections
-| Tab / entry | What it does |
+</div>
+
+---
+
+> **Latest Release — [v1.4.0 (Floating Cinematic Interface)](https://github.com/RustyBEAST1/AniBasic/releases/tag/v1.4.0)**  
+> A unified visual redesign across every screen, dialog, sheet, skeleton state, and the floating bottom navigation bar.  
+> [Download Debug APK (`AniBasic-1.4.0-debug.apk`)](https://github.com/RustyBEAST1/AniBasic/releases/download/v1.4.0/AniBasic-1.4.0-debug.apk) · Release build (unsigned): [`AniBasic-1.4.0-release.apk`](releases/v1.4.0/AniBasic-1.4.0-release.apk) · Local archive: [`releases/v1.4.0/`](releases/v1.4.0)
+
+---
+
+## Visual Showcase
+
+<div align="center">
+  <img src="docs/images/showcase.png" alt="Discover, My Library, and Details in the Floating Cinematic Interface" width="100%" />
+  <p><em>Design renders built from AniBasic's real theme tokens and bundled fonts (Poppins &amp; Roboto).</em></p>
+</div>
+
+---
+
+## Download & Install
+
+1. Download the latest APK:
+   - **Debug APK (signed, installs right away):** [`AniBasic-1.4.0-debug.apk`](https://github.com/RustyBEAST1/AniBasic/releases/download/v1.4.0/AniBasic-1.4.0-debug.apk) from [GitHub Releases v1.4.0](https://github.com/RustyBEAST1/AniBasic/releases/tag/v1.4.0) - 23.1 MB, debug-signed, installs alongside the release build as `app.anibasic.android.debug`. A copy also lives in the repo at [`releases/v1.4.0/`](releases/v1.4.0).
+   - **Release APK (R8-minified):** [`AniBasic-1.4.0-release.apk`](releases/v1.4.0/AniBasic-1.4.0-release.apk) - 3.6 MB, minified and resource-shrunk. It is **unsigned** (no release keystore is configured), so Android only installs it after you sign it with your own key.
+2. Open the `.apk` on your Android device (Android 8.0 / API 26 or newer) and allow installation from your browser or file manager if prompted.
+3. Launch **AniBasic** - track offline immediately, or connect **AniList**, **MyAnimeList**, or **Kitsu** in **Settings**.
+
+---
+
+## Features
+
+- **Multi-Provider Discovery & Sync** — Unifies **AniList**, **MyAnimeList**, and **Kitsu** behind one domain model and an offline-first **Room** (v5) database, with OAuth sign-in, sync history, and durable conflict tracking.
+- **BetterPoster Artwork Resolution** — Uses **BetterPoster** as the preferred poster source with automatic, invisible fallbacks and optional typographic fallback tiles.
+- **Offline-First Library & Custom Collections** — Filter by `Watching`, `Completed`, `Planned`, `On Hold`, or `Dropped`; sort, search, switch between grid and list views, and organize titles into custom curated shelves.
+- **Airing Calendar & Smart Notifications** — Local-time **Month**, **Week**, and **Upcoming** airing views for `Watching` titles, backed by **WorkManager** reminders, lead-time controls, quiet hours, and a delivery log.
+- **On-Device Smart Recommendations** — Six explainable rails (*Because You Watched*, *Similar Anime*, *Popular In Your Favourite Genres*, *Trending This Season*, *Hidden Gems*, *Continue Exploring*) computed locally from your library metadata.
+- **Rich Details & Activity Timeline** — Formatted synopses, toggleable trailers, relation rails, interactive character/VA/staff credit sheets, numeric episode stepper, and watch-time/streak analytics.
+- **Deep Personalization** — Editable profile (avatar, banner, bio, favourites) and a full Appearance Studio covering theme modes (`System`, `Light`, `Dark`, `AMOLED`), accent palettes, backdrop styles, glass intensity, font scaling, card radii, and poster fallback display.
+
+---
+
+## Screens
+
+| Section | Purpose |
 |---|---|
-| **Discover** | Featured hero with artwork-tinted atmosphere, Continue Watching, Trending, This Season, All-Time Popular, Recently Updated, a **For You** rail ranked by your library's genre affinity, and a **Recommended for you** entry into Smart Recommendations. Section order/visibility is configurable. |
-| **Search** | Prominent search field with debounce and stale-request cancellation across AniList, MyAnimeList and Kitsu; recent searches, suggestions, genre chips, a filter sheet (multi-select genres, year, season, format, airing status, minimum rating, sort) and lazy paginated results with deduplicated pages and real tracking badges. |
-| **Library** | A cinematic personal collection: floating header panel with library stats (titles, episodes watched, mean score), a gradient **Collections** shortcut tile, in-library search, status filters (Watching, Completed, Planned, On Hold, Dropped), sort, grid/list toggle, floating list rows with poster, progress and status badges, plus your own curated shelves. |
-| **Calendar** | Airing calendar for titles in **Watching**, built from AniList airing schedules and shown in local time: Month, Week and Upcoming views, next-episode countdown, title filter, hide/unhide, offline cache, refresh and explicit empty/unavailable states. Tapping a release opens Details. |
-| **Profile** | Editable identity (avatar, banner, display name, bio, favourite anime/genres/character/studio), library stats (completed, watching, planned, episodes, estimated watch time at 24 min/episode, top genres, most-watched year), privacy toggles, an Activity link, connected accounts, sync history and shortcuts to Edit profile, Notifications, Settings and Appearance. |
-| **Recommendations** (from Discover) | Six local, explainable sections - Because You Watched, Similar Anime, Popular In Your Favourite Genres, Trending This Season, Hidden Gems and Continue Exploring - computed on-device from library metadata and catalog candidates. Like, Dislike, Hide, Add to Planned, Add to collection, open Details or Refresh. |
-| **Collections** (from Library) | Create, edit and delete custom collections (name, description, optional https cover image, accent colour, optional public flag), add titles from your library or from Recommendations, remove them and reorder manually. Deleting a collection never deletes library entries. |
-| **Notifications** (from Profile) | Android 13+ permission prompt, master switch, category toggles, reminder lead time (5-120 min), check frequency (1-24 h), quiet hours, selected-titles-only mode, channel list and recent delivery log. Background checks use WorkManager and verified schedules of titles in Watching. |
-| **Activity** (from Profile) | Recent episode timeline, current streak, status counts, average rating, genre and monthly breakdown, and a watch-time estimate (24 min/episode heuristic) - all built from real progress and library rows. Keeps the bottom bar when opened. |
-| **Details** | Full-bleed artwork hero, formatted synopsis (paragraphs, bold/italic, no raw HTML), trailer card (switchable off in Settings), related-anime rail from provider relations, credits for authors, studios, characters with voice actors and staff (tap for an info sheet with the provider description, top works and voiced characters), tracking controls, numeric episode jump plus +/- stepper, rating, favourites and notes. |
-| **Browse / Settings / Appearance** | Full-screen catalogue browsing, account + sync settings (including **Show Anime Trailers**), and a complete appearance studio (incl. poster fallback display: Text default or Artwork). |
+| **Discover** | Featured hero with artwork-tinted atmosphere, *Continue Watching*, *Trending*, *This Season*, *All-Time Popular*, *Recently Updated*, a genre-affinity *For You* rail, and *Smart Recommendations* (configurable order & visibility). |
+| **Search** | Debounced search across AniList, MyAnimeList, and Kitsu with recent queries, genre chips, multi-filter sheet (genres, year, season, format, airing status, minimum rating, sort), and deduplicated pagination. |
+| **Library** | Floating stats header (titles, episodes watched, mean score), **Collections** shortcut, in-library search, status pills, sort, grid/list toggle, and status badges. |
+| **Calendar** | Airing schedule for `Watching` titles in local time with Month, Week, and Upcoming modes, next-episode countdowns, hide/unhide controls, and offline caching. |
+| **Profile** | Editable identity, watch-time estimate (`24 min/ep`), top genres, most-watched year, privacy toggles, connected accounts, sync history, and shortcuts to **Activity**, **Notifications**, **Settings**, and **Appearance**. |
+| **Details** | Full-bleed hero, clean HTML-free synopsis, optional trailer card, related titles, tappable author/studio/character/staff sheets, tracking controls, episode `+/-` & numeric jump, rating, and notes. |
+| **Collections & Recommendations** | Custom shelves (cover URL, accent color, manual reorder) that never delete underlying library entries, plus interactive recommendation feedback (`Like`, `Dislike`, `Hide`, quick-add). |
 
+---
 
-## Build & run
+## Design System
+
+AniBasic uses the **Floating Cinematic (*Ink & Ember*)** design language:
+
+- **Ink & Ember Palette** — Deep ink canvases (`#08090C` / `#101217`) with warm porcelain typography (`#F3EEE4`) and an ember accent (`#F0A94B`), mirrored by a warm-paper light theme (`#F2EEE6`) and pure black `AMOLED` mode.
+- **Typography** — **Poppins** for headings and labels paired with **Roboto** for body copy and metadata (both bundled under the SIL Open Font License).
+- **Translucent Floating Layers** — Cards, panels, inputs, sheets, and the pill-shaped bottom navigation float over `CinematicBackdrop`, a pre-blurred, cached artwork wash behind a tonal scrim (disabled automatically in Minimal style or Solid background mode).
+- **Zero-Spinner Loading & Reduced Motion** — Every screen renders layout-matched poster shimmer skeletons on a shared clock, collapsing to static tonal blocks when reduced motion is active, alongside a short cold-start logo reveal.
+
+<details>
+<summary><strong>Design tokens, shape scale &amp; status colors</strong></summary>
+
+| Token Group | Values |
+|---|---|
+| **Shape Scale (`AniRadius`)** | `compact` `12dp` · `control` `16dp` · `card` `20dp` *(configurable `16–24dp`)* · `panel` `24dp` · `sheet` `28dp` top corners · pills &amp; nav bar `50%` |
+| **Dark Palette** | Background `#08090C` · Surface `#101217` · Variant `#171A21` · Elevated `#1D212A` · OnBackground `#F3EEE4` |
+| **Light Palette** | Background `#F2EEE6` · Surface `#FFFFFF` · Variant `#E8E3D9` · Elevated `#FFFCF7` · OnBackground `#14151A` |
+| **Status Hues (Dark / Light)** | Watching `#3DDC97` / `#0B7A52` · Planned `#5AA9FF` / `#1A5FC4` · Completed `#B388FF` / `#6437BD` · On Hold `#F5B04C` / `#955600` · Dropped `#F26D6D` / `#C22B2B` |
+| **Gradient Family (`AniGradients`)** | Primary CTAs, selected nav, focus strokes, panel sheens, hero/backdrop scrims, and featured washes derived from the active accent |
+
+</details>
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Language & Build** | Kotlin `2.2.0` · AGP `8.11.1` · KSP · Compile/Target SDK `36` · Min SDK `26` |
+| **UI** | Jetpack Compose (`2025.06.01` BOM) · Material 3 · Navigation Compose |
+| **DI & Async** | Hilt `2.56.2` · Kotlin Coroutines `1.10.2` · WorkManager `2.10.2` |
+| **Persistence** | Room `2.7.2` (schema v5 with explicit migrations) · DataStore Preferences |
+| **Networking & Media** | Retrofit `2.11.0` · OkHttp `4.12.0` · Kotlinx Serialization `1.8.1` · Coil `2.7.0` · Chrome Custom Tabs (`androidx.browser`) |
+| **Testing** | JUnit 4 · Robolectric · MockWebServer · Turbine · Room Testing |
+
+---
+
+## Build & Run
+
+**Windows (PowerShell):**
 ```powershell
-.\gradlew.bat :app:assembleDebug        # APK -> app/build/outputs/apk/debug/
-.\gradlew.bat :app:testDebugUnitTest    # 210 unit tests
-.\gradlew.bat :app:lintDebug            # Android Lint
+.\gradlew.bat :app:assembleDebug        # Builds debug APK -> app/build/outputs/apk/debug/
+.\gradlew.bat :app:assembleRelease      # Builds R8-minified release APK -> app/build/outputs/apk/release/
+.\gradlew.bat :app:testDebugUnitTest    # Runs all 172 unit tests (20 test files)
+.\gradlew.bat :app:lintDebug            # Runs Android Lint
 ```
-`assembleDebug` automatically runs `exportVersionedDebugApk`, which copies the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refuses to overwrite an existing file (see `AGENTS.md`). Current release: `releases/v2.7.5/AniBasic-2.7.5-debug.apk` (versionCode 24, debug variant `app.anibasic.android.debug`, SHA-256 `1e4a82725c64e16c508962dad5a6c97c3bcf4bc680f392eb49fc6d5b7795cefa`). Earlier `releases/v2.7.4/AniBasic-2.7.4-debug.apk` (versionCode 23, SHA-256 `db661244dc64199887e778947c45c9c9b1d59549489889ecdcf0f7bafa51b71d`); `releases/v2.7.3/AniBasic-2.7.3-debug.apk` (versionCode 22, SHA-256 `e4ece990923b7faf6a8dbf243b9c670ef8e7a2b3a74f208dd247f15099a63950`); `releases/v2.7.2/AniBasic-2.7.2-debug.apk` (versionCode 21, SHA-256 `1abdb725e644b09b60aaf711561016b2b7f2b55e95c7a3853b35c8c6d68564a8`). Earlier versioned APKs in `releases/` are preserved untouched.
+
+**macOS / Linux:**
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+./gradlew :app:testDebugUnitTest
+./gradlew :app:lintDebug
+```
+
+> [!NOTE]
+> `assembleDebug` and `assembleRelease` automatically invoke `exportVersionedDebugApk` / `exportVersionedReleaseApk`, exporting the APK to `releases/v<versionName>/AniBasic-<versionName>-<buildType>.apk` and refusing to overwrite an existing build (see [`AGENTS.md`](AGENTS.md)). The release APK is unsigned because the project has no release signing config; see [`CONTRIBUTING.md`](CONTRIBUTING.md) for release-build notes.
+
+---
 
 ## Credentials
-No API secrets are bundled or hardcoded. AniList, MyAnimeList and Kitsu all work unauthenticated for catalogue browsing and search. To enable sign-in and sync, copy `secrets.properties.example` to `secrets.properties` (gitignored) or set environment variables prefixed with `ANIBASIC_`.
 
-- AniList redirect URI default: `anibasic://anilist-callback`
-- MyAnimeList redirect URI default: `anibasic://mal-callback`
-- AniList sign-in uses AniBasic's bundled AniList API client ID (implicit grant, redirect URI `anibasic://anilist-callback`); set `ANIBASIC_ANILIST_CLIENT_ID` (and optionally `ANIBASIC_ANILIST_CLIENT_SECRET`) to override it at build time.
+No API secrets are bundled or hardcoded. **AniList**, **MyAnimeList**, and **Kitsu** all work unauthenticated for catalogue browsing and search.
+
+To enable OAuth sign-in and library sync, copy [`secrets.properties.example`](secrets.properties.example) to `secrets.properties` (gitignored) or set environment variables prefixed with `ANIBASIC_`:
+
+<details>
+<summary><strong>Configuration keys &amp; default redirect URIs</strong></summary>
+
+```properties
+ANILIST_CLIENT_ID=
+ANILIST_CLIENT_SECRET=
+ANILIST_REDIRECT_URI=anibasic://anilist-callback
+
+MAL_CLIENT_ID=
+MAL_REDIRECT_URI=anibasic://mal-callback
+
+KITSU_CLIENT_ID=
+KITSU_CLIENT_SECRET=
+```
+
+</details>
+
+---
+
+<details>
+<summary><strong>Release History</strong></summary>
+
+- **v1.4.0** — *Floating Cinematic Interface* redesign across all screens, sheets, dialogs, skeletons, and navigation; Room v5, features, and stored data preserved.
+- **v1.3.0** — Cinematic launch reveal, Release Calendar, Smart Recommendations, Custom Collections, Smart Notifications, and Profile customization.
+- **v1.2.1** — Interactive character, voice actor, author, and staff credit profile sheets.
+- **v1.2.0** — Details screen overhaul, trailer toggle in Settings, tracking status badges, and search revamp.
+- **v1.1.0** — Initial UI rebuild.
+
+</details>
+
+---
+
+<div align="center">
+  <sub>Bundled typography: <a href="docs/OFL_Poppins.txt">Poppins</a> &amp; <a href="docs/OFL_Roboto.txt">Roboto</a> (SIL Open Font License).</sub><br />
+  <sub>Built with ❤️ in Kotlin &amp; Jetpack Compose • <a href="CONTRIBUTING.md">Contributing</a> • <a href="https://github.com/RustyBEAST1/AniBasic/issues">Report an Issue</a></sub>
+</div>
