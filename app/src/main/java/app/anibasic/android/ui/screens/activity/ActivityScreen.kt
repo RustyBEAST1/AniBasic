@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,45 +36,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.anibasic.android.domain.model.ActivityItem
-import app.anibasic.android.ui.components.ActivitySkeleton
-import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.components.AniCard
-import app.anibasic.android.ui.components.AniMetaChip
+import app.anibasic.android.ui.components.AniContentCard
+import app.anibasic.android.ui.components.AniEmptyState
 import app.anibasic.android.ui.components.AniProgressBar
 import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.AniStatTile
-import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.AniScreenScaffold
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniDisplay
+import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.AniSpacingScale
 import app.anibasic.android.ui.theme.LocalAniInsets
-import app.anibasic.android.ui.theme.pressScale
+import app.anibasic.android.ui.theme.LocalAniWorld
+import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
 import app.anibasic.android.ui.theme.StatusOnHold
 import app.anibasic.android.ui.theme.StatusPlanning
 import app.anibasic.android.ui.theme.StatusWatching
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.LocalAniWorld
+import app.anibasic.android.ui.theme.pressScale
 
+/**
+ * Activity - Gilded Night viewing history: solid overview/stat cards, status mix, genre and
+ * monthly bars, and a lazily flattened day-grouped timeline. All data comes from
+ * ActivityViewModel; this screen only renders real state and forwards onOpenAnime/onOpenLibrary.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActivityScreen(
@@ -81,42 +83,52 @@ fun ActivityScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val stats = state.stats
+    val spacing = LocalAppSpacing.current
+    val horizontal = spacing.screenHorizontal
     val isEmpty = !state.isLoading && stats.librarySize == 0 && !state.hasTimeline
+    val timeline = remember(state.days) { buildActivityTimelineEntries(state.days) }
 
     AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = LocalAniInsets.current.contentBottom),
+            contentPadding = PaddingValues(
+                top = 4.dp,
+                bottom = LocalAniInsets.current.contentBottom,
+            ),
         ) {
             item(key = "activity_header") {
                 AniScreenHeader(
-                    title = "Your episode history",
-                    subtitle = "Every number here is derived from episode progress stored on this device.",
+                    title = ACTIVITY_TITLE,
+                    subtitle = ACTIVITY_SUBTITLE,
                 )
             }
 
             when {
                 state.isLoading -> {
                     item(key = "activity_skeleton") {
-                        ActivitySkeleton()
+                        ActivityLoadingSkeleton()
                     }
                 }
 
                 isEmpty -> {
                     item(key = "activity_empty") {
-                        EmptyStateView(
-                            title = "No activity yet",
-                            message = "Log an episode from your library and your timeline, streak and genre map will grow here.",
-                            actionLabel = "Open library",
+                        AniEmptyState(
+                            icon = Icons.Rounded.History,
+                            title = ACTIVITY_EMPTY_TITLE,
+                            message = ACTIVITY_EMPTY_MESSAGE,
+                            actionLabel = ACTIVITY_EMPTY_ACTION,
                             onAction = onOpenLibrary,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = horizontal),
                         )
                     }
                 }
 
                 else -> {
                     item(key = "overview") {
-                        StatsOverviewCard(stats = stats)
+                        StatsOverviewCard(
+                            stats = stats,
+                            modifier = Modifier.padding(horizontal = horizontal),
+                        )
                     }
 
                     if (stats.librarySize > 0) {
@@ -124,9 +136,12 @@ fun ActivityScreen(
                             Column {
                                 SectionHeading(
                                     title = "Where your titles sit",
-                                    modifier = Modifier.padding(top = 26.dp),
+                                    modifier = Modifier.padding(top = spacing.sectionGap),
                                 )
-                                StatusMixCard(stats = stats)
+                                StatusMixCard(
+                                    stats = stats,
+                                    modifier = Modifier.padding(horizontal = horizontal),
+                                )
                             }
                         }
                     }
@@ -136,9 +151,12 @@ fun ActivityScreen(
                             Column {
                                 SectionHeading(
                                     title = "Genres you gravitate to",
-                                    modifier = Modifier.padding(top = 26.dp),
+                                    modifier = Modifier.padding(top = spacing.sectionGap),
                                 )
-                                GenreCard(stats = stats)
+                                GenreCard(
+                                    stats = stats,
+                                    modifier = Modifier.padding(horizontal = horizontal),
+                                )
                             }
                         }
                     }
@@ -148,9 +166,12 @@ fun ActivityScreen(
                             Column {
                                 SectionHeading(
                                     title = "Last six months",
-                                    modifier = Modifier.padding(top = 26.dp),
+                                    modifier = Modifier.padding(top = spacing.sectionGap),
                                 )
-                                MonthlyCard(stats = stats)
+                                MonthlyCard(
+                                    stats = stats,
+                                    modifier = Modifier.padding(horizontal = horizontal),
+                                )
                             }
                         }
                     }
@@ -163,19 +184,27 @@ fun ActivityScreen(
                             } else {
                                 null
                             },
-                            modifier = Modifier.padding(top = 26.dp),
+                            modifier = Modifier.padding(top = spacing.sectionGap),
                         )
                     }
 
-                    state.days.forEach { day ->
-                        item(key = "day_${day.date}") {
-                            TimelineDay(
-                                day = day,
-                                onOpenAnime = onOpenAnime,
+                    items(
+                        items = timeline,
+                        key = { entry -> entry.key },
+                    ) { entry ->
+                        when (entry) {
+                            is ActivityTimelineEntry.DayHeader -> TimelineDayHeader(
+                                entry = entry,
+                                modifier = Modifier.padding(horizontal = horizontal),
+                            )
+
+                            is ActivityTimelineEntry.Episode -> TimelineRow(
+                                entry = entry,
+                                onClick = { onOpenAnime(entry.item.animeId) },
+                                modifier = Modifier.padding(horizontal = horizontal),
                             )
                         }
                     }
-
                 }
             }
         }
@@ -183,45 +212,34 @@ fun ActivityScreen(
 }
 
 @Composable
-private fun StatsOverviewCard(stats: ActivityStats) {
+private fun StatsOverviewCard(
+    stats: ActivityStats,
+    modifier: Modifier = Modifier,
+) {
     val totalMinutes = stats.episodesWatched * stats.estimatedMinutesPerEpisode
-    val watchTimeText = when {
-        totalMinutes >= 60 -> "${stats.estimatedWatchHours} h"
-        totalMinutes > 0 -> "$totalMinutes min"
-        else -> "0 h"
-    }
-    val streakText = when (stats.currentStreakDays) {
-        0 -> "—"
-        1 -> "1 day"
-        else -> "${stats.currentStreakDays} days"
-    }
-
-    val overallProgress = if (stats.librarySize > 0) {
-        (stats.completed.toFloat() / stats.librarySize.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val percent = (overallProgress * 100f).let { kotlin.math.round(it).toInt() }
+    val watchTimeText = activityWatchTimeText(totalMinutes)
+    val streakText = activityStreakText(stats.currentStreakDays)
+    val overallProgress = activityCompletionFraction(stats.completed, stats.librarySize)
+    val percent = activityCompletionPercent(overallProgress)
+    val metrics = activityOverviewMetrics(stats)
     val primary = MaterialTheme.colorScheme.primary
     val world = LocalAniWorld.current
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        AniCard(
+        AniContentCard(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            elevated = true,
-            contentPadding = PaddingValues(18.dp),
+            raised = true,
+            contentPadding = PaddingValues(AniSpacingScale.space4),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space4),
             ) {
                 Box(
                     modifier = Modifier
@@ -232,7 +250,7 @@ private fun StatsOverviewCard(stats: ActivityStats) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val stroke = 11.dp.toPx()
+                        val stroke = 10.dp.toPx()
                         val inset = stroke / 2f
                         val arcSize = Size(size.width - stroke, size.height - stroke)
                         val topLeft = Offset(inset, inset)
@@ -277,33 +295,25 @@ private fun StatsOverviewCard(stats: ActivityStats) {
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space3),
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OverviewMetric(
-                            value = stats.episodesWatched.toString(),
-                            label = "Episodes",
-                            modifier = Modifier.weight(1f),
-                        )
-                        OverviewMetric(
-                            value = stats.estimatedWatchHours.toString(),
-                            label = "Hours",
-                            modifier = Modifier.weight(1f),
-                        )
-                        OverviewMetric(
-                            value = stats.completed.toString(),
-                            label = "Completed",
-                            modifier = Modifier.weight(1f),
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space3)) {
+                        metrics.forEach { metric ->
+                            OverviewMetric(
+                                value = metric.value,
+                                label = metric.label,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "≈ $watchTimeText tracked · $streakText streak",
+                            text = activityOverviewSummary(watchTimeText, streakText),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "Watch time estimated at ${stats.estimatedMinutesPerEpisode} min per episode",
+                            text = activityEstimateNote(stats.estimatedMinutesPerEpisode),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -315,17 +325,17 @@ private fun StatsOverviewCard(stats: ActivityStats) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AniStatTile(
+            ActivityMetricTile(
                 value = stats.watching.toString(),
                 label = "Watching",
                 modifier = Modifier.weight(1f),
             )
-            AniStatTile(
-                value = stats.averageRating?.let { formatRating(it) } ?: "—",
+            ActivityMetricTile(
+                value = stats.averageRating?.let { formatRating(it) } ?: "\u2014",
                 label = "Avg rating",
                 modifier = Modifier.weight(1f),
             )
-            AniStatTile(
+            ActivityMetricTile(
                 value = stats.currentStreakDays.toString(),
                 label = "Day streak",
                 modifier = Modifier.weight(1f),
@@ -361,24 +371,56 @@ private fun OverviewMetric(
     }
 }
 
+@Composable
+private fun ActivityMetricTile(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    AniContentCard(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        raised = false,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = AniDisplay),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatusMixCard(stats: ActivityStats) {
-    val segments = listOf(
-        Triple("Watching", stats.watching, StatusWatching),
-        Triple("Completed", stats.completed, StatusCompleted),
-        Triple("Planning", stats.planning, StatusPlanning),
-        Triple("On hold", stats.onHold, StatusOnHold),
-        Triple("Dropped", stats.dropped, StatusDropped),
-    ).filter { it.second > 0 }
-
-    if (segments.isEmpty()) return
-    AniCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+private fun StatusMixCard(
+    stats: ActivityStats,
+    modifier: Modifier = Modifier,
+) {
+    val slices = activityStatusSlices(stats)
+    if (slices.isEmpty()) return
+    val colors = mapOf(
+        "Watching" to StatusWatching,
+        "Completed" to StatusCompleted,
+        "Planning" to StatusPlanning,
+        "On hold" to StatusOnHold,
+        "Dropped" to StatusDropped,
+    )
+    AniContentCard(
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(18.dp),
+        raised = false,
+        contentPadding = PaddingValues(AniSpacingScale.space4),
     ) {
         Row(
             modifier = Modifier
@@ -388,31 +430,31 @@ private fun StatusMixCard(stats: ActivityStats) {
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            segments.forEach { (_, count, color) ->
+            slices.forEach { slice ->
                 Box(
                     modifier = Modifier
-                        .weight(count.toFloat())
+                        .weight(slice.count.toFloat())
                         .fillMaxHeight()
-                        .background(color),
+                        .background(colors[slice.label] ?: MaterialTheme.colorScheme.primary),
                 )
             }
         }
         Spacer(Modifier.height(14.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space4),
+            verticalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
         ) {
-            segments.forEach { (label, count, color) ->
+            slices.forEach { slice ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(color),
+                            .background(colors[slice.label] ?: MaterialTheme.colorScheme.primary),
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        text = "$label  $count",
+                        text = "${slice.label}  ${slice.count}",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -423,23 +465,26 @@ private fun StatusMixCard(stats: ActivityStats) {
 }
 
 @Composable
-private fun GenreCard(stats: ActivityStats) {
-    val max = stats.topGenres.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-    AniCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+private fun GenreCard(
+    stats: ActivityStats,
+    modifier: Modifier = Modifier,
+) {
+    val bars = activityGenreBars(stats)
+    if (bars.isEmpty()) return
+    AniContentCard(
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(18.dp),
+        raised = false,
+        contentPadding = PaddingValues(AniSpacingScale.space4),
     ) {
-        stats.topGenres.forEachIndexed { index, slice ->
+        bars.forEachIndexed { index, bar ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space3),
             ) {
                 Text(
-                    text = slice.genre,
+                    text = bar.genre,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -447,50 +492,58 @@ private fun GenreCard(stats: ActivityStats) {
                     modifier = Modifier.width(96.dp),
                 )
                 AniProgressBar(
-                    progress = slice.count.toFloat() / max,
+                    progress = bar.fraction,
                     modifier = Modifier.weight(1f),
-                    color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    color = if (bar.isLeading) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                    },
                 )
                 Text(
-                    text = slice.count.toString(),
+                    text = bar.count.toString(),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.width(24.dp),
                     textAlign = TextAlign.End,
                 )
             }
-            if (index < stats.topGenres.lastIndex) Spacer(Modifier.height(14.dp))
+            if (index < bars.lastIndex) Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-private fun MonthlyCard(stats: ActivityStats) {
-    val months = stats.monthlyEpisodes
-    val max = months.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-    AniCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+private fun MonthlyCard(
+    stats: ActivityStats,
+    modifier: Modifier = Modifier,
+) {
+    val bars = activityMonthBars(stats)
+    if (bars.isEmpty()) return
+    AniContentCard(
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+        raised = false,
+        contentPadding = PaddingValues(horizontal = AniSpacingScale.space4, vertical = AniSpacingScale.space4),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space2),
         ) {
-            months.forEachIndexed { index, slice ->
-                val fraction = slice.count.toFloat() / max
-                val isLatest = index == months.lastIndex
+            bars.forEach { bar ->
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = slice.count.toString(),
+                        text = bar.count.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (slice.count > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (bar.count > 0) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                     Spacer(Modifier.height(6.dp))
                     Box(
@@ -502,12 +555,12 @@ private fun MonthlyCard(stats: ActivityStats) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(if (slice.count == 0) 0.04f else fraction.coerceAtLeast(0.12f))
+                                .fillMaxHeight(if (bar.count == 0) 0.04f else bar.fraction)
                                 .clip(RoundedCornerShape(AniRadius.tiny))
                                 .background(
                                     when {
-                                        slice.count == 0 -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                        isLatest -> MaterialTheme.colorScheme.primary
+                                        bar.count == 0 -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                        bar.isLatest -> MaterialTheme.colorScheme.primary
                                         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                     },
                                 ),
@@ -515,9 +568,13 @@ private fun MonthlyCard(stats: ActivityStats) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = slice.label,
+                        text = bar.label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isLatest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (bar.isLatest) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 1,
                     )
                 }
@@ -533,107 +590,105 @@ private fun MonthlyCard(stats: ActivityStats) {
 }
 
 @Composable
-private fun TimelineDay(
-    day: ActivityDay,
-    onOpenAnime: (Long) -> Unit,
+private fun TimelineDayHeader(
+    entry: ActivityTimelineEntry.DayHeader,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = Modifier
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .padding(top = 18.dp),
+            .padding(top = AniSpacingScale.space4, bottom = AniSpacingScale.space1),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Text(
+            text = entry.label,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = day.label,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant),
-            )
-            Spacer(Modifier.width(10.dp))
-            AniMetaChip(label = "${day.episodes.size} ep")
-        }
-        Spacer(Modifier.height(6.dp))
-        day.episodes.forEach { episode ->
-            TimelineRow(
-                item = episode,
-                dayLabel = day.label,
-                onClick = { onOpenAnime(episode.animeId) },
-            )
-        }
+                .weight(1f)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = activityDayCountLabel(entry.episodeCount),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
 private fun TimelineRow(
-    item: ActivityItem,
-    dayLabel: String,
+    entry: ActivityTimelineEntry.Episode,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val zone = remember { ZoneId.systemDefault() }
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
-    val timeText = remember(item.watchedAt) {
-        Instant.ofEpochMilli(item.watchedAt).atZone(zone).toLocalTime().format(timeFormatter)
-    }
+    val item = entry.item
     val interactionSource = remember { MutableInteractionSource() }
-
-    Row(
-        modifier = Modifier
+    val shape = MaterialTheme.shapes.medium
+    AniContentCard(
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
+            .padding(vertical = 4.dp)
             .pressScale(interactionSource, 0.985f)
-            .clip(RoundedCornerShape(AniRadius.control))
+            .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
+                onClickLabel = "Open ${item.animeTitle}",
                 onClick = onClick,
-            )
-            .padding(vertical = 8.dp, horizontal = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            ),
+        shape = shape,
+        raised = false,
+        contentPadding = PaddingValues(AniSpacingScale.space3),
     ) {
-        Box(
-            modifier = Modifier
-                .width(58.dp)
-                .height(82.dp)
-                .clip(RoundedCornerShape(AniRadius.control))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AniSpacingScale.space3),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            RemoteArtwork(
-                url = item.artworkUrl,
-                modifier = Modifier.fillMaxSize(),
-                contentDescription = item.animeTitle,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            AniMetaChip(
-                label = "Episode ${item.episodeNumber}${item.totalEpisodes?.let { " / $it" } ?: ""}",
-            )
-            Spacer(Modifier.height(5.dp))
-            Text(
-                text = item.animeTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(5.dp))
-            Text(
-                text = "$dayLabel  ·  $timeText",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(
+                modifier = Modifier
+                    .width(58.dp)
+                    .height(82.dp)
+                    .clip(RoundedCornerShape(AniRadius.control))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                RemoteArtwork(
+                    url = item.artworkUrl,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = item.animeTitle,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = activityEpisodeLabel(item),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = item.animeTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "${entry.dayLabel}  \u00B7  ${entry.timeText}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
