@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -42,14 +41,13 @@ import app.anibasic.android.domain.model.ThemeMode
 import app.anibasic.android.domain.phase3.ProfileStatsCalculator
 import app.anibasic.android.ui.components.AccentColorPicker
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.ProfileSkeleton
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.components.AniBasicEmblem
 import app.anibasic.android.ui.components.AniCard
-import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniPrimaryButton
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.Phase3NoticeCard
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.phase3FieldColors
@@ -57,6 +55,7 @@ import app.anibasic.android.ui.screens.settings.SectionLabel
 import app.anibasic.android.ui.screens.settings.SettingsCard
 import app.anibasic.android.ui.screens.settings.ToggleRow
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.aniSurface
 
 /**
  * Profile customisation: avatar, banner, display name, bio, favourite anime/genres/character/studio,
@@ -74,10 +73,8 @@ fun ProfileCustomizeScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = dims.bottomBarClearance + 44.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 44.dp),
         ) {
             item(key = "pc_top") {
                 Row(
@@ -128,7 +125,7 @@ fun ProfileCustomizeScreen(
             state.message?.let { message ->
                 item(key = "pc_message") {
                     Phase3NoticeCard(
-                        label = "PROFILE",
+                        label = "Profile",
                         text = message,
                         onDismiss = { viewModel.dismissMessage() },
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -232,7 +229,7 @@ fun ProfileCustomizeScreen(
                                         url = item.anime.posterImage ?: item.anime.coverImage,
                                         modifier = Modifier
                                             .size(width = 36.dp, height = 50.dp)
-                                            .clip(RoundedCornerShape(7.dp)),
+                                            .clip(RoundedCornerShape(AniRadius.tiny)),
                                         contentDescription = null,
                                         sizePx = 108 to 150,
                                     )
@@ -460,21 +457,13 @@ private fun ProfilePreviewCard(
                     sizePx = 900 to 320,
                 )
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(accent),
-            )
         }
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .aniSurface(shape = CircleShape, floating = true, shadow = false),
                     contentAlignment = Alignment.Center,
                 ) {
                     val avatar = profile.avatarUrl?.trim().orEmpty()
@@ -516,7 +505,7 @@ private fun ProfilePreviewCard(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = profile.bio.trim().ifBlank { "No bio yet. Tell people what you are watching." },
+                text = profile.bio.trim().ifBlank { "No bio yet. Tell people what you are tracking." },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (profile.bio.isBlank()) {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -527,10 +516,10 @@ private fun ProfilePreviewCard(
             if (profile.favouriteGenres.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "FAVOURITE GENRES",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 1.5.sp,
+                    text = "Favourite genres",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -549,7 +538,7 @@ private fun ProfileStatsPreview(stats: ProfileStats) {
         PreviewRow("Completed", stats.totalCompleted.toString())
         PreviewRow("Currently watching", stats.currentlyWatching.toString())
         PreviewRow("Planned", stats.planned.toString())
-        PreviewRow("Episodes watched", stats.totalEpisodesWatched.toString())
+        PreviewRow("Episodes logged", stats.totalEpisodesWatched.toString())
         PreviewRow("Estimated watch time", ProfileStatsCalculator.formatWatchTime(stats.estimatedWatchMinutes))
         PreviewRow(
             label = "Favourite genres",
@@ -560,13 +549,13 @@ private fun ProfileStatsPreview(stats: ProfileStats) {
             },
         )
         PreviewRow(
-            label = "Most-watched year",
+            label = "Busiest year",
             value = stats.mostWatchedYear?.let { "$it  \u00B7  ${stats.mostWatchedYearEpisodes} episodes" } ?: "No history yet",
         )
     }
     Spacer(Modifier.height(4.dp))
     Text(
-        text = "Computed from your library statuses, episode progress and watch history. Watch time assumes 24 minutes per episode.",
+        text = "Computed from your library statuses, episode progress and episode history. Watch time assumes 24 minutes per episode.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

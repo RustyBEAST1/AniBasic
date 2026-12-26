@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.notifications
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.NotificationLog
@@ -14,6 +15,7 @@ import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.notifications.NotificationScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,10 +59,19 @@ class NotificationSettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(NotificationSettingsUiState())
     val uiState: StateFlow<NotificationSettingsUiState> = _uiState.asStateFlow()
 
+    /** Ordered queue so rapid toggles persist and reschedule in the same order they were made. */
+    private val settingsUpdates = Channel<NotificationSettings>(Channel.UNLIMITED)
+
     init {
         viewModelScope.launch {
-            val settings = runCatching { phase3Repository.getNotificationSettings() }.getOrDefault(NotificationSettings())
+            val settings = runSuspendCatching { phase3Repository.getNotificationSettings() }.getOrDefault(NotificationSettings())
             _uiState.value = _uiState.value.copy(isLoading = false, settings = settings)
+        }
+        viewModelScope.launch {
+            for (next in settingsUpdates) {
+                runSuspendCatching { phase3Repository.saveNotificationSettings(next) }
+                runSuspendCatching { NotificationScheduler.sync(context, next) }
+            }
         }
         viewModelScope.launch {
             libraryRepository.observeLibrary(
@@ -84,10 +95,7 @@ class NotificationSettingsViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
         val next = transform(_uiState.value.settings).copy(updatedAt = System.currentTimeMillis())
         _uiState.value = _uiState.value.copy(settings = next)
-        viewModelScope.launch {
-            runCatching { phase3Repository.saveNotificationSettings(next) }
-            runCatching { NotificationScheduler.sync(context, next) }
-        }
+        settingsUpdates.trySend(next)
     }
 
     fun setMasterEnabled(enabled: Boolean) = update { it.copy(masterEnabled = enabled) }

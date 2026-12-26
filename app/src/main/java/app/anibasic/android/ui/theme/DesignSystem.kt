@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.anibasic.android.data.artwork.BetterPosterRepository
+import app.anibasic.android.data.repository.AniListPosterRepository
 import app.anibasic.android.domain.model.AnimationIntensity
 import app.anibasic.android.domain.model.AppearanceSettings
 import app.anibasic.android.domain.model.FontWeightPreset
@@ -34,7 +34,7 @@ import app.anibasic.android.domain.model.LayoutDensity
 val LocalAppearanceSettings = staticCompositionLocalOf { AppearanceSettings() }
 val LocalAppSpacing = staticCompositionLocalOf { AppSpacing() }
 val LocalAppDimensions = staticCompositionLocalOf { AppDimensions() }
-val LocalPosterRepository = staticCompositionLocalOf<BetterPosterRepository?> { null }
+val LocalAniListPosterRepository = staticCompositionLocalOf<AniListPosterRepository?> { null }
 
 @Immutable
 data class AppSpacing(

@@ -27,16 +27,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.Phase3AccentPalette
 
-/** Ink & Ember outlined-field colours shared by the Phase 3 editor dialogs and forms. */
+/** Glass-tinted outlined-field colours shared by editor dialogs and forms. */
 @Composable
 internal fun phase3FieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = LocalAniSurfaces.current.card,
+    unfocusedContainerColor = LocalAniSurfaces.current.card,
+    disabledContainerColor = LocalAniSurfaces.current.card,
+    errorContainerColor = LocalAniSurfaces.current.card,
     focusedBorderColor = MaterialTheme.colorScheme.primary,
     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
     focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -65,9 +72,9 @@ fun Phase3NoticeCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 1.5.sp,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(

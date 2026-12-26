@@ -111,6 +111,8 @@ class SearchViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(query = newQuery)
         recomputeSuggestions()
         debounceJob?.cancel()
+        // Results for the previous text must not land while the new query is debouncing.
+        cancelActiveSearch()
         val trimmed = newQuery.trim()
         val hasFilters = _uiState.value.filters.isActive
 
@@ -184,6 +186,20 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.clearSearchHistory()
         }
+    }
+
+    /** Removes a single recent search term, leaving the rest untouched. */
+    fun removeHistory(term: String) {
+        viewModelScope.launch {
+            preferencesRepository.removeSearchQuery(term)
+        }
+    }
+
+    /** Clears every genre/format filter and returns to an unfiltered catalog search. */
+    fun clearGenreFilters() {
+        val current = _uiState.value.filters
+        if (current.genres.isEmpty() && current.format == null) return
+        applyFilters(current.copy(genres = emptySet(), format = null))
     }
 
     // ------------------------------------------------------------------ filters & provider
@@ -311,7 +327,11 @@ class SearchViewModel @Inject constructor(
                 preferencesRepository.addSearchQuery(query)
             }
             val result = searchAnime(query, provider, page, normalized)
-            if (!isActive || activeRequestKey != key) return@launch
+            val state = _uiState.value
+            val stillMatches = state.provider == provider &&
+                state.trimmedQuery == query &&
+                state.filters.normalized() == normalized
+            if (!isActive || activeRequestKey != key || !stillMatches) return@launch
             when (result) {
                 is AppResult.Success -> {
                     val incoming = result.data.items

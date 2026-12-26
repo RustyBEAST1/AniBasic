@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.recommendations
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.anibasic.android.core.AppResult
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.core.userMessage
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimeCollection
@@ -109,7 +110,8 @@ class RecommendationsViewModel @Inject constructor(
         viewModelScope.launch {
             phase3Repository.observeCollections().collect { list ->
                 collections = list
-                recompute()
+                // Collections do not affect picks; just refresh the picker data.
+                _uiState.value = _uiState.value.copy(collections = list)
             }
         }
         refresh()
@@ -122,10 +124,11 @@ class RecommendationsViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, isRefreshing = true, message = null)
             message = null
-            val prefs = runCatching { preferencesRepository.get() }.getOrNull()
+            val prefs = runSuspendCatching { preferencesRepository.get() }.getOrNull()
             provider = prefs?.defaultCatalogProvider ?: Provider.ANILIST
             val now = LocalDate.now()
             val season = AnimeSeason.fromMonth(now.monthValue)
+            var precomputedPicks: List<AnimeRecommendation>? = null
             val (trendingResult, popularResult, seasonalResult) = coroutineScope {
                 val trendingCall = async { animeRepository.trending(provider, 1, 20) }
                 val popularCall = async { animeRepository.popular(provider, 1, 20) }
@@ -139,9 +142,11 @@ class RecommendationsViewModel @Inject constructor(
 
             if (trendingItems.isEmpty() && popularItems.isEmpty() && seasonalItems.isEmpty()) {
                 // Provider unreachable or empty: fall back to the locally cached picks.
-                val cached = runCatching { phase3Repository.getRecommendationCache(cacheKey(provider)) }.getOrDefault(emptyList())
+                val cached = runSuspendCatching { phase3Repository.getRecommendationCache(cacheKey(provider)) }
+                    .getOrDefault(emptyList())
+                val animeById = animeRepository.getAnimeByIds(cached.map { it.animeId }.distinct()).associateBy { it.id }
                 val hydrated = cached.mapNotNull { entry ->
-                    val anime = animeRepository.getAnime(entry.animeId) ?: return@mapNotNull null
+                    val anime = animeById[entry.animeId] ?: return@mapNotNull null
                     val section = runCatching { RecommendationSection.valueOf(entry.section) }.getOrNull()
                         ?: return@mapNotNull null
                     AnimeRecommendation(anime = anime, section = section, reason = entry.reason, score = entry.score)
@@ -165,7 +170,8 @@ class RecommendationsViewModel @Inject constructor(
                 candidates = (popularItems + seasonalItems).distinctBy { it.id }
                 cachedFallback = emptyList()
                 val built = RecommendationEngine.build(library, candidates, trending, feedback, now)
-                runCatching {
+                precomputedPicks = built
+                runSuspendCatching {
                     phase3Repository.saveRecommendationCache(
                         cacheKey(provider),
                         built.map { CachedRecommendation(it.anime.id, it.section.name, it.reason, it.score) },
@@ -178,13 +184,14 @@ class RecommendationsViewModel @Inject constructor(
                     null
                 }
             }
-            recompute()
+            recompute(precomputedPicks)
         }
     }
 
-    private fun recompute() {
+    private fun recompute(precomputedPicks: List<AnimeRecommendation>? = null) {
         val now = LocalDate.now()
         val picks: List<AnimeRecommendation> = when {
+            precomputedPicks != null -> precomputedPicks
             hasLiveData -> RecommendationEngine.build(library, candidates, trending, feedback, now)
             cachedFallback.isNotEmpty() -> {
                 val tracked = library.map { it.anime.id }.toSet()
@@ -250,16 +257,17 @@ class RecommendationsViewModel @Inject constructor(
     fun addToCollection(collectionId: Long) {
         val anime = pendingCollectionAnime ?: return
         viewModelScope.launch {
-            val added = runCatching {
+            val result = runSuspendCatching {
                 phase3Repository.addAnimeToCollection(collectionId, CollectionAnime.from(anime))
-            }.getOrDefault(false)
-            val name = collections.firstOrNull { it.id == collectionId }?.name ?: "that collection"
-            message = if (added) {
-                "Added ${anime.preferredTitle} to $name."
-            } else {
-                "${anime.preferredTitle} is already in $name."
             }
-            pendingCollectionAnime = null
+            val added = result.getOrNull()
+            val name = collections.firstOrNull { it.id == collectionId }?.name ?: "that collection"
+            message = when {
+                result.isFailure -> "Couldn't add ${anime.preferredTitle} to $name. Try again."
+                added == true -> "Added ${anime.preferredTitle} to $name."
+                else -> "${anime.preferredTitle} is already in $name."
+            }
+            if (result.isSuccess) pendingCollectionAnime = null
             recompute()
         }
     }

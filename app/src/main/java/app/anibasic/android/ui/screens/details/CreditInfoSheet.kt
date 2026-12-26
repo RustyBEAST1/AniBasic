@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,10 +34,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,13 +50,16 @@ import app.anibasic.android.domain.model.CreditCharacter
 import app.anibasic.android.domain.model.CreditKind
 import app.anibasic.android.domain.model.CreditWork
 import app.anibasic.android.ui.components.AniBasicEmblem
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SkeletonBone
 import app.anibasic.android.ui.components.SkeletonShimmer
-import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
+import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.pressScale
 
 /**
  * Everything shown in the credit sheet comes from real provider data: the person/studio/character
@@ -108,8 +115,7 @@ fun CreditInfoSheet(
                 Box(
                     modifier = Modifier
                         .size(68.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .aniSurface(shape = CircleShape, floating = true, shadow = false),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (!info.imageUrl.isNullOrBlank()) {
@@ -133,10 +139,9 @@ fun CreditInfoSheet(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = info.role.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.4.sp,
+                        text = info.role,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -150,21 +155,7 @@ fun CreditInfoSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     occupations.forEach { occupation ->
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = occupation,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        AniMetaChip(label = occupation)
                     }
                 }
             }
@@ -173,7 +164,7 @@ fun CreditInfoSheet(
             val providerDescription = profile?.description?.takeIf { it.isNotBlank() }
             if (providerDescription != null) {
                 Spacer(Modifier.height(20.dp))
-                CreditSectionLabel("ABOUT \u00B7 PROVIDER PROFILE")
+                CreditSectionLabel("About \u00B7 Provider profile")
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = providerDescription,
@@ -213,7 +204,7 @@ fun CreditInfoSheet(
             val topWorks = profile?.topWorks.orEmpty()
             if (topWorks.isNotEmpty()) {
                 Spacer(Modifier.height(22.dp))
-                CreditSectionLabel("TOP WORKS \u00B7 MOST POPULAR ON ANILIST")
+                CreditSectionLabel("Top works \u00B7 Most popular on AniList")
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (onOpenWork != null) {
@@ -240,7 +231,7 @@ fun CreditInfoSheet(
             val characters = profile?.characters.orEmpty()
             if (characters.isNotEmpty()) {
                 Spacer(Modifier.height(22.dp))
-                CreditSectionLabel("CHARACTERS VOICED \u00B7 ANILIST FAVOURITES ORDER")
+                CreditSectionLabel("Characters voiced \u00B7 AniList favourites order")
                 Spacer(Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(items = characters, key = { it.remoteId ?: it.name }) { character ->
@@ -256,7 +247,7 @@ fun CreditInfoSheet(
             // ---- Other credits on the current title (from the cached details extras) ------
             if (info.otherWorks.isNotEmpty()) {
                 Spacer(Modifier.height(20.dp))
-                CreditSectionLabel("ALSO CREDITED ON THIS TITLE")
+                CreditSectionLabel("Also credited on this title")
                 Spacer(Modifier.height(8.dp))
                 info.otherWorks.forEach { line ->
                     Row(
@@ -312,9 +303,9 @@ private fun CreditProfileSkeleton() {
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             SkeletonBone(modifier = Modifier.width(150.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.compact))
             Spacer(Modifier.height(2.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(6.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(6.dp))
-            SkeletonBone(modifier = Modifier.fillMaxWidth(0.74f).height(12.dp), shape = RoundedCornerShape(6.dp))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            SkeletonBone(modifier = Modifier.fillMaxWidth().height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
+            SkeletonBone(modifier = Modifier.fillMaxWidth(0.74f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(3) {
@@ -332,9 +323,9 @@ private fun CreditProfileSkeleton() {
 private fun CreditSectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        letterSpacing = 1.6.sp,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.semantics { heading() },
     )
 }
 
@@ -346,11 +337,19 @@ private fun CreditWorkCard(
     onClick: () -> Unit,
 ) {
     val posterShape = MaterialTheme.shapes.medium
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .width(104.dp)
+            .pressScale(interactionSource, 0.96f)
             .clip(posterShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(bottom = 2.dp),
     ) {
         Box(
@@ -381,6 +380,14 @@ private fun CreditWorkCard(
                     modifier = Modifier.padding(8.dp),
                 )
             }
+            work.averageRating?.let { rating ->
+                RatingBadge(
+                    rating = rating,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(5.dp),
+                )
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -405,14 +412,6 @@ private fun CreditWorkCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        work.averageRating?.let { rating ->
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "\u2605 ${formatRating(rating)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
     }
 }
 
@@ -423,12 +422,18 @@ private fun CreditCharacterChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .pressScale(interactionSource, 0.96f)
+            .aniSurface(shape = CircleShape, floating = true, shadow = false)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

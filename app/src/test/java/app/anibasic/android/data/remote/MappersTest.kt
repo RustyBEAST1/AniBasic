@@ -121,4 +121,82 @@ class MappersTest {
         assertEquals(2009, anime?.releaseYear)
         assertEquals(AnimeSeason.SPRING, anime?.season)
     }
+
+    @Test
+    fun `KitsuMapper prefers romaji title over canonical and native titles`() {
+        val json = parseJsonObject(
+            """
+            {
+              "id": "12",
+              "type": "anime",
+              "attributes": {
+                "canonicalTitle": "Fullmetal Alchemist: Brotherhood",
+                "titles": {
+                  "en": "Fullmetal Alchemist: Brotherhood",
+                  "en_jp": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+                  "ja_jp": "鋼の錬金術師"
+                },
+                "subtype": "TV"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val anime = KitsuMapper.toAnime(json)
+        assertNotNull(anime)
+        assertEquals("Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST", anime?.title)
+        assertEquals("鋼の錬金術師", anime?.japaneseTitle)
+        assertEquals("Fullmetal Alchemist: Brotherhood", anime?.englishTitle)
+        assertEquals(
+            listOf(
+                "Fullmetal Alchemist: Brotherhood",
+                "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+                "Fullmetal Alchemist: Brotherhood",
+                "鋼の錬金術師",
+            ).distinct(),
+            anime?.alternativeTitles,
+        )
+    }
+
+    @Test
+    fun `KitsuMapper avoids native canonical title when English title exists`() {
+        val json = parseJsonObject(
+            """
+            {
+              "id": "13",
+              "type": "anime",
+              "attributes": {
+                "canonicalTitle": "進撃の巨人",
+                "titles": { "en": "Attack on Titan", "ja_jp": "進撃の巨人" },
+                "subtype": "TV"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val anime = KitsuMapper.toAnime(json)
+        assertNotNull(anime)
+        assertEquals("Attack on Titan", anime?.title)
+    }
+
+    @Test
+    fun `KitsuMapper falls back to native title when nothing else exists`() {
+        val json = parseJsonObject(
+            """
+            {
+              "id": "14",
+              "type": "anime",
+              "attributes": {
+                "canonicalTitle": "進撃の巨人",
+                "titles": { "ja_jp": "進撃の巨人" },
+                "subtype": "TV"
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val anime = KitsuMapper.toAnime(json)
+        assertNotNull(anime)
+        assertEquals("進撃の巨人", anime?.title)
+    }
 }

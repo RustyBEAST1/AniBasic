@@ -2,6 +2,7 @@ package app.anibasic.android.ui.screens.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.LibrarySort
@@ -48,7 +49,7 @@ class ProfileCustomizeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val profile = runCatching { phase3Repository.getProfile() }.getOrDefault(ProfileCustomization())
+            val profile = runSuspendCatching { phase3Repository.getProfile() }.getOrDefault(ProfileCustomization())
             _uiState.value = _uiState.value.copy(isLoading = false, profile = profile)
         }
         viewModelScope.launch {
@@ -160,7 +161,7 @@ class ProfileCustomizeViewModel @Inject constructor(
         )
         _uiState.value = _uiState.value.copy(profile = clean)
         viewModelScope.launch {
-            val saved = runCatching { phase3Repository.saveProfile(clean) }.isSuccess
+            val saved = runSuspendCatching { phase3Repository.saveProfile(clean) }.isSuccess
             _uiState.value = _uiState.value.copy(
                 message = if (saved) "Profile saved. It stays on this device - nothing is uploaded." else "Couldn't save the profile. Try again.",
             )

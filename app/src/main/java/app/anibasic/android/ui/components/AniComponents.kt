@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
@@ -18,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -40,11 +42,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import app.anibasic.android.R
-import app.anibasic.android.data.artwork.BetterPosterUrl
-import app.anibasic.android.data.artwork.PosterResolution
+import app.anibasic.android.domain.artwork.ArtworkPolicy
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AppearanceSettings
-import app.anibasic.android.domain.model.AppearanceStyle
 import app.anibasic.android.domain.model.GridColumns
 import app.anibasic.android.domain.model.PosterDisplay
 import app.anibasic.android.domain.model.TrackingStatus
@@ -58,8 +58,11 @@ import app.anibasic.android.ui.theme.LocalAniGradients
 import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppDimensions
 import app.anibasic.android.ui.theme.LocalAppSpacing
+import app.anibasic.android.ui.theme.LocalAniListPosterRepository
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
-import app.anibasic.android.ui.theme.LocalPosterRepository
+import app.anibasic.android.ui.theme.OverlayOnArt
+import app.anibasic.android.ui.theme.OverlayOnArtStrong
+import app.anibasic.android.ui.theme.OverlayScrim
 import app.anibasic.android.ui.theme.RatingGold
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
@@ -133,14 +136,61 @@ fun AniDivider(modifier: Modifier = Modifier) {
 // Artwork
 // ---------------------------------------------------------------------------
 
+/** Current AniList-only poster URL for [anime] plus whether the lookup is still in flight. */
+data class AniListPosterState(
+    val url: String?,
+    val isLoading: Boolean,
+)
+
 /**
- * Centralized poster component:
- * 1. Always attempts BetterPoster (`https://btttr.cc/poster-qa/imdb/poster-default/{imdb_id}.jpg`) first.
- * 2. If BetterPoster has no IMDb match or fails HTTP loading, silently falls back to the verified
- *    AniList/MAL/Kitsu high-quality image, or the local placeholder when unavailable.
+ * Resolves the poster for [anime] from AniList only. AniList-sourced titles reuse their own
+ * cover immediately; MAL/Kitsu titles are matched to an AniList cover by the shared
+ * [app.anibasic.android.data.repository.AniListPosterRepository].
  */
 @Composable
-fun BetterPosterImage(
+fun rememberAniListPoster(anime: Anime?): AniListPosterState {
+    val repository = LocalAniListPosterRepository.current
+    val initialUrl = remember(anime?.coverImage, anime?.posterImage) {
+        anime?.let { record ->
+            listOfNotNull(record.coverImage, record.posterImage).firstOrNull(ArtworkPolicy::isValidImageUrl)
+        }
+    }
+    val lookupKey = remember(anime?.id, anime?.anilistId, anime?.malId, anime?.kitsuId, anime?.title, initialUrl) {
+        listOf(anime?.id, anime?.anilistId, anime?.malId, anime?.kitsuId, anime?.title, initialUrl)
+    }
+    val state by produceState(
+        initialValue = AniListPosterState(
+            url = initialUrl,
+            isLoading = anime != null && initialUrl == null,
+        ),
+        key1 = lookupKey,
+    ) {
+        if (anime == null) {
+            value = AniListPosterState(url = null, isLoading = false)
+            return@produceState
+        }
+        if (initialUrl != null) {
+            value = AniListPosterState(url = initialUrl, isLoading = false)
+            return@produceState
+        }
+        value = AniListPosterState(url = null, isLoading = true)
+        val resolved = repository?.resolvePoster(anime)
+        value = AniListPosterState(url = resolved, isLoading = false)
+    }
+    return state
+}
+
+/** Convenience wrapper for backdrops and other places that only need the resolved URL. */
+@Composable
+fun rememberAniListPosterUrl(anime: Anime?): String? = rememberAniListPoster(anime).url
+
+/**
+ * Centralized poster component. Artwork comes from AniList only; while a non-AniList title is
+ * being matched it shows the skeleton placeholder, and when AniList has no cover it falls back to
+ * the typographic tile or the local placeholder.
+ */
+@Composable
+fun AniListPosterImage(
     anime: Anime,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
@@ -148,48 +198,17 @@ fun BetterPosterImage(
     contentDescription: String? = anime.preferredTitle,
     onResolvedUrl: ((String?) -> Unit)? = null,
 ) {
-    val posterRepo = LocalPosterRepository.current
     val appearance = LocalAppearanceSettings.current
-    val initialPrimary = remember(anime.id, anime.imdbId, anime.posterImage) {
-        (BetterPosterUrl.forImdb(anime.imdbId) ?: BetterPosterUrl.sanitized(anime.posterImage))
-            ?.takeUnless { posterRepo?.isUrlMarkedFailed(it) == true }
+    val poster = rememberAniListPoster(anime)
+    val activeUrl = poster.url
+    LaunchedEffect(activeUrl, poster.isLoading) {
+        if (!poster.isLoading) onResolvedUrl?.invoke(activeUrl)
     }
 
-    val resolvedState by produceState(
-        initialValue = (initialPrimary != null) to PosterResolution(
-            animeId = anime.id,
-            imdbId = anime.imdbId,
-            primaryUrl = initialPrimary,
-        ),
-        key1 = anime.id,
-        key2 = anime.imdbId,
-        key3 = anime.title,
-    ) {
-        if (initialPrimary != null) {
-            value = true to value.second
-            onResolvedUrl?.invoke(initialPrimary)
-            return@produceState
-        }
-        val resolution = posterRepo?.resolvePoster(anime)
-            ?: PosterResolution(animeId = anime.id)
-        val sanitizedResolution = resolution.copy(
-            primaryUrl = BetterPosterUrl.sanitized(resolution.primaryUrl)
-                ?.takeUnless { posterRepo?.isUrlMarkedFailed(it) == true },
-        )
-        value = true to sanitizedResolution
-        onResolvedUrl?.invoke(sanitizedResolution.primaryUrl)
-    }
-
-    val (finished, resolution) = resolvedState
-    var primaryFailed by remember(resolution.primaryUrl) { mutableStateOf(false) }
-
-    if (!finished) {
-        // Still resolving which URL to try: cat-on-skeleton placeholder instead of a blank bone.
+    if (poster.isLoading) {
         SkeletonTile(modifier = modifier)
         return
     }
-
-    val activeUrl = if (!primaryFailed) BetterPosterUrl.sanitized(resolution.primaryUrl) else null
 
     val context = LocalContext.current
     val imageRequest = remember(activeUrl, sizePx.first, sizePx.second) {
@@ -199,7 +218,7 @@ fun BetterPosterImage(
             .size(sizePx.first, sizePx.second)
             .build()
     }
-    var isImageLoading by remember(activeUrl) { mutableStateOf(false) }
+    var isImageLoading by remember(activeUrl) { mutableStateOf(!activeUrl.isNullOrBlank()) }
     var loadFailed by remember(activeUrl) { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -216,16 +235,11 @@ fun BetterPosterImage(
             onError = {
                 isImageLoading = false
                 loadFailed = true
-                if (!primaryFailed && activeUrl != null) {
-                    posterRepo?.markBetterPosterFailed(activeUrl)
-                    primaryFailed = true
-                    onResolvedUrl?.invoke(null)
-                }
             },
             contentScale = contentScale,
             modifier = Modifier.fillMaxSize(),
         )
-        if (activeUrl != null && isImageLoading) {
+        if (!activeUrl.isNullOrBlank() && isImageLoading) {
             SkeletonTile(
                 modifier = Modifier.matchParentSize(),
                 shape = RoundedCornerShape(0.dp),
@@ -319,6 +333,7 @@ fun AniPoster(
 ) {
     val artShape = MaterialTheme.shapes.medium
     val surfaces = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
@@ -334,20 +349,31 @@ fun AniPoster(
                 .clip(artShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            BetterPosterImage(
+            AniListPosterImage(
                 anime = anime,
                 contentDescription = anime.preferredTitle,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Soft bottom shade so overlays stay legible on bright posters.
+            // Soft top and bottom shades keep badges and rank numerals legible on bright posters.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(76.dp)
+                    .height(40.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(OverlayScrim.copy(alpha = 0.34f), Color.Transparent),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)),
+                            listOf(Color.Transparent, OverlayScrim.copy(alpha = 0.74f)),
                         ),
                     ),
             )
@@ -375,7 +401,7 @@ fun AniPoster(
                         .align(Alignment.TopStart)
                         .padding(8.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .background(OverlayScrim.copy(alpha = 0.5f))
                         .padding(5.dp),
                 ) {
                     Icon(
@@ -400,26 +426,42 @@ fun AniPoster(
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
+                        .background(OverlayScrim.copy(alpha = 0.6f))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = OverlayOnArtStrong,
                         maxLines = 1,
                     )
                 }
             }
-            // Hairline edge on top of the artwork so poster tiles read as a consistent surface.
+            // Hairline edge on top of the artwork so poster tiles read as a consistent surface;
+            // in Liquid Glass the edge picks up the same specular rim as every other pane.
+            val posterRim = gradients.glassRim
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .border(1.dp, surfaces.cardBorder, artShape),
+                    .then(
+                        if (surfaces.useGlass && surfaces.glassBorderHighlight && posterRim.isNotEmpty()) {
+                            Modifier.border(
+                                width = 1.dp,
+                                brush = Brush.linearGradient(
+                                    colors = posterRim,
+                                    start = Offset.Zero,
+                                    end = Offset.Infinite,
+                                ),
+                                shape = artShape,
+                            )
+                        } else {
+                            Modifier.border(1.dp, surfaces.cardBorder, artShape)
+                        },
+                    ),
             )
         }
         if (showTitle) {
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = anime.preferredTitle,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -429,7 +471,7 @@ fun AniPoster(
             )
             val meta = anime.metaLine()
             if (meta.isNotEmpty()) {
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.bodySmall,
@@ -447,11 +489,13 @@ fun RatingBadge(
     rating: Double,
     modifier: Modifier = Modifier,
 ) {
+    val shape = AniShapes.pill
     Row(
         modifier = modifier
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.62f))
-            .padding(horizontal = 7.dp, vertical = 4.dp),
+            .clip(shape)
+            .background(OverlayScrim.copy(alpha = 0.74f))
+            .border(1.dp, OverlayOnArt.copy(alpha = 0.24f), shape)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -464,8 +508,8 @@ fun RatingBadge(
         Text(
             text = formatRating(rating),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+            color = OverlayOnArt,
         )
     }
 }
@@ -478,48 +522,48 @@ fun RatingBadge(
 fun SectionHeading(
     title: String,
     modifier: Modifier = Modifier,
-    eyebrow: String? = null,
     subtitle: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
     val spacing = LocalAppSpacing.current
-    val gradients = LocalAniGradients.current
     val horizontal = spacing.screenHorizontal
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontal),
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                if (!eyebrow.isNullOrBlank()) {
-                    Text(
-                        text = eyebrow.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.6.sp,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.width(10.dp))
                 val interactionSource = remember { MutableInteractionSource() }
-                Box(
+                // Plain gold action link with a chevron, matching "View Staff & Cast >" in the mockup.
+                // The 48dp hit area keeps the compact action thumb-sized.
+                Row(
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .pressScale(interactionSource, 0.95f)
@@ -549,15 +593,6 @@ fun SectionHeading(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .padding(horizontal = horizontal)
-                .width(34.dp)
-                .height(3.dp)
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(gradients.primary), CircleShape),
-        )
-        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -568,10 +603,9 @@ fun AniPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     accent: Color = MaterialTheme.colorScheme.primary,
+    leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val surfaces = LocalAniSurfaces.current
-    val gradients = LocalAniGradients.current
     val shape = AniShapes.pill
     val fill = if (selected) {
         Modifier
@@ -627,13 +661,31 @@ fun AniPrimaryButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val gradients = LocalAniGradients.current
+    val surfaces = LocalAniSurfaces.current
     val scheme = MaterialTheme.colorScheme
     val shape = AniShapes.pill
-    val contentColor = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val usesCta = surfaces.useGlass && gradients.glassCta.isNotEmpty()
+    val contentColor = if (enabled) {
+        if (usesCta) gradients.glassCtaContent else scheme.onPrimary
+    } else {
+        scheme.onSurfaceVariant.copy(alpha = 0.72f)
+    }
+    val rim = gradients.glassRim
     val container = if (enabled) {
-        Modifier
-            .background(Brush.linearGradient(gradients.primary), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+        val ctaColors = if (usesCta) gradients.glassCta else gradients.primary
+        val filled = Modifier.background(
+            Brush.linearGradient(
+                colors = ctaColors,
+                start = Offset.Zero,
+                end = Offset.Infinite,
+            ),
+            shape,
+        )
+        if (surfaces.useGlass && surfaces.glassBorderHighlight && rim.isNotEmpty()) {
+            filled.border(1.dp, Brush.linearGradient(rim, Offset.Zero, Offset.Infinite), shape)
+        } else {
+            filled.border(1.dp, OverlayOnArtStrong.copy(alpha = 0.16f), shape)
+        }
     } else {
         Modifier
             .background(scheme.surfaceVariant.copy(alpha = 0.7f), shape)
@@ -687,9 +739,7 @@ fun AniTonalButton(
         modifier = modifier
             .heightIn(min = 50.dp)
             .pressScale(interactionSource, 0.97f)
-            .clip(shape)
-            .background(surfaces.card, shape)
-            .border(1.dp, surfaces.cardBorder, shape)
+            .aniSurface(shape = shape, floating = true, shadow = false)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -798,11 +848,12 @@ fun StatusPill(
     modifier: Modifier = Modifier,
 ) {
     val color = adaptiveStatusColor(status)
+    val shape = AniShapes.pill
     Box(
         modifier = modifier
-            .clip(CircleShape)
+            .clip(shape)
             .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.42f), CircleShape)
+            .border(1.dp, color.copy(alpha = 0.42f), shape)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
@@ -816,7 +867,7 @@ fun StatusPill(
 
 /**
  * Compact status badge for use on top of artwork or in dense rows. Uses a fixed dark scrim so
- * the coloured dot and porcelain label stay legible over any poster in either theme.
+ * the coloured dot and ivory label stay legible over any poster in either theme.
  */
 @Composable
 fun StatusBadge(
@@ -865,12 +916,19 @@ fun AniProgressBar(
         animationSpec = AppMotion.standardTween(320),
         label = "aniProgress",
     )
+    val surfaces = LocalAniSurfaces.current
+    val gradients = LocalAniGradients.current
     val highlight = Color(
         red = (color.red + (1f - color.red) * 0.30f).coerceIn(0f, 1f),
         green = (color.green + (1f - color.green) * 0.30f).coerceIn(0f, 1f),
         blue = (color.blue + (1f - color.blue) * 0.30f).coerceIn(0f, 1f),
         alpha = color.alpha,
     )
+    val fillColors = if (surfaces.useGlass && color == MaterialTheme.colorScheme.primary && gradients.glassCta.isNotEmpty()) {
+        listOf(gradients.glassCta.first(), gradients.glassCta.last())
+    } else {
+        listOf(color, highlight)
+    }
     Box(
         modifier = modifier
             .height(6.dp)
@@ -882,7 +940,7 @@ fun AniProgressBar(
                 .fillMaxHeight()
                 .fillMaxWidth(animated)
                 .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(color, highlight)), CircleShape),
+                .background(Brush.horizontalGradient(fillColors), CircleShape),
         )
     }
 }
@@ -899,16 +957,26 @@ fun EmptyStateView(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    val gradients = LocalAniGradients.current
     Column(
         modifier = modifier
             .fillMaxWidth()
             .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = 24.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        AniBasicEmblem(size = 44.dp)
-        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(gradients.featured), CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            AniBasicEmblem(size = 40.dp)
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -922,7 +990,7 @@ fun EmptyStateView(
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             AniPrimaryButton(text = actionLabel, onClick = onAction)
         }
     }
@@ -946,17 +1014,19 @@ fun ErrorStateView(
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f)),
+                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f))
+                .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.32f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "!",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.error,
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(26.dp),
             )
         }
         Text(
-            text = "Something went wrong",
+            text = "We couldn't load this",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -967,7 +1037,7 @@ fun ErrorStateView(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         AniPrimaryButton(text = "Try again", onClick = onRetry, icon = Icons.Rounded.Refresh)
     }
 }

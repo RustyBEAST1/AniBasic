@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.anibasic.android.MainActivity
 import app.anibasic.android.R
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.data.local.datastore.KeyValueStore
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.NotificationType
@@ -35,6 +36,19 @@ data class NotificationRunResult(
     val watchingTitles: Int = 0,
     val skippedReason: String? = null,
 )
+
+/** Builds the watchlist reminder body from `(currentEpisode, preferredTitle)` pairs in priority order. */
+internal fun watchlistReminderBody(entries: List<Pair<Int, String>>): String {
+    if (entries.size == 1) {
+        val (episode, title) = entries.first()
+        return if (episode > 0) {
+            "You're on episode $episode of $title."
+        } else {
+            "$title is waiting for you in Watching."
+        }
+    }
+    return entries.joinToString(", ") { it.second } + " are waiting in Watching."
+}
 
 /**
  * Runs one notification pass against verified schedule timestamps only.
@@ -79,7 +93,7 @@ class NotificationEngine @Inject constructor(
         }
         val nowSec = nowMillis / 1000L
         // Refresh only titles in Watching; keep any earlier cache when the provider is unreachable.
-        runCatching {
+        runSuspendCatching {
             phase3Repository.refreshScheduleForWatching(
                 fromEpochSeconds = nowSec - 2L * 86_400L,
                 toEpochSeconds = nowSec + 3L * 86_400L,
@@ -163,16 +177,9 @@ class NotificationEngine @Inject constructor(
             }
             if (eligible.isNotEmpty()) {
                 val titled = eligible.sortedByDescending { it.entry.updatedAt }.take(3)
-                val body = if (titled.size == 1) {
-                    val only = titled.first()
-                    if (only.entry.currentEpisode > 0) {
-                        "You're on episode ${'$'}{only.entry.currentEpisode} of ${'$'}{only.anime.preferredTitle}."
-                    } else {
-                        "${'$'}{only.anime.preferredTitle} is waiting for you in Watching."
-                    }
-                } else {
-                    titled.joinToString(", ") { it.anime.preferredTitle } + " are waiting in Watching."
-                }
+                val body = watchlistReminderBody(
+                    titled.map { it.entry.currentEpisode to it.anime.preferredTitle },
+                )
                 deliver(
                     PlannedAlert(
                         type = NotificationType.WATCHLIST_REMINDER,
@@ -205,7 +212,7 @@ class NotificationEngine @Inject constructor(
         val intent = Intent(context, MainActivity::class.java).apply {
             this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pendingIntent = PendingIntent.getActivity(context, alert.animeId.toInt(), intent, flags)
+        val pendingIntent = PendingIntent.getActivity(context, alert.dedupeKey.hashCode(), intent, flags)
         val notification = NotificationCompat.Builder(context, alert.type.channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(NOTIFICATION_ACCENT)

@@ -3,6 +3,7 @@ package app.anibasic.android.ui.screens.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +52,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.AccentPalette
@@ -74,17 +74,19 @@ import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.AniTonalButton
+import app.anibasic.android.ui.theme.pressScale
 import kotlin.math.roundToInt
 
 private val CustomAccentPresets: List<Pair<String, Long>> = listOf(
-    "Ember" to 0xFFF0A94B,
-    "Coral" to 0xFFFF6B7E,
+    "Gold" to 0xFFF2CE7A,
+    "Steel" to 0xFF8A99B2,
+    "Ice" to 0xFF8FB8F0,
     "Sky" to 0xFF6DB6FF,
     "Jade" to 0xFF5CD6A4,
-    "Lilac" to 0xFFB794FF,
-    "Apricot" to 0xFFFF8A5B,
-    "Rosewood" to 0xFFE85D75,
+    "Amber" to 0xFFF0A94B,
+    "Coral" to 0xFFFF6B7E,
     "Lagoon" to 0xFF4FD1C5,
 )
 
@@ -102,9 +104,8 @@ fun AppearanceScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 44.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 44.dp),
         ) {
             item(key = "appearance_top") {
                 Row(
@@ -271,7 +272,7 @@ fun AppearanceScreen(
                         )
                         ToggleRow(
                             title = "Edge highlight",
-                            description = "Bright hairline along the top edge of floating bars and buttons.",
+                            description = "Specular rim around glass panes, floating bars and buttons.",
                             checked = s.glassBorderHighlight,
                             onCheckedChange = { viewModel.setGlassBorderHighlight(it) },
                         )
@@ -286,10 +287,10 @@ fun AppearanceScreen(
                             label = "Corner radius",
                             valueText = "${s.cardCornerRadiusDp} dp",
                             value = s.cardCornerRadiusDp.toFloat(),
-                            range = 8f..28f,
+                            range = 16f..24f,
                             steps = 0,
                             isInt = true,
-                            onChange = { viewModel.setCardCornerRadius(8.coerceAtLeast(it.roundToInt()).coerceAtMost(28)) },
+                            onChange = { viewModel.setCardCornerRadius(16.coerceAtLeast(it.roundToInt()).coerceAtMost(24)) },
                         )
                         Spacer(Modifier.height(8.dp))
                         AniTonalButton(
@@ -632,27 +633,35 @@ private fun StyleCard(
     onClick: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val container = if (selected) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-    }
+    val shape = RoundedCornerShape(AniRadius.control)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .clip(RoundedCornerShape(AniRadius.control))
-            .background(container)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(AniRadius.control),
+            .pressScale(interactionSource, 0.985f)
+            .aniSurface(
+                shape = shape,
+                floating = selected,
+                elevated = selected,
+                shadow = false,
+            )
+            .then(
+                if (selected) {
+                    Modifier.border(width = 1.5.dp, color = accent, shape = shape)
+                } else {
+                    Modifier
+                },
             )
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
                 this.selected = selected
             }
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -696,8 +705,8 @@ private fun StyleCard(
 
 @Composable
 private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color) {
-    val base = if (isDark) Color(0xFF14110D) else Color(0xFFF3ECE0)
-    val ink = if (isDark) Color(0xFFF5EFE4) else Color(0xFF1B1712)
+    val base = if (isDark) PreviewCanvasDark else PreviewCanvasLight
+    val ink = if (isDark) PreviewInkDark else PreviewInkLight
     val cardColor = when (style) {
         AppearanceStyle.MINIMAL -> ink.copy(alpha = if (isDark) 0.08f else 0.07f)
         AppearanceStyle.LIQUID_GLASS -> ink.copy(alpha = if (isDark) 0.14f else 0.12f)
@@ -724,12 +733,27 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .align(Alignment.BottomStart)
                 .padding(7.dp)
                 .size(width = 24.dp, height = 14.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(cardColor)
+                .clip(RoundedCornerShape(AniRadius.tiny))
+                .then(
+                    if (style == AppearanceStyle.LIQUID_GLASS) {
+                        Modifier.background(
+                            Brush.linearGradient(
+                                listOf(
+                                    ink.copy(alpha = 0.30f),
+                                    ink.copy(alpha = 0.12f),
+                                    accent.copy(alpha = 0.22f),
+                                ),
+                            ),
+                            RoundedCornerShape(AniRadius.tiny),
+                        )
+                    } else {
+                        Modifier.background(cardColor)
+                    },
+                )
                 .border(
                     width = 1.dp,
-                    color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.35f) else ink.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(4.dp),
+                    color = if (style == AppearanceStyle.LIQUID_GLASS) ink.copy(alpha = 0.42f) else ink.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(AniRadius.tiny),
                 ),
         )
         Box(
@@ -737,7 +761,7 @@ private fun StylePreview(style: AppearanceStyle, isDark: Boolean, accent: Color)
                 .align(Alignment.TopStart)
                 .padding(start = 8.dp, top = 9.dp)
                 .size(width = 12.dp, height = 3.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(AniShapes.pill)
                 .background(accent),
         )
     }

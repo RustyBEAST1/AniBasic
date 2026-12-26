@@ -3,10 +3,12 @@ package app.anibasic.android.ui.screens.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.anibasic.android.domain.repository.LibraryCounts
+import app.anibasic.android.domain.repository.Phase3Repository
 import app.anibasic.android.domain.model.LibraryItem
 import app.anibasic.android.domain.model.LibraryQuery
 import app.anibasic.android.domain.model.LibrarySort
 import app.anibasic.android.domain.model.TrackingStatus
+import app.anibasic.android.domain.repository.applyQuery
 import app.anibasic.android.domain.repository.counts
 import app.anibasic.android.domain.usecase.ObserveLibraryUseCase
 import app.anibasic.android.domain.usecase.UpdateEpisodeProgressUseCase
@@ -15,41 +17,47 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class LibraryUiState(
     val query: LibraryQuery = LibraryQuery(),
-    val isGridView: Boolean = true,
+    val isGridView: Boolean = false,
     val items: List<LibraryItem> = emptyList(),
     val counts: LibraryCounts? = null,
+    /** Sum of logged episodes across the whole library (unfiltered). */
+    val episodesWatched: Int = 0,
+    /** Names of the user's real custom collections, in repository order. */
+    val collectionNames: List<String> = emptyList(),
 )
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val observeLibrary: ObserveLibraryUseCase,
     private val updateEpisodeProgress: UpdateEpisodeProgressUseCase,
+    private val phase3Repository: Phase3Repository,
 ) : ViewModel() {
 
     private val queryFlow = MutableStateFlow(LibraryQuery())
-    private val gridViewFlow = MutableStateFlow(true)
+    private val gridViewFlow = MutableStateFlow(false)
 
+    // One database observer feeds both the filtered list and the counts, filtered in memory.
     private val allItemsFlow = observeLibrary(LibraryQuery())
-    private val filteredItemsFlow = queryFlow.flatMapLatest { q -> observeLibrary(q) }
 
     val uiState: StateFlow<LibraryUiState> = combine(
         queryFlow,
         gridViewFlow,
-        filteredItemsFlow,
         allItemsFlow,
-    ) { query, isGrid, filtered, all ->
+        phase3Repository.observeCollections(),
+    ) { query, isGrid, all, collections ->
         LibraryUiState(
             query = query,
             isGridView = isGrid,
-            items = filtered,
+            items = all.applyQuery(query),
             counts = all.counts(),
+            episodesWatched = all.sumOf { it.entry.currentEpisode },
+            collectionNames = collections.map { it.name },
         )
     }.stateIn(
         scope = viewModelScope,

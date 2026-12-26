@@ -10,44 +10,64 @@ enum class AccentPreset(
     val secondaryDark: Color,
     val secondaryLight: Color,
 ) {
-    CRIMSON("crimson", "Crimson", Color(0xFFFF6B7E), Color(0xFFC11F3F), Color(0xFFFFC2C8), Color(0xFF8C2A3E)),
-    AZURE("azure", "Azure", Color(0xFF6DB6FF), Color(0xFF0B5CB0), Color(0xFFC2DFFF), Color(0xFF285784)),
-    VERDANT("verdant", "Emerald", Color(0xFF5CD6A4), Color(0xFF0A7450), Color(0xFFB6EFD8), Color(0xFF256450)),
-    AMBER("amber", "Ember", Color(0xFFF0A94B), Color(0xFFA65B0A), Color(0xFFFFD9A3), Color(0xFF7A4A12)),
-    VIOLET("violet", "Violet", Color(0xFFB794FF), Color(0xFF5E36B5), Color(0xFFDCCBFF), Color(0xFF4E3A7E));
+    MIDNIGHT("midnight", "Smoked Gold", Color(0xFFF2CE7A), Color(0xFF8E6B2D), Color(0xFFE8C77E), Color(0xFFB8944A)),
+    SILVER("silver", "Silver", Color(0xFFD2DDEE), Color(0xFF44536C), Color(0xFFEAF2FF), Color(0xFF5E6F8A)),
+    RED("red", "Red", Color(0xFFFF9AA2), Color(0xFFC8283E), Color(0xFFFFC9B4), Color(0xFFE86A4E)),
+    YELLOW("yellow", "Yellow", Color(0xFFFFD964), Color(0xFFB87E05), Color(0xFFFFF0A8), Color(0xFFD99A18)),
+    BROWN("brown", "Brown", Color(0xFFE8B48A), Color(0xFF95562E), Color(0xFFFFD9B8), Color(0xFFB87A4E)),
+    GOLD("gold", "Gold", Color(0xFFF2CE7A), Color(0xFF9A7018), Color(0xFFFFE9B0), Color(0xFFB98C2E)),
+    VERDANT("verdant", "Emerald", Color(0xFF8CE8B8), Color(0xFF1A7A52), Color(0xFFC9F7D8), Color(0xFF2E9468));
 
     companion object {
         fun fromKey(key: String?): AccentPreset =
-            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: AMBER
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: MIDNIGHT
     }
 }
 
-// AniBasic dark palette — deep ink with warm porcelain text.
-val DarkBackground = Color(0xFF08090C)
-val DarkSurface = Color(0xFF101217)
-val DarkSurfaceVariant = Color(0xFF171A21)
-val DarkSurfaceElevated = Color(0xFF1D212A)
-val DarkOnBackground = Color(0xFFF3EEE4)
-val DarkOnSurface = Color(0xFFEAE5DC)
-val DarkOnSurfaceVariant = Color(0xFF989EAB)
-val DarkOutline = Color(0x2BFFFFFF)
-val DarkOutlineSubtle = Color(0x14FFFFFF)
+// AniBasic "Smoked Gold" dark palette — smoked navy canvas with layered frosted glass.
+val DarkBackground = Color(0xFF080D14)
+val DarkSurface = Color(0xFF101925)
+val DarkSurfaceVariant = Color(0xFF142030)
+val DarkSurfaceElevated = Color(0xFF172433)
+val DarkOnBackground = Color(0xFFFFFFFF)
+val DarkOnSurface = Color(0xFFFFFFFF)
+val DarkOnSurfaceVariant = Color(0xFFAAB5C2)
+val DarkOutline = Color(0x66526171)
+val DarkOutlineSubtle = Color(0x33526171)
 
-// Light palette — warm paper and ink.
-val LightBackground = Color(0xFFF2EEE6)
+// Smoked Gold semantic accents. The legacy *Cyan names are kept so existing call sites compile;
+// their values now carry the warm-gold accent family.
+val MidnightCyan = Color(0xFFF2CE7A)
+val MidnightCyanSecondary = Color(0xFFE8C77E)
+val MidnightCyanDeep = Color(0xFF8E6B2D)
+val MidnightMuted = Color(0xFF7A8796)
+val MidnightSuccess = Color(0xFF57C99A)
+val MidnightWarning = Color(0xFFE8C77E)
+val MidnightError = Color(0xFFF07178)
+val MidnightInk = Color(0xFF0D0D0F)
+
+// Light palette — warm ivory paper and slate ink.
+val LightBackground = Color(0xFFF8F5EE)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE8E3D9)
-val LightSurfaceElevated = Color(0xFFFFFCF7)
-val LightOnBackground = Color(0xFF14151A)
-val LightOnSurface = Color(0xFF1C1D23)
-val LightOnSurfaceVariant = Color(0xFF5E6370)
-val LightOutline = Color(0x2614151A)
-val LightOutlineSubtle = Color(0x1214151A)
+val LightSurfaceVariant = Color(0xFFEAE6DC)
+val LightSurfaceElevated = Color(0xFFFBF8F1)
+val LightOnBackground = Color(0xFF15181D)
+val LightOnSurface = Color(0xFF1B1F25)
+val LightOnSurfaceVariant = Color(0xFF5E6670)
+val LightOutline = Color(0x66526171)
+val LightOutlineSubtle = Color(0x33526171)
 
-// Signature hues
-val AniEmber = Color(0xFFF0A94B)
-val AniInk = Color(0xFF0B0C10)
-val AniPorcelain = Color(0xFFF3EEE4)
+// Signature hues — soft gold and deep gold over a smoked navy canvas.
+val AniViolet = MidnightCyan
+val AniVioletDeep = MidnightCyanDeep
+val SakuraPink = MidnightCyanSecondary
+val SakuraRose = Color(0xFFB8944A)
+val AuroraBlue = Color(0xFFD9B45E)
+val AuroraMagenta = Color(0xFF8E6B2D)
+// Legacy aliases kept so existing call sites and previews compile unchanged.
+val AniEmber = AniViolet
+val AniInk = Color(0xFF080D14)
+val AniPorcelain = Color(0xFFFFFFFF)
 
 // Semantic status tokens (dark theme): Watching green, Planned blue, Completed purple,
 // On Hold amber, Dropped red. *Light variants are darker so text stays readable on paper surfaces.

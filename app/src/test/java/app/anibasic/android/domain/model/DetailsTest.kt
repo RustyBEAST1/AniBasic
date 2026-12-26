@@ -144,6 +144,46 @@ class DetailsTest {
         assertEquals(newTrailer, cached.mergeFrom(AnimeDetailsExtras(trailer = newTrailer)).trailer)
     }
 
+    // ---- Ranking / favourite chips ------------------------------------------------------------
+
+    @Test
+    fun `ranking chips use only provider numbers and match the title's season`() {
+        val extras = AnimeDetailsExtras(
+            rankings = listOf(
+                AnimeRanking(rank = 12, type = "RATED", season = "SPRING", year = 2024, allTime = false),
+                AnimeRanking(rank = 2, type = "RATED", season = "FALL", year = 2023, allTime = false),
+                AnimeRanking(rank = 18, type = "RATED", allTime = true),
+                AnimeRanking(rank = 4, type = "POPULARITY", allTime = true),
+                AnimeRanking(rank = 0, type = "RATED", season = "FALL", year = 2023),
+            ),
+            favourites = 123456,
+        )
+
+        val chips = extras.rankingChips(releaseYear = 2023, season = AnimeSeason.FALL)
+        assertEquals(
+            listOf("#2 of Fall 2023", "#18 Globally", "#4 Most Popular", "123,456 Favourites"),
+            chips.map { it.label },
+        )
+        assertTrue(chips.all { it.description.isNotBlank() })
+    }
+
+    @Test
+    fun `unavailable or mismatched rankings are omitted instead of invented`() {
+        assertTrue(AnimeDetailsExtras().rankingChips(2023, AnimeSeason.FALL).isEmpty())
+
+        // A seasonal rank for another year must not be shown against this title.
+        val mismatched = AnimeDetailsExtras(
+            rankings = listOf(AnimeRanking(rank = 3, type = "RATED", season = "FALL", year = 2022, allTime = false)),
+            favourites = 0,
+        )
+        assertTrue(mismatched.rankingChips(2023, AnimeSeason.FALL).isEmpty())
+
+        val globalOnly = AnimeDetailsExtras(
+            rankings = listOf(AnimeRanking(rank = 9, type = "RATED", allTime = true)),
+        )
+        assertEquals(listOf("#9 Globally"), globalOnly.rankingChips(2023, AnimeSeason.FALL).map { it.label })
+    }
+
     // ---- Source labels and serialization ------------------------------------------------------
 
     @Test
@@ -198,6 +238,11 @@ class DetailsTest {
             trailer = TrailerInfo(id = "b7SgLqN0HrE", site = "youtube", thumbnailUrl = "https://img.example.com/t.jpg"),
             sourceMaterial = "Manga",
             externalLinks = listOf(ExternalLink("Official Site", "https://frieren.jp", "streaming")),
+            rankings = listOf(
+                AnimeRanking(rank = 2, type = "RATED", season = "FALL", year = 2023, allTime = false),
+                AnimeRanking(rank = 18, type = "RATED", allTime = true),
+            ),
+            favourites = 123456,
         )
         val encoded = json.encodeToString(extras)
         val decoded = json.decodeFromString<AnimeDetailsExtras>(encoded)

@@ -20,14 +20,18 @@ internal object KitsuMapper {
         val id = resource.str("id") ?: return null
         val attrs = resource.obj("attributes") ?: return null
         val titles = attrs.obj("titles")
-        val canonicalTitle = attrs.str("canonicalTitle")
-            ?: titles?.str("en_jp")
-            ?: titles?.str("en")
-            ?: return null
-
         val en = titles?.str("en")?.takeIf { it.isNotBlank() }
         val ja = titles?.str("ja_jp")?.takeIf { it.isNotBlank() }
         val romaji = titles?.str("en_jp")?.takeIf { it.isNotBlank() }
+        val canonicalTitle = attrs.str("canonicalTitle")?.takeIf { it.isNotBlank() }
+        // Prefer the romaji (en_jp) title for display, matching AniList/MAL. If romaji is missing,
+        // avoid showing the native Japanese title when a canonical/English title exists.
+        val displayTitle = romaji
+            ?: canonicalTitle?.takeIf { !it.equals(ja, ignoreCase = true) }
+            ?: en
+            ?: canonicalTitle
+            ?: ja
+            ?: return null
 
         val posterObj = attrs.obj("posterImage")
         val posterUrl = posterObj?.str("original")
@@ -60,10 +64,10 @@ internal object KitsuMapper {
 
         return Anime(
             kitsuId = id,
-            title = canonicalTitle,
+            title = displayTitle,
             englishTitle = en,
             japaneseTitle = ja,
-            alternativeTitles = listOfNotNull(en, ja, romaji).distinct(),
+            alternativeTitles = listOfNotNull(en, romaji, canonicalTitle, ja).distinct(),
             synopsis = attrs.str("synopsis") ?: attrs.str("description"),
             genres = genres,
             format = AnimeFormat.fromLabel(attrs.str("subtype")),

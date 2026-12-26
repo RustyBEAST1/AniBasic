@@ -19,13 +19,20 @@ object ApiConfig {
     const val KITSU_BASE_URL = "https://kitsu.io/"
     const val KITSU_TOKEN_URL = "https://kitsu.io/api/oauth/token"
 
-    const val BETTERPOSTER_BASE_URL =
-        "https://btttr.cc/RYxBCoAgFETvMmu7gFeJFh8VCTRFf4sQ7x5q5u7NzGMKFDG5YDPkDkdsMm8eYmKGAAdNTy8HrY4goII_L9vnD_PCJnAyl57KH5oUQ7wdpT5MHucRh4A3TJCl1hc/"
-    const val BETTERPOSTER_POSTER_PREFIX = "https://btttr.cc/poster-qa/imdb/poster-default/"
-    const val CINEMETA_BASE_URL = "https://v3-cinemeta.strem.io/"
+    /**
+     * AniBasic's own registered AniList API client (implicit grant, redirect
+     * `anibasic://anilist-callback`), so AniList sign-in works out of the box like other AniList
+     * clients. A client ID injected from local configuration still takes priority.
+     */
+    private const val BUNDLED_ANILIST_CLIENT_ID = "61341"
 
-    val anilistClientId: String get() = BuildConfig.ANILIST_CLIENT_ID.trim()
-    val anilistClientSecret: String get() = BuildConfig.ANILIST_CLIENT_SECRET.trim()
+    val anilistClientId: String
+        get() = BuildConfig.ANILIST_CLIENT_ID.trim().ifEmpty { BUNDLED_ANILIST_CLIENT_ID }
+
+    // A client secret only belongs to a build-provided client ID; the bundled client uses the
+    // implicit grant and never sends a secret.
+    val anilistClientSecret: String
+        get() = if (BuildConfig.ANILIST_CLIENT_ID.trim().isNotEmpty()) BuildConfig.ANILIST_CLIENT_SECRET.trim() else ""
     val anilistRedirectUri: String get() = BuildConfig.ANILIST_REDIRECT_URI.trim()
 
     val malClientId: String get() = BuildConfig.MAL_CLIENT_ID.trim()

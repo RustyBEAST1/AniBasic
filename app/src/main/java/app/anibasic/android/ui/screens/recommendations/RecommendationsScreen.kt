@@ -1,7 +1,10 @@
 package app.anibasic.android.ui.screens.recommendations
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,14 +22,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,19 +44,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.RecommendationFeedbackAction
 import app.anibasic.android.domain.model.RecommendationSection
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.components.ListRowsSkeleton
 import app.anibasic.android.ui.components.AniCard
 import app.anibasic.android.ui.components.AniIconButton
 import app.anibasic.android.ui.components.AniPill
+import app.anibasic.android.ui.components.AniScreenHeader
 import app.anibasic.android.ui.components.EmptyStateView
+import app.anibasic.android.ui.components.RatingBadge
 import app.anibasic.android.ui.components.RemoteArtwork
 import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
 import app.anibasic.android.ui.components.metaLine
-import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.aniSurface
+import app.anibasic.android.ui.theme.pressScale
 
 /**
  * Smart Recommendations screen. Every section is computed on the device by RecommendationEngine
@@ -66,10 +75,8 @@ fun RecommendationsScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 10.dp, bottom = dims.bottomBarClearance + 28.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "rec_top") {
                 Row(
@@ -93,26 +100,7 @@ fun RecommendationsScreen(
                             color = MaterialTheme.colorScheme.primary,
                             letterSpacing = 1.8.sp,
                         )
-                        Text(
-                            text = "Recommended\nfor you.",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    AniIconButton(
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh recommendations",
-                        onClick = { viewModel.refresh() },
-                    )
-                }
-            }
-
-            item(key = "rec_intro") {
-                Text(
-                    text = "Computed on this device from your library and the ${state.provider.displayName} catalog. Not a remote recommendation service - every pick lists its reason.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    },
                 )
             }
 
@@ -134,10 +122,10 @@ fun RecommendationsScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = if (state.fromCache) "CACHED PICKS" else "RECOMMENDATION NOTES",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.5.sp,
+                            text = if (state.fromCache) "Cached picks" else "Recommendation notes",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
@@ -160,10 +148,10 @@ fun RecommendationsScreen(
                         contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = "YOUR LIBRARY IS EMPTY",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.5.sp,
+                            text = "Your library is empty",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
@@ -192,7 +180,6 @@ fun RecommendationsScreen(
                 item(key = "rec_head_${sectionUi.section.name}") {
                     SectionHeading(
                         title = sectionUi.section.title,
-                        eyebrow = "Section ${sectionUi.section.ordinal + 1} of ${RecommendationSection.entries.size}",
                         subtitle = sectionUi.section.subtitle,
                         modifier = Modifier.padding(top = 20.dp),
                     )
@@ -284,6 +271,7 @@ private fun RecommendationRow(
     modifier: Modifier = Modifier,
 ) {
     val anime = card.anime
+    val interactionSource = remember { MutableInteractionSource() }
     AniCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -292,17 +280,35 @@ private fun RecommendationRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .pressScale(interactionSource, 0.985f)
                 .clip(RoundedCornerShape(AniRadius.compact))
-                .clickable(onClick = onOpen),
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onOpen,
+                ),
         ) {
-            RemoteArtwork(
-                url = anime.posterImage ?: anime.coverImage,
+            Box(
                 modifier = Modifier
                     .size(width = 76.dp, height = 108.dp)
-                    .clip(RoundedCornerShape(AniRadius.compact)),
-                contentDescription = "${anime.preferredTitle} poster",
-                sizePx = 228 to 324,
-            )
+                    .clip(RoundedCornerShape(AniRadius.control)),
+            ) {
+                RemoteArtwork(
+                    url = anime.posterImage ?: anime.coverImage,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "${anime.preferredTitle} poster",
+                    sizePx = 228 to 324,
+                )
+                anime.averageRating?.let { rating ->
+                    RatingBadge(
+                        rating = rating,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(4.dp),
+                    )
+                }
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -328,13 +334,32 @@ private fun RecommendationRow(
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = card.reason,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aniSurface(
+                            shape = RoundedCornerShape(AniRadius.compact),
+                            floating = false,
+                            shadow = false,
+                        )
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lightbulb,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = card.reason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(10.dp))

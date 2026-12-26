@@ -60,7 +60,7 @@ class AuthRepositoryImpl @Inject internal constructor(
             Provider.ANILIST -> {
                 val clientId = ApiConfig.anilistClientId
                 if (clientId.isEmpty()) {
-                    Log.w(TAG, "AniList Client ID missing: set ANILIST_CLIENT_ID in secrets.properties / local.properties / env.")
+                    Log.w(TAG, "AniList Client ID missing: bundled client ID was blanked and no build override is set.")
                     throw ProviderException(
                         AppError.Configuration(
                             provider = Provider.ANILIST,

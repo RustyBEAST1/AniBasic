@@ -6,10 +6,12 @@ import app.anibasic.android.data.remote.EmptyJsonObject
 import app.anibasic.android.data.remote.arr
 import app.anibasic.android.data.remote.bool
 import app.anibasic.android.data.remote.int
+import app.anibasic.android.data.remote.long
 import app.anibasic.android.data.remote.obj
 import app.anibasic.android.data.remote.objOrNull
 import app.anibasic.android.data.remote.str
 import app.anibasic.android.data.remote.stringOrNull
+import app.anibasic.android.domain.artwork.ArtworkPolicy
 import app.anibasic.android.domain.model.AiringEpisode
 import app.anibasic.android.domain.model.Anime
 import app.anibasic.android.domain.model.AnimePage
@@ -117,8 +119,8 @@ class AniListRemoteDataSource @Inject constructor(
         return nodes.mapNotNull { node ->
             val obj = node.objOrNull() ?: return@mapNotNull null
             val episode = obj.int("episode") ?: return@mapNotNull null
-            val airingAt = obj.int("airingAt") ?: return@mapNotNull null
-            if (episode > 0 && airingAt > 0) AiringEpisode(episode = episode, airingAtEpochSeconds = airingAt.toLong()) else null
+            val airingAt = obj.long("airingAt") ?: return@mapNotNull null
+            if (episode > 0 && airingAt > 0L) AiringEpisode(episode = episode, airingAtEpochSeconds = airingAt) else null
         }.distinctBy { it.episode }.sortedBy { it.episode }
     }
 
@@ -147,6 +149,51 @@ class AniListRemoteDataSource @Inject constructor(
 
     override suspend fun tags(): List<String> =
         client.query(TAGS_QUERY).arr("MediaTagCollection")?.mapNotNull { it.objOrNull()?.str("name") } ?: emptyList()
+
+    /**
+     * Resolves the AniList cover image for a title known by AniList id, MAL id or title search.
+     * Posters across AniBasic come from AniList only, regardless of the catalog provider.
+     */
+    suspend fun coverImageUrl(
+        anilistId: Int? = null,
+        malId: Int? = null,
+        titles: List<String> = emptyList(),
+    ): String? {
+        if (anilistId != null) {
+            val data = runCatching {
+                client.query(COVER_BY_ID_DOCUMENT, buildJsonObject { put("id", anilistId) })
+            }.getOrNull()
+            coverFromMedia(data?.obj("Media"))?.let { return it }
+        }
+        if (malId != null) {
+            val data = runCatching {
+                client.query(COVER_BY_MAL_DOCUMENT, buildJsonObject { put("malId", malId) })
+            }.getOrNull()
+            coverFromMedia(data?.obj("Media"))?.let { return it }
+        }
+        val query = titles.firstOrNull { it.isNotBlank() } ?: return null
+        val data = runCatching {
+            client.query(COVER_SEARCH_DOCUMENT, buildJsonObject { put("search", query) })
+        }.getOrNull() ?: return null
+        val matches = data.obj("Page")?.arr("media").orEmpty().mapNotNull { it.objOrNull() }
+        val wanted = titles.map(::normalizeCoverTitle).filter { it.isNotEmpty() }.toSet()
+        val best = matches.firstOrNull { media ->
+            val titleObj = media.obj("title")
+            listOfNotNull(titleObj?.str("romaji"), titleObj?.str("english"), titleObj?.str("native"))
+                .map(::normalizeCoverTitle)
+                .any { it in wanted }
+        } ?: matches.firstOrNull()
+        return coverFromMedia(best)
+    }
+
+    private fun coverFromMedia(media: JsonObject?): String? {
+        val cover = media?.obj("coverImage") ?: return null
+        return listOf(cover.str("extraLarge"), cover.str("large"), cover.str("medium"))
+            .firstOrNull { ArtworkPolicy.isValidImageUrl(it) }
+    }
+
+    private fun normalizeCoverTitle(raw: String): String =
+        raw.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 
     override suspend fun fetchCurrentAccount(accessToken: String): RemoteAccount {
         val viewer = client.query(VIEWER_QUERY, accessToken = accessToken).obj("Viewer")
@@ -387,6 +434,8 @@ class AniListRemoteDataSource @Inject constructor(
               trailer { id site thumbnail }
               externalLinks { id url site type }
               source
+              favourites
+              rankings { rank type format year season allTime context }
             }
         """.trimIndent()
 
@@ -453,6 +502,16 @@ class AniListRemoteDataSource @Inject constructor(
         val STAFF_PROFILE_DOCUMENT = gql(STAFF_PROFILE_QUERY) + "\n" + CREDIT_WORK_FIELDS
         val STUDIO_PROFILE_DOCUMENT = gql(STUDIO_PROFILE_QUERY) + "\n" + CREDIT_WORK_FIELDS
         val CHARACTER_PROFILE_DOCUMENT = gql(CHARACTER_PROFILE_QUERY) + "\n" + CREDIT_WORK_FIELDS
+
+        val COVER_BY_ID_DOCUMENT = gql(
+            "query (@id: Int) { Media(id: @id, type: ANIME) { id coverImage { extraLarge large medium } } }",
+        )
+        val COVER_BY_MAL_DOCUMENT = gql(
+            "query (@malId: Int) { Media(idMal: @malId, type: ANIME) { id coverImage { extraLarge large medium } } }",
+        )
+        val COVER_SEARCH_DOCUMENT = gql(
+            "query (@search: String) { Page(page: 1, perPage: 6) { media(search: @search, type: ANIME, isAdult: false) { id idMal title { romaji english native } coverImage { extraLarge large medium } } } }",
+        )
 
         const val GENRES_QUERY = "query { GenreCollection }"
         const val TAGS_QUERY = "query { MediaTagCollection { name } }"

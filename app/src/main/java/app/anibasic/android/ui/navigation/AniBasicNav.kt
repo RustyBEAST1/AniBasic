@@ -1,38 +1,23 @@
 package app.anibasic.android.ui.navigation
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,24 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -69,6 +37,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.anibasic.android.domain.model.NavBarStyle
 import app.anibasic.android.ui.components.CinematicLaunchOverlay
+import app.anibasic.android.ui.components.GlassNavDestination
+import app.anibasic.android.ui.components.GlassNavigationBar
 import app.anibasic.android.ui.components.LaunchGate
 import app.anibasic.android.ui.screens.activity.ActivityScreen
 import app.anibasic.android.ui.screens.browse.BrowseCategory
@@ -77,6 +47,8 @@ import app.anibasic.android.ui.screens.calendar.CalendarScreen
 import app.anibasic.android.ui.screens.collections.CollectionDetailScreen
 import app.anibasic.android.ui.screens.collections.CollectionsScreen
 import app.anibasic.android.ui.screens.details.AnimeDetailsScreen
+import app.anibasic.android.ui.screens.details.CreditsScreen
+import app.anibasic.android.ui.screens.details.TrailerPlayerScreen
 import app.anibasic.android.ui.screens.discover.DiscoverScreen
 import app.anibasic.android.ui.screens.library.LibraryScreen
 import app.anibasic.android.ui.screens.notifications.NotificationSettingsScreen
@@ -86,14 +58,10 @@ import app.anibasic.android.ui.screens.recommendations.RecommendationsScreen
 import app.anibasic.android.ui.screens.search.SearchScreen
 import app.anibasic.android.ui.screens.settings.AppearanceScreen
 import app.anibasic.android.ui.screens.settings.SettingsScreen
-import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.AniRadius
 import app.anibasic.android.ui.theme.AniShapes
 import app.anibasic.android.ui.theme.AppMotion
-import app.anibasic.android.ui.theme.LocalAniGradients
-import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppearanceSettings
-import app.anibasic.android.ui.theme.aniSurface
 
 sealed class Route(val path: String) {
     data object Discover : Route("discover")
@@ -118,20 +86,20 @@ sealed class Route(val path: String) {
     data object AnimeDetails : Route("details/{animeId}") {
         fun create(animeId: Long): String = "details/$animeId"
     }
+    data object Credits : Route("credits/{animeId}") {
+        fun create(animeId: Long): String = "credits/$animeId"
+    }
+    data object Trailer : Route("trailer/{videoId}") {
+        fun create(videoId: String): String = "trailer/$videoId"
+    }
 }
 
-private data class TopDestination(
-    val route: String,
-    val label: String,
-    val icon: ImageVector,
-)
-
 private val TopDestinations = listOf(
-    TopDestination(Route.Discover.path, "Discover", Icons.Rounded.Explore),
-    TopDestination(Route.Search.path, "Search", Icons.Rounded.Search),
-    TopDestination(Route.Library.path, "Library", Icons.Rounded.Bookmarks),
-    TopDestination(Route.Calendar.path, "Calendar", Icons.Rounded.Schedule),
-    TopDestination(Route.Profile.path, "Profile", Icons.Rounded.Person),
+    GlassNavDestination(Route.Discover.path, "Discover", Icons.Outlined.Explore),
+    GlassNavDestination(Route.Search.path, "Search", Icons.Outlined.Search),
+    GlassNavDestination(Route.Library.path, "Library", Icons.Outlined.Bookmarks),
+    GlassNavDestination(Route.Calendar.path, "Calendar", Icons.Outlined.Schedule),
+    GlassNavDestination(Route.Profile.path, "Profile", Icons.Outlined.Person),
 )
 
 @Composable
@@ -193,6 +161,7 @@ fun AniBasicAppShell(
             composable(Route.Calendar.path) {
                 CalendarScreen(
                     onOpenAnime = { id -> navController.navigate(Route.AnimeDetails.create(id)) },
+                    onOpenNotifications = { navController.navigate(Route.Notifications.path) },
                 )
             }
             composable(Route.Activity.path) {
@@ -236,6 +205,24 @@ fun AniBasicAppShell(
                 AnimeDetailsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenAnime = { id -> navController.navigate(Route.AnimeDetails.create(id)) },
+                    onOpenCredits = { id -> navController.navigate(Route.Credits.create(id)) },
+                    onOpenTrailer = { videoId -> navController.navigate(Route.Trailer.create(videoId)) },
+                )
+            }
+            composable(
+                route = Route.Credits.path,
+                arguments = listOf(navArgument("animeId") { type = NavType.LongType }),
+            ) {
+                CreditsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = Route.Trailer.path,
+                arguments = listOf(navArgument("videoId") { type = NavType.StringType }),
+            ) { entry ->
+                val videoId = entry.arguments?.getString("videoId").orEmpty()
+                TrailerPlayerScreen(
+                    videoId = videoId,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(Route.Settings.path) {
@@ -327,8 +314,7 @@ private fun AniBottomBar(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val appearance = LocalAppearanceSettings.current
-    val gradients = LocalAniGradients.current
+    val compact = navBarStyle == NavBarStyle.COMPACT_ICONS
     val shape = when (navBarStyle) {
         NavBarStyle.FLOATING_PILL -> AniShapes.nav
         NavBarStyle.DOCKED_BAR -> RoundedCornerShape(AniRadius.panel)

@@ -1,18 +1,23 @@
 package app.anibasic.android.data.repository
 
+import androidx.room.withTransaction
 import app.anibasic.android.core.AppError
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.ProviderException
 import app.anibasic.android.core.appCall
 import app.anibasic.android.core.getOrThrow
+import app.anibasic.android.core.runSuspendCatching
 import app.anibasic.android.core.userMessage
+import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
+import app.anibasic.android.data.local.dao.EpisodeProgressDao
 import app.anibasic.android.data.local.dao.FavouriteDao
 import app.anibasic.android.data.local.dao.LibraryDao
 import app.anibasic.android.data.local.dao.SyncConflictDao
 import app.anibasic.android.data.local.dao.SyncHistoryDao
 import app.anibasic.android.data.local.dao.SyncStateDao
 import app.anibasic.android.data.local.entity.FavouriteEntity
+import app.anibasic.android.data.local.entity.LibraryTombstoneEntity
 import app.anibasic.android.data.local.entity.SyncConflictEntity
 import app.anibasic.android.data.local.mapper.toDomain
 import app.anibasic.android.data.local.mapper.toEntity
@@ -42,15 +47,20 @@ import app.anibasic.android.domain.sync.TrackSnapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class SyncRepositoryImpl @Inject constructor(
+    private val database: AniBasicDatabase,
+    private val coordinator: LibraryMutationCoordinator,
     private val animeRepository: AnimeRepositoryImpl,
     private val animeDao: AnimeDao,
     private val libraryDao: LibraryDao,
     private val favouriteDao: FavouriteDao,
+    private val episodeProgressDao: EpisodeProgressDao,
     private val syncStateDao: SyncStateDao,
     private val syncConflictDao: SyncConflictDao,
     private val syncHistoryDao: SyncHistoryDao,
@@ -59,6 +69,18 @@ class SyncRepositoryImpl @Inject constructor(
     private val remoteSources: Map<Provider, @JvmSuppressWildcards RemoteLibraryDataSource>,
     private val planner: SyncPlanner,
 ) : SyncRepository {
+
+    /** Serialises sync runs and conflict resolution so a provider is never pushed/imported twice at once. */
+    private val syncMutex = Mutex()
+
+    private data class PushSnapshot(
+        val state: TrackState,
+        val rawState: TrackState,
+        val updatedAt: Long,
+    )
+
+    private fun LibraryEntry.matchesSnapshot(expectedState: TrackState, expectedUpdatedAt: Long): Boolean =
+        updatedAt == expectedUpdatedAt && TrackSnapshots.from(this) == expectedState
 
     override fun observeHistory(provider: Provider?): Flow<List<SyncRecord>> =
         (if (provider == null) syncHistoryDao.observeAll() else syncHistoryDao.observeForProvider(provider))
@@ -72,73 +94,146 @@ class SyncRepositoryImpl @Inject constructor(
         syncConflictDao.getById(conflictId)?.toDomain()?.takeIf { it.resolvedAt == null }
 
     override suspend fun sync(provider: Provider?, trigger: SyncTrigger): AppResult<SyncOutcome> = appCall {
-        val connected = authRepository.getConnectedProviders()
-        val targets = if (provider != null) listOf(provider) else connected.toList()
-        if (targets.isEmpty()) {
-            return@appCall SyncOutcome(results = emptyList())
-        }
+        syncMutex.withLock {
+            val connected = authRepository.getConnectedProviders()
+            val targets = if (provider != null) listOf(provider) else connected.toList()
+            if (targets.isEmpty()) {
+                return@withLock SyncOutcome(results = emptyList())
+            }
 
-        val summaries = mutableListOf<SyncSummary>()
-        for (target in targets) {
-            if (target !in connected) continue
-            summaries += syncSingleProvider(target, connected, trigger)
+            val summaries = mutableListOf<SyncSummary>()
+            for (target in targets) {
+                if (target !in connected) continue
+                summaries += syncSingleProvider(target, connected, trigger)
+            }
+            SyncOutcome(results = summaries)
         }
-        SyncOutcome(results = summaries)
     }
 
     override suspend fun resolveConflict(conflictId: Long, resolution: ConflictResolution): AppResult<Unit> = appCall {
+        syncMutex.withLock { resolveConflictLocked(conflictId, resolution) }
+    }
+
+    private suspend fun resolveConflictLocked(conflictId: Long, resolution: ConflictResolution) {
         val conflictEntity = syncConflictDao.getById(conflictId)
             ?: throw ProviderException(AppError.NotFound(detail = "Conflict $conflictId not found"))
         if (conflictEntity.resolvedAt != null) {
-            return@appCall
+            return
         }
         val conflict = conflictEntity.toDomain()
         val provider = conflict.provider
         val source = remoteSources[provider]
             ?: throw ProviderException(AppError.Configuration(provider, "Missing remote source"))
         val accessToken = authRepository.getAccessToken(provider).getOrThrow()
-        val now = System.currentTimeMillis()
 
         when (resolution) {
-            ConflictResolution.USE_LOCAL -> {
-                val localEntry = libraryDao.getByAnimeId(conflict.animeId)?.toDomain()
-                if (localEntry != null) {
-                    val anime = animeDao.getById(conflict.animeId)?.toDomain()
-                        ?: throw ProviderException(AppError.NotFound(detail = "Anime ${conflict.animeId} missing"))
-                    val remoteAnimeId = conflict.remoteAnimeId ?: anime.remoteId(provider)
-                        ?: throw ProviderException(AppError.Validation("remoteAnimeId", "Missing remote ID for $provider"))
-                    val pushed = source.pushEntry(
-                        accessToken = accessToken,
-                        remoteAnimeId = remoteAnimeId,
-                        remoteEntryId = conflict.remoteEntryId,
-                        update = RemoteListUpdate(
-                            status = localEntry.status,
-                            progress = localEntry.currentEpisode,
-                            rating = localEntry.personalRating,
-                            startDate = localEntry.startDate,
-                            finishDate = localEntry.finishDate,
-                            notes = localEntry.notes,
-                            isFavourite = localEntry.isFavourite,
-                        ),
+            ConflictResolution.USE_LOCAL -> resolveWithLocal(conflict, provider, source, accessToken)
+            ConflictResolution.USE_REMOTE -> resolveWithRemote(conflict, provider, resolution)
+        }
+    }
+
+    private suspend fun resolveWithLocal(
+        conflict: SyncConflict,
+        provider: Provider,
+        source: RemoteLibraryDataSource,
+        accessToken: String,
+    ) {
+        val localEntry = libraryDao.getByAnimeId(conflict.animeId)?.toDomain()
+        if (localEntry != null) {
+            val anime = animeDao.getById(conflict.animeId)?.toDomain()
+                ?: throw ProviderException(AppError.NotFound(detail = "Anime ${conflict.animeId} missing"))
+            val remoteAnimeId = conflict.remoteAnimeId ?: anime.remoteId(provider)
+                ?: throw ProviderException(AppError.Validation("remoteAnimeId", "Missing remote ID for $provider"))
+            val pushedState = TrackSnapshots.from(localEntry)
+            val pushed = source.pushEntry(
+                accessToken = accessToken,
+                remoteAnimeId = remoteAnimeId,
+                remoteEntryId = conflict.remoteEntryId,
+                update = RemoteListUpdate(
+                    status = pushedState.status,
+                    progress = pushedState.progress,
+                    rating = pushedState.rating,
+                    startDate = pushedState.startDate,
+                    finishDate = pushedState.finishDate,
+                    notes = pushedState.notes,
+                    isFavourite = pushedState.isFavourite,
+                ),
+            )
+            coordinator.withLock {
+                database.withTransaction {
+                    val currentConflict = syncConflictDao.getById(conflict.id) ?: return@withTransaction
+                    if (currentConflict.resolvedAt != null) return@withTransaction
+                    val now = System.currentTimeMillis()
+                    val current = libraryDao.getByAnimeId(conflict.animeId)?.toDomain()
+                    upsertBaseline(
+                        provider = provider,
+                        animeId = conflict.animeId,
+                        remoteEntryId = pushed.remoteEntryId ?: conflict.remoteEntryId,
+                        snapshot = TrackSnapshots.from(pushed),
+                        syncedAt = now,
                     )
-                    libraryDao.upsert(
-                        localEntry.copy(dirtyProviders = localEntry.dirtyProviders - provider).toEntity(),
-                    )
-                    upsertBaseline(provider, conflict.animeId, pushed.remoteEntryId, TrackSnapshots.from(localEntry), now)
-                } else {
-                    val remoteAnimeId = conflict.remoteAnimeId
-                    if (remoteAnimeId != null) {
-                        source.deleteEntry(accessToken, remoteAnimeId, conflict.remoteEntryId)
+                    if (current == null) {
+                        // Local entry was removed while the push was in flight: queue the deletion.
+                        val tomb = syncStateDao.getTombstone(conflict.animeId)
+                        when {
+                            tomb == null -> syncStateDao.upsertTombstone(
+                                LibraryTombstoneEntity(
+                                    animeId = conflict.animeId,
+                                    dirtyProviders = setOf(provider),
+                                    deletedAt = now,
+                                ),
+                            )
+                            provider !in tomb.dirtyProviders -> syncStateDao.upsertTombstone(
+                                tomb.copy(dirtyProviders = tomb.dirtyProviders + provider),
+                            )
+                        }
+                    } else if (current.matchesSnapshot(pushedState, localEntry.updatedAt)) {
+                        libraryDao.upsert(
+                            current.copy(dirtyProviders = current.dirtyProviders - provider).toEntity(),
+                        )
                     }
-                    syncStateDao.deleteTombstone(conflict.animeId)
-                    syncStateDao.deleteBaseline(provider, conflict.animeId)
+                    syncConflictDao.markResolved(conflict.id, now, ConflictResolution.USE_LOCAL)
                 }
             }
+        } else {
+            val remoteAnimeId = conflict.remoteAnimeId
+            if (remoteAnimeId != null) {
+                source.deleteEntry(accessToken, remoteAnimeId, conflict.remoteEntryId)
+            }
+            coordinator.withLock {
+                database.withTransaction {
+                    val currentConflict = syncConflictDao.getById(conflict.id) ?: return@withTransaction
+                    if (currentConflict.resolvedAt != null) return@withTransaction
+                    val now = System.currentTimeMillis()
+                    syncStateDao.deleteBaseline(provider, conflict.animeId)
+                    acknowledgeTombstoneProvider(conflict.animeId, provider)
+                    syncConflictDao.markResolved(conflict.id, now, ConflictResolution.USE_LOCAL)
+                }
+            }
+        }
+    }
 
-            ConflictResolution.USE_REMOTE -> {
+    private suspend fun resolveWithRemote(
+        conflict: SyncConflict,
+        provider: Provider,
+        resolution: ConflictResolution,
+    ) {
+        coordinator.withLock {
+            database.withTransaction {
+                val currentConflict = syncConflictDao.getById(conflict.id) ?: return@withTransaction
+                if (currentConflict.resolvedAt != null) return@withTransaction
+                val existing = libraryDao.getByAnimeId(conflict.animeId)?.toDomain()
+                if (localChangedSinceConflict(conflict, existing)) {
+                    throw ProviderException(
+                        AppError.Conflict(
+                            provider = provider,
+                            detail = "Local entry changed after this conflict was detected. Sync again and resolve the updated conflict.",
+                        ),
+                    )
+                }
                 val remoteState = conflict.remoteSnapshot
+                val now = System.currentTimeMillis()
                 if (remoteState != null && conflict.remoteExists) {
-                    val existing = libraryDao.getByAnimeId(conflict.animeId)?.toDomain()
                     val anime = animeDao.getById(conflict.animeId)?.toDomain()
                     val updated = LibraryEntry(
                         id = existing?.id ?: 0L,
@@ -163,13 +258,33 @@ class SyncRepositoryImpl @Inject constructor(
                 } else {
                     libraryDao.deleteByAnimeId(conflict.animeId)
                     favouriteDao.delete(conflict.animeId)
+                    episodeProgressDao.deleteForAnime(conflict.animeId)
                     syncStateDao.deleteTombstone(conflict.animeId)
                     syncStateDao.deleteBaseline(provider, conflict.animeId)
                 }
+                syncConflictDao.markResolved(conflict.id, now, resolution)
             }
         }
+    }
 
-        syncConflictDao.markResolved(conflictId, now, resolution)
+    /** True when the local row no longer matches the snapshot stored with [conflict]. */
+    private fun localChangedSinceConflict(conflict: SyncConflict, existing: LibraryEntry?): Boolean {
+        if (!conflict.localExists) return existing != null
+        if (existing == null) return true
+        if (existing.updatedAt > conflict.detectedAt) return true
+        val snapshot = conflict.localSnapshot ?: return false
+        return TrackSnapshots.normalize(conflict.provider, TrackSnapshots.from(existing)) != snapshot
+    }
+
+    /** Removes [provider] from the *current* tombstone for [animeId], deleting it when none remain. */
+    private suspend fun acknowledgeTombstoneProvider(animeId: Long, provider: Provider) {
+        val tomb = syncStateDao.getTombstone(animeId) ?: return
+        val remaining = tomb.dirtyProviders - provider
+        if (remaining.isEmpty()) {
+            syncStateDao.deleteTombstone(animeId)
+        } else {
+            syncStateDao.upsertTombstone(tomb.copy(dirtyProviders = remaining))
+        }
     }
 
     private suspend fun syncSingleProvider(
@@ -196,12 +311,14 @@ class SyncRepositoryImpl @Inject constructor(
             val prefs = preferencesRepository.get()
 
             val remoteTracks = source.fetchUserLibrary(accessToken, account.remoteUserId)
+            // One lookup for all local anime instead of one query per library entry / tombstone.
+            val animeById = animeDao.getAll().associateBy { it.id }
             val localEntries = libraryDao.getAll().mapNotNull { entry ->
-                val anime = animeDao.getById(entry.animeId)?.toDomain() ?: return@mapNotNull null
+                val anime = animeById[entry.animeId]?.toDomain() ?: return@mapNotNull null
                 LocalSyncState(anime = anime, entry = entry.toDomain())
             }
             val tombstones = syncStateDao.getTombstones().mapNotNull { tomb ->
-                val anime = animeDao.getById(tomb.animeId)?.toDomain() ?: return@mapNotNull null
+                val anime = animeById[tomb.animeId]?.toDomain() ?: return@mapNotNull null
                 TombstoneSyncState(anime = anime, tombstone = tomb.toDomain())
             }
             val baselines = syncStateDao.getBaselines(provider).map { it.toDomain() }
@@ -221,158 +338,248 @@ class SyncRepositoryImpl @Inject constructor(
             )
 
             for (action in actions) {
-                runCatching {
+                runSuspendCatching {
                     when (action) {
                         is SyncAction.ImportRemote -> {
+                            // Cache metadata first so no cache mutex/transaction is held with the coordinator.
                             val cachedAnime = animeRepository.cacheAnime(action.anime)
-                            val entry = LibraryEntry(
-                                animeId = cachedAnime.id,
-                                status = action.remote.status,
-                                currentEpisode = action.remote.progress,
-                                totalEpisodes = cachedAnime.episodeCount,
-                                personalRating = action.remote.rating,
-                                isFavourite = action.remote.isFavourite,
-                                startDate = action.remote.startDate,
-                                finishDate = action.remote.finishDate,
-                                notes = action.remote.notes,
-                                createdAt = startedAt,
-                                updatedAt = action.remote.updatedAt ?: startedAt,
-                                dirtyProviders = emptySet(),
-                                lastModifiedProvider = provider,
-                            )
-                            libraryDao.upsert(entry.toEntity())
-                            syncFavouriteTable(cachedAnime.id, entry.isFavourite, startedAt)
-                            if (action.clearTombstone) {
-                                syncStateDao.deleteTombstone(cachedAnime.id)
+                            var didImport = false
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    // A concurrent local add must win over a stale plan that didn't see it.
+                                    if (libraryDao.getByAnimeId(cachedAnime.id) == null) {
+                                        val entry = LibraryEntry(
+                                            animeId = cachedAnime.id,
+                                            status = action.remote.status,
+                                            currentEpisode = action.remote.progress,
+                                            totalEpisodes = cachedAnime.episodeCount,
+                                            personalRating = action.remote.rating,
+                                            isFavourite = action.remote.isFavourite,
+                                            startDate = action.remote.startDate,
+                                            finishDate = action.remote.finishDate,
+                                            notes = action.remote.notes,
+                                            createdAt = startedAt,
+                                            updatedAt = action.remote.updatedAt ?: startedAt,
+                                            dirtyProviders = emptySet(),
+                                            lastModifiedProvider = provider,
+                                        )
+                                        libraryDao.upsert(entry.toEntity())
+                                        syncFavouriteTable(cachedAnime.id, entry.isFavourite, startedAt)
+                                        if (action.clearTombstone) {
+                                            syncStateDao.deleteTombstone(cachedAnime.id)
+                                        }
+                                        syncStateDao.upsertBaseline(action.baseline.copy(animeId = cachedAnime.id).toEntity())
+                                        didImport = true
+                                    }
+                                }
                             }
-                            syncStateDao.upsertBaseline(action.baseline.copy(animeId = cachedAnime.id).toEntity())
-                            imported++
+                            if (didImport) imported++ else skipped++
                         }
 
                         is SyncAction.PullRemote -> {
-                            val existing = libraryDao.getByAnimeId(action.animeId)?.toDomain()
                             val anime = action.remote.anime?.let {
                                 animeRepository.cacheAnime(it.withLocalId(action.animeId))
                             }
-                            if (existing != null) {
-                                val updated = existing.copy(
-                                    status = action.remote.status,
-                                    currentEpisode = action.remote.progress,
-                                    totalEpisodes = anime?.episodeCount ?: existing.totalEpisodes,
-                                    personalRating = action.remote.rating,
-                                    isFavourite = action.remote.isFavourite,
-                                    startDate = action.remote.startDate ?: existing.startDate,
-                                    finishDate = action.remote.finishDate ?: existing.finishDate,
-                                    notes = action.remote.notes,
-                                    updatedAt = action.remote.updatedAt ?: startedAt,
-                                    dirtyProviders = existing.dirtyProviders - provider,
-                                    lastModifiedProvider = provider,
-                                )
-                                libraryDao.upsert(updated.toEntity())
-                                syncFavouriteTable(action.animeId, updated.isFavourite, startedAt)
-                                syncStateDao.upsertBaseline(action.baseline.toEntity())
-                                pulled++
+                            var applied = false
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    val existing = libraryDao.getByAnimeId(action.animeId)?.toDomain()
+                                    if (existing != null &&
+                                        existing.matchesSnapshot(action.expectedState, action.expectedUpdatedAt)
+                                    ) {
+                                        val updated = existing.copy(
+                                            status = action.remote.status,
+                                            currentEpisode = action.remote.progress,
+                                            totalEpisodes = anime?.episodeCount ?: existing.totalEpisodes,
+                                            personalRating = action.remote.rating,
+                                            isFavourite = action.remote.isFavourite,
+                                            startDate = action.remote.startDate ?: existing.startDate,
+                                            finishDate = action.remote.finishDate ?: existing.finishDate,
+                                            notes = action.remote.notes,
+                                            updatedAt = action.remote.updatedAt ?: startedAt,
+                                            dirtyProviders = existing.dirtyProviders - provider,
+                                            lastModifiedProvider = provider,
+                                        )
+                                        libraryDao.upsert(updated.toEntity())
+                                        syncFavouriteTable(action.animeId, updated.isFavourite, startedAt)
+                                        syncStateDao.upsertBaseline(action.baseline.toEntity())
+                                        applied = true
+                                    }
+                                }
                             }
+                            if (applied) pulled++ else skipped++
                         }
 
                         is SyncAction.PushLocal -> {
                             val remoteAnimeId = action.remoteAnimeId
                                 ?: throw ProviderException(AppError.Validation("remoteAnimeId", "Missing remote ID"))
-                            val pushedTrack = source.pushEntry(
-                                accessToken = accessToken,
-                                remoteAnimeId = remoteAnimeId,
-                                remoteEntryId = action.remoteEntryId,
-                                update = RemoteListUpdate(
-                                    status = action.targetState.status,
-                                    progress = action.targetState.progress,
-                                    rating = action.targetState.rating,
-                                    startDate = action.targetState.startDate,
-                                    finishDate = action.targetState.finishDate,
-                                    notes = action.targetState.notes,
-                                    isFavourite = action.targetState.isFavourite,
-                                ),
-                            )
-                            libraryDao.getByAnimeId(action.animeId)?.toDomain()?.let { entry ->
-                                libraryDao.upsert(entry.copy(dirtyProviders = entry.dirtyProviders - provider).toEntity())
+                            // Snapshot the newest local row under the coordinator, then push outside the lock.
+                            val snapshot = coordinator.withLock {
+                                database.withTransaction {
+                                    val current = libraryDao.getByAnimeId(action.animeId)?.toDomain()
+                                    current?.let {
+                                        PushSnapshot(
+                                            state = TrackSnapshots.normalize(provider, TrackSnapshots.from(it)),
+                                            rawState = TrackSnapshots.from(it),
+                                            updatedAt = it.updatedAt,
+                                        )
+                                    }
+                                }
                             }
-                            upsertBaseline(
-                                provider,
-                                action.animeId,
-                                pushedTrack.remoteEntryId,
-                                action.targetState,
-                                startedAt,
-                            )
-                            pushed++
+                            if (snapshot == null) {
+                                // Deleted between planning and execution; do not resurrect the remote row.
+                                skipped++
+                            } else {
+                                val pushedTrack = source.pushEntry(
+                                    accessToken = accessToken,
+                                    remoteAnimeId = remoteAnimeId,
+                                    remoteEntryId = action.remoteEntryId,
+                                    update = RemoteListUpdate(
+                                        status = snapshot.state.status,
+                                        progress = snapshot.state.progress,
+                                        rating = snapshot.state.rating,
+                                        startDate = snapshot.state.startDate,
+                                        finishDate = snapshot.state.finishDate,
+                                        notes = snapshot.state.notes,
+                                        isFavourite = snapshot.state.isFavourite,
+                                    ),
+                                )
+                                coordinator.withLock {
+                                    database.withTransaction {
+                                        val current = libraryDao.getByAnimeId(action.animeId)?.toDomain()
+                                        upsertBaseline(
+                                            provider = provider,
+                                            animeId = action.animeId,
+                                            remoteEntryId = pushedTrack.remoteEntryId ?: action.remoteEntryId,
+                                            snapshot = TrackSnapshots.from(pushedTrack),
+                                            syncedAt = startedAt,
+                                        )
+                                        if (current == null) {
+                                            // Removed while the push was in flight: queue remote deletion.
+                                            val tomb = syncStateDao.getTombstone(action.animeId)
+                                            when {
+                                                tomb == null -> syncStateDao.upsertTombstone(
+                                                    LibraryTombstoneEntity(
+                                                        animeId = action.animeId,
+                                                        dirtyProviders = setOf(provider),
+                                                        deletedAt = System.currentTimeMillis(),
+                                                    ),
+                                                )
+                                                provider !in tomb.dirtyProviders -> syncStateDao.upsertTombstone(
+                                                    tomb.copy(dirtyProviders = tomb.dirtyProviders + provider),
+                                                )
+                                            }
+                                        } else if (
+                                            current.updatedAt == snapshot.updatedAt &&
+                                            TrackSnapshots.from(current) == snapshot.rawState
+                                        ) {
+                                            libraryDao.upsert(
+                                                current.copy(dirtyProviders = current.dirtyProviders - provider).toEntity(),
+                                            )
+                                        }
+                                        // Otherwise a newer local edit arrived during the push; leave it dirty.
+                                    }
+                                }
+                                pushed++
+                            }
                         }
 
                         is SyncAction.PushDeletion -> {
                             val remoteAnimeId = action.remoteAnimeId
                                 ?: throw ProviderException(AppError.Validation("remoteAnimeId", "Missing remote ID"))
                             source.deleteEntry(accessToken, remoteAnimeId, action.remoteEntryId)
-                            syncStateDao.deleteBaseline(provider, action.animeId)
-                            val tomb = syncStateDao.getTombstone(action.animeId)
-                            if (tomb != null) {
-                                val remaining = tomb.dirtyProviders - provider
-                                if (remaining.isEmpty()) {
-                                    syncStateDao.deleteTombstone(action.animeId)
-                                } else {
-                                    syncStateDao.upsertTombstone(tomb.copy(dirtyProviders = remaining))
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    syncStateDao.deleteBaseline(provider, action.animeId)
+                                    acknowledgeTombstoneProvider(action.animeId, provider)
                                 }
                             }
                             deleted++
                         }
 
                         is SyncAction.DeleteLocal -> {
-                            libraryDao.deleteByAnimeId(action.animeId)
-                            syncStateDao.deleteBaseline(provider, action.animeId)
-                            deleted++
+                            var removed = false
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    val existing = libraryDao.getByAnimeId(action.animeId)?.toDomain()
+                                    if (existing != null &&
+                                        existing.matchesSnapshot(action.expectedState, action.expectedUpdatedAt)
+                                    ) {
+                                        libraryDao.deleteByAnimeId(action.animeId)
+                                        favouriteDao.delete(action.animeId)
+                                        episodeProgressDao.deleteForAnime(action.animeId)
+                                        syncStateDao.deleteBaseline(provider, action.animeId)
+                                        removed = true
+                                    }
+                                }
+                            }
+                            if (removed) deleted++ else skipped++
                         }
 
                         is SyncAction.ClearDirty -> {
-                            libraryDao.getByAnimeId(action.animeId)?.toDomain()?.let { entry ->
-                                libraryDao.upsert(entry.copy(dirtyProviders = entry.dirtyProviders - provider).toEntity())
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    val entry = libraryDao.getByAnimeId(action.animeId)?.toDomain()
+                                    if (entry != null &&
+                                        entry.matchesSnapshot(action.expectedState, action.expectedUpdatedAt)
+                                    ) {
+                                        libraryDao.upsert(
+                                            entry.copy(dirtyProviders = entry.dirtyProviders - provider).toEntity(),
+                                        )
+                                        syncStateDao.upsertBaseline(action.baseline.toEntity())
+                                    }
+                                }
                             }
-                            syncStateDao.upsertBaseline(action.baseline.toEntity())
                             skipped++
                         }
 
                         is SyncAction.FinishDeletion -> {
-                            syncStateDao.deleteBaseline(provider, action.animeId)
-                            if (action.remainingDirtyProviders.isEmpty()) {
-                                syncStateDao.deleteTombstone(action.animeId)
-                            } else {
-                                syncStateDao.getTombstone(action.animeId)?.let { tomb ->
-                                    syncStateDao.upsertTombstone(tomb.copy(dirtyProviders = action.remainingDirtyProviders))
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    syncStateDao.deleteBaseline(provider, action.animeId)
+                                    acknowledgeTombstoneProvider(action.animeId, provider)
                                 }
                             }
                             skipped++
                         }
 
                         is SyncAction.NoOp -> {
-                            action.baseline?.let { syncStateDao.upsertBaseline(it.toEntity()) }
+                            action.baseline?.let { baseline ->
+                                coordinator.withLock {
+                                    database.withTransaction {
+                                        syncStateDao.upsertBaseline(baseline.toEntity())
+                                    }
+                                }
+                            }
                             skipped++
                         }
 
                         is SyncAction.Conflict -> {
-                            val existingId = syncConflictDao.findUnresolved(provider, action.animeId)?.id ?: 0L
-                            val entity = SyncConflictEntity(
-                                id = existingId,
-                                provider = provider,
-                                animeId = action.animeId,
-                                animeTitle = action.animeTitle,
-                                remoteAnimeId = action.remoteAnimeId,
-                                remoteEntryId = action.remoteEntryId,
-                                reason = action.reason,
-                                localExists = action.localExists,
-                                remoteExists = action.remoteExists,
-                                localPayload = action.localState?.toPayloadJson(),
-                                remotePayload = action.remoteState?.toPayloadJson(),
-                                conflictingFields = action.conflictingFields,
-                                detectedAt = startedAt,
-                            )
-                            val id = syncConflictDao.upsert(entity)
-                            val finalId = if (existingId != 0L) existingId else id
-                            createdConflicts += entity.copy(id = finalId).toDomain()
+                            var created: SyncConflict? = null
+                            coordinator.withLock {
+                                database.withTransaction {
+                                    val existingId = syncConflictDao.findUnresolved(provider, action.animeId)?.id ?: 0L
+                                    val entity = SyncConflictEntity(
+                                        id = existingId,
+                                        provider = provider,
+                                        animeId = action.animeId,
+                                        animeTitle = action.animeTitle,
+                                        remoteAnimeId = action.remoteAnimeId,
+                                        remoteEntryId = action.remoteEntryId,
+                                        reason = action.reason,
+                                        localExists = action.localExists,
+                                        remoteExists = action.remoteExists,
+                                        localPayload = action.localState?.toPayloadJson(),
+                                        remotePayload = action.remoteState?.toPayloadJson(),
+                                        conflictingFields = action.conflictingFields,
+                                        detectedAt = startedAt,
+                                    )
+                                    val id = syncConflictDao.upsert(entity)
+                                    val finalId = if (existingId != 0L) existingId else id
+                                    created = entity.copy(id = finalId).toDomain()
+                                }
+                            }
+                            created?.let { createdConflicts += it }
                             conflicts++
                         }
                     }
@@ -400,7 +607,7 @@ class SyncRepositoryImpl @Inject constructor(
                 conflictCount = conflicts,
                 skippedCount = skipped,
                 failedCount = failed,
-                message = "Imported $imported • Pulled $pulled • Pushed $pushed • Conflicts $conflicts",
+                message = "Imported $imported • Pulled $pulled • Pushed $pushed • Deleted $deleted • Conflicts $conflicts",
             )
             val id = syncHistoryDao.insert(record.toEntity())
             SyncSummary(provider = provider, record = record.copy(id = id), conflicts = createdConflicts)

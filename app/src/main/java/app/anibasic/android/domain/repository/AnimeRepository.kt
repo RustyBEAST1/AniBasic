@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 interface AnimeRepository {
     fun observeAnime(animeId: Long): Flow<Anime?>
     suspend fun getAnime(animeId: Long): Anime?
+    /** Batch local lookup; default keeps simple test fakes working. */
+    suspend fun getAnimeByIds(ids: List<Long>): List<Anime> = ids.mapNotNull { getAnime(it) }
     suspend fun findLocalByProviderId(provider: Provider, remoteId: String): Anime?
 
     suspend fun search(query: String, provider: Provider, page: Int = 1, perPage: Int = 20): AppResult<AnimePage>

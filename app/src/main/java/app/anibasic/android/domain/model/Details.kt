@@ -1,6 +1,7 @@
 package app.anibasic.android.domain.model
 
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 /**
  * A provider-supplied relationship to another anime (Sequel, Prequel, Parent, Side Story,
@@ -93,6 +94,27 @@ data class TrailerInfo(
 }
 
 /**
+ * One real AniList ranking entry. Only displayed when the provider actually returns it; the app
+ * never computes or estimates a position.
+ */
+@Serializable
+data class AnimeRanking(
+    val rank: Int,
+    val type: String? = null,
+    val format: String? = null,
+    val year: Int? = null,
+    val season: String? = null,
+    val allTime: Boolean = false,
+    val context: String? = null,
+)
+
+/** A UI-ready ranking/favourite chip derived only from provider-supplied numbers. */
+data class RankingChip(
+    val label: String,
+    val description: String,
+)
+
+/**
  * Rich details fetched from the source provider alongside the core [Anime] metadata.
  * Persisted as JSON so the Details screen stays useful offline. Empty for providers that
  * do not expose these fields (MAL/Kitsu) — the UI hides sections instead of inventing data.
@@ -107,10 +129,80 @@ data class AnimeDetailsExtras(
     val externalLinks: List<ExternalLink> = emptyList(),
     /** Studio name -> provider studio id, captured from the same query as [studios][Anime.studios]. */
     val studioIds: Map<String, Int> = emptyMap(),
+    /** Provider-supplied ranking entries (seasonal, all-time, popularity). */
+    val rankings: List<AnimeRanking> = emptyList(),
+    /** Provider-supplied favourite count; null when the provider does not return it. */
+    val favourites: Int? = null,
 ) {
     val isEmpty: Boolean
         get() = relations.isEmpty() && characters.isEmpty() && staff.isEmpty() &&
-            trailer == null && sourceMaterial == null && externalLinks.isEmpty()
+            trailer == null && sourceMaterial == null && externalLinks.isEmpty() &&
+            rankings.isEmpty() && favourites == null
+
+    /**
+     * Builds compact chips from real provider fields only. A seasonal chip appears only when a
+     * non-all-time RATED entry matches this title's own season/year (or when those are unknown);
+     * a mismatched entry is omitted instead of being mislabelled.
+     */
+    fun rankingChips(
+        releaseYear: Int?,
+        season: AnimeSeason,
+        limit: Int = 4,
+    ): List<RankingChip> {
+        val chips = mutableListOf<RankingChip>()
+        fun add(label: String, description: String) {
+            if (chips.none { it.label.equals(label, ignoreCase = true) }) {
+                chips += RankingChip(label, description)
+            }
+        }
+
+        val rated = rankings.filter { it.rank > 0 && it.type.equals("RATED", ignoreCase = true) }
+        val seasonalCandidates = rated.filterNot { it.allTime }
+        val seasonal = seasonalCandidates.firstOrNull { entry ->
+            (entry.year == null || releaseYear == null || entry.year == releaseYear) &&
+                (entry.season.isNullOrBlank() || season == AnimeSeason.UNKNOWN ||
+                    entry.season.equals(season.name, ignoreCase = true))
+        } ?: seasonalCandidates.minByOrNull { it.rank }?.takeIf {
+            releaseYear == null && season == AnimeSeason.UNKNOWN
+        }
+        if (seasonal != null) {
+            val seasonLabel = seasonal.season
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.lowercase()
+                ?.replaceFirstChar { it.uppercase() }
+                ?: season.takeIf { it != AnimeSeason.UNKNOWN }?.label
+            val yearLabel = seasonal.year ?: releaseYear
+            val scope = listOfNotNull(seasonLabel, yearLabel?.toString()).joinToString(" ")
+            val label = if (scope.isNotEmpty()) "#${seasonal.rank} of $scope" else "#${seasonal.rank} Season Rank"
+            val detail = if (scope.isNotEmpty()) {
+                "Ranked #${seasonal.rank} in $scope on AniList"
+            } else {
+                "Ranked #${seasonal.rank} in the season ranking on AniList"
+            }
+            add(label, detail)
+        }
+
+        rated.filter { it.allTime }.minByOrNull { it.rank }?.let { entry ->
+            add("#${entry.rank} Globally", "Ranked #${entry.rank} all-time on AniList")
+        }
+
+        rankings
+            .filter { it.rank > 0 && it.type.equals("POPULARITY", ignoreCase = true) && it.allTime }
+            .minByOrNull { it.rank }
+            ?.let { entry ->
+                add("#${entry.rank} Most Popular", "Ranked #${entry.rank} by popularity on AniList")
+            }
+
+        favourites?.takeIf { it > 0 }?.let { count ->
+            add(
+                "${String.format(Locale.US, "%,d", count)} Favourites",
+                "$count AniList users marked this as a favourite",
+            )
+        }
+
+        return chips.take(limit.coerceAtLeast(0))
+    }
 
     /** Authors / original creators from staff roles. */
     val authors: List<StaffCredit>
@@ -130,6 +222,8 @@ data class AnimeDetailsExtras(
         sourceMaterial = fresh.sourceMaterial ?: sourceMaterial,
         externalLinks = fresh.externalLinks.ifEmpty { externalLinks },
         studioIds = fresh.studioIds.ifEmpty { studioIds },
+        rankings = fresh.rankings.ifEmpty { rankings },
+        favourites = fresh.favourites ?: favourites,
     )
 }
 

@@ -52,6 +52,9 @@ sealed interface SyncAction {
         override val animeId: Long,
         val remote: RemoteTrack,
         val baseline: SyncBaseline,
+        /** Raw local track state observed when this action was planned. */
+        val expectedState: TrackState,
+        val expectedUpdatedAt: Long,
     ) : SyncAction
 
     data class PushLocal(
@@ -75,12 +78,18 @@ sealed interface SyncAction {
         override val provider: Provider,
         override val animeId: Long,
         val otherConnectedProviders: Set<Provider>,
+        /** Raw local track state observed when this action was planned. */
+        val expectedState: TrackState,
+        val expectedUpdatedAt: Long,
     ) : SyncAction
 
     data class ClearDirty(
         override val provider: Provider,
         override val animeId: Long,
         val baseline: SyncBaseline,
+        /** Raw local track state observed when this action was planned. */
+        val expectedState: TrackState,
+        val expectedUpdatedAt: Long,
     ) : SyncAction
 
     data class FinishDeletion(

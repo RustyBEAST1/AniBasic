@@ -1,12 +1,12 @@
 package app.anibasic.android.data.repository
 
 import android.util.Log
+import androidx.room.withTransaction
 import app.anibasic.android.core.AppError
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.ProviderException
 import app.anibasic.android.core.appCall
-import app.anibasic.android.data.artwork.BetterPosterProvider
-import app.anibasic.android.data.artwork.BetterPosterRepository
+import app.anibasic.android.data.local.AniBasicDatabase
 import app.anibasic.android.data.local.dao.AnimeDao
 import app.anibasic.android.data.local.dao.CachedArtworkDao
 import app.anibasic.android.data.local.mapper.toDomain
@@ -25,12 +25,11 @@ import javax.inject.Singleton
 
 @Singleton
 class ArtworkRepositoryImpl @Inject constructor(
+    private val database: AniBasicDatabase,
     private val animeDao: AnimeDao,
     private val cachedArtworkDao: CachedArtworkDao,
     private val preferencesRepository: PreferencesRepository,
     private val resolver: ArtworkResolver,
-    private val betterPosterRepository: BetterPosterRepository,
-    private val betterPosterProvider: BetterPosterProvider,
 ) : ArtworkRepository {
 
     override suspend fun resolve(animeId: Long, forceRefresh: Boolean): AppResult<ResolvedArtwork> = appCall {
@@ -58,21 +57,16 @@ class ArtworkRepositoryImpl @Inject constructor(
         val prefs = preferencesRepository.get()
         val now = System.currentTimeMillis()
 
-        val resolution = betterPosterRepository.resolvePoster(anime, forceRefresh = forceRefresh)
-        val betterCandidate = betterPosterProvider.toCandidate(anime, resolution)
-
         val resolved = resolver.resolve(
-            anime = anime.copy(imdbId = resolution.imdbId ?: anime.imdbId),
+            anime = anime,
             highQualityOnly = prefs.highQualityArtworkOnly,
             providerPriority = prefs.providerPriority,
             now = now,
-            extraCandidates = listOfNotNull(betterCandidate),
         )
 
         Log.d(
             TAG,
-            "Resolved artwork for '${anime.preferredTitle}' (id=$animeId, imdb=${resolution.imdbId}): " +
-                "poster=${resolved.poster?.sourceLabel}",
+            "Resolved artwork for id=$animeId: poster=${resolved.poster?.sourceLabel}",
         )
 
         val entities = buildList {
@@ -80,9 +74,11 @@ class ArtworkRepositoryImpl @Inject constructor(
             resolved.banner?.let { add(it.toEntity(animeId, selected = true, verified = false, now = now)) }
             resolved.alternatives.forEach { add(it.toEntity(animeId, selected = false, verified = false, now = now)) }
         }
-        cachedArtworkDao.deleteForAnime(animeId)
-        if (entities.isNotEmpty()) {
-            cachedArtworkDao.upsertAll(entities)
+        database.withTransaction {
+            cachedArtworkDao.deleteForAnime(animeId)
+            if (entities.isNotEmpty()) {
+                cachedArtworkDao.upsertAll(entities)
+            }
         }
         resolved
     }
@@ -106,7 +102,6 @@ class ArtworkRepositoryImpl @Inject constructor(
         }
 
     override suspend fun invalidate(animeId: Long) {
-        betterPosterRepository.invalidate(animeId)
         cachedArtworkDao.deleteForAnime(animeId)
     }
 

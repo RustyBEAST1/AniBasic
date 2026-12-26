@@ -16,6 +16,7 @@ import app.anibasic.android.domain.model.AuthFlowType
 import app.anibasic.android.domain.model.ConflictPolicy
 import app.anibasic.android.domain.model.ConnectedAccount
 import app.anibasic.android.domain.model.ExtendedThemeMode
+import app.anibasic.android.domain.model.PreferredTitleLanguage
 import app.anibasic.android.domain.model.Provider
 import app.anibasic.android.domain.model.SyncTrigger
 import app.anibasic.android.domain.model.ThemeMode
@@ -37,11 +38,13 @@ import javax.inject.Inject
 data class SettingsUiState(
     val preferences: UserPreferences = UserPreferences(),
     val extendedThemeMode: ExtendedThemeMode = ExtendedThemeMode.SYSTEM,
-    val accentPalette: AccentPalette = AccentPalette.CRIMSON,
-    val accentPreset: AccentPreset = AccentPreset.CRIMSON,
+    val accentPalette: AccentPalette = AccentPalette.MIDNIGHT,
+    val accentPreset: AccentPreset = AccentPreset.MIDNIGHT,
+    val preferredTitleLanguage: PreferredTitleLanguage = PreferredTitleLanguage.ENGLISH,
     val accounts: Map<Provider, ConnectedAccount> = emptyMap(),
     val showKitsuLoginDialog: Boolean = false,
     val showAniListCallbackDialog: Boolean = false,
+    val aniListAuthUrl: String? = null,
     val statusMessage: String? = null,
 )
 
@@ -55,6 +58,7 @@ class SettingsViewModel @Inject constructor(
 
     private val kitsuDialogFlow = MutableStateFlow(false)
     private val anilistDialogFlow = MutableStateFlow(false)
+    private val anilistAuthUrlFlow = MutableStateFlow<String?>(null)
     private val messageFlow = MutableStateFlow<String?>(null)
 
     init {
@@ -62,35 +66,55 @@ class SettingsViewModel @Inject constructor(
             authRepository.observeAccounts().collect { accounts ->
                 if (accounts.any { it.provider == Provider.ANILIST }) {
                     anilistDialogFlow.value = false
+                    anilistAuthUrlFlow.value = null
                 }
             }
         }
     }
 
+    private data class TransientUiState(
+        val showKitsuLoginDialog: Boolean,
+        val showAniListCallbackDialog: Boolean,
+        val aniListAuthUrl: String?,
+        val statusMessage: String?,
+        val preferredTitleLanguage: PreferredTitleLanguage,
+    )
+
     val uiState: StateFlow<SettingsUiState> = combine(
         preferencesRepository.preferences,
         preferencesRepository.observeAppearance(),
         authRepository.observeAccounts(),
-        combine(kitsuDialogFlow, anilistDialogFlow) { k, a -> k to a },
-        messageFlow,
-    ) { prefs, app, accounts, (showKitsu, showAnilist), msg ->
+        combine(
+            kitsuDialogFlow,
+            anilistDialogFlow,
+            anilistAuthUrlFlow,
+            messageFlow,
+            preferencesRepository.observePreferredTitle(),
+        ) { showKitsu, showAnilist, url, msg, titleLanguage ->
+            TransientUiState(showKitsu, showAnilist, url, msg, titleLanguage)
+        },
+    ) { prefs, app, accounts, transient ->
         val preset = when (app.accentPalette) {
-            AccentPalette.CRIMSON -> AccentPreset.CRIMSON
-            AccentPalette.AZURE -> AccentPreset.AZURE
+            AccentPalette.MIDNIGHT -> AccentPreset.MIDNIGHT
+            AccentPalette.SILVER -> AccentPreset.SILVER
+            AccentPalette.RED, AccentPalette.CRIMSON, AccentPalette.ROSE -> AccentPreset.RED
+            AccentPalette.YELLOW -> AccentPreset.YELLOW
+            AccentPalette.BROWN -> AccentPreset.BROWN
+            AccentPalette.GOLD, AccentPalette.AMBER -> AccentPreset.GOLD
             AccentPalette.EMERALD -> AccentPreset.VERDANT
-            AccentPalette.AMBER -> AccentPreset.AMBER
-            AccentPalette.VIOLET -> AccentPreset.VIOLET
-            else -> AccentPreset.CRIMSON
+            else -> AccentPreset.SILVER
         }
         SettingsUiState(
             preferences = prefs,
             extendedThemeMode = app.themeMode,
             accentPalette = app.accentPalette,
             accentPreset = preset,
+            preferredTitleLanguage = transient.preferredTitleLanguage,
             accounts = accounts.associateBy { it.provider },
-            showKitsuLoginDialog = showKitsu,
-            showAniListCallbackDialog = showAnilist,
-            statusMessage = msg,
+            showKitsuLoginDialog = transient.showKitsuLoginDialog,
+            showAniListCallbackDialog = transient.showAniListCallbackDialog,
+            aniListAuthUrl = transient.aniListAuthUrl,
+            statusMessage = transient.statusMessage,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -124,13 +148,21 @@ class SettingsViewModel @Inject constructor(
     fun setAccentPreset(preset: AccentPreset) {
         viewModelScope.launch {
             val palette = when (preset) {
-                AccentPreset.CRIMSON -> AccentPalette.CRIMSON
-                AccentPreset.AZURE -> AccentPalette.AZURE
+                AccentPreset.MIDNIGHT -> AccentPalette.MIDNIGHT
+                AccentPreset.SILVER -> AccentPalette.SILVER
+                AccentPreset.RED -> AccentPalette.RED
+                AccentPreset.YELLOW -> AccentPalette.YELLOW
+                AccentPreset.BROWN -> AccentPalette.BROWN
+                AccentPreset.GOLD -> AccentPalette.GOLD
                 AccentPreset.VERDANT -> AccentPalette.EMERALD
-                AccentPreset.AMBER -> AccentPalette.AMBER
-                AccentPreset.VIOLET -> AccentPalette.VIOLET
             }
             preferencesRepository.updateAppearance { it.copy(accentPalette = palette) }
+        }
+    }
+
+    fun setPreferredTitleLanguage(language: PreferredTitleLanguage) {
+        viewModelScope.launch {
+            preferencesRepository.updatePreferredTitleLanguage(language)
         }
     }
 
@@ -172,15 +204,19 @@ class SettingsViewModel @Inject constructor(
                     when (launch.data.flowType) {
                         AuthFlowType.BROWSER_REDIRECT -> {
                             val url = launch.data.authorizationUrl ?: return@launch
+                            if (provider == Provider.ANILIST) {
+                                // AniList sign-in opens in the in-app browser dialog instead of
+                                // leaving the app for a Custom Tab.
+                                anilistDialogFlow.value = false
+                                anilistAuthUrlFlow.value = url
+                                return@launch
+                            }
                             val intent = CustomTabsIntent.Builder().build().intent.apply {
                                 data = url.toUri()
                                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             try {
                                 context.startActivity(intent)
-                                if (provider == Provider.ANILIST) {
-                                    anilistDialogFlow.value = true
-                                }
                             } catch (_: ActivityNotFoundException) {
                                 messageFlow.value = "No browser app found to open ${provider.displayName} sign-in."
                             }
@@ -223,12 +259,23 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissAniListDialog() {
         anilistDialogFlow.value = false
+        anilistAuthUrlFlow.value = null
+    }
+
+    fun dismissAniListAuth() {
+        anilistAuthUrlFlow.value = null
+    }
+
+    fun openAniListManualEntry() {
+        anilistAuthUrlFlow.value = null
+        anilistDialogFlow.value = true
     }
 
     fun completeAniListRedirect(input: String) {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return
         anilistDialogFlow.value = false
+        anilistAuthUrlFlow.value = null
         val uriString = if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("anibasic://")) {
             trimmed
         } else {

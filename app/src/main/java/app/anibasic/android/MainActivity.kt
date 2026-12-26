@@ -6,19 +6,24 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.anibasic.android.core.AppResult
 import app.anibasic.android.core.userMessage
-import app.anibasic.android.data.artwork.BetterPosterRepository
+import app.anibasic.android.data.repository.AniListPosterRepository
 import app.anibasic.android.data.repository.PreferencesRepositoryImpl
+import app.anibasic.android.domain.model.ExtendedThemeMode
 import app.anibasic.android.domain.model.SyncTrigger
+import app.anibasic.android.domain.model.TitlePreference
 import app.anibasic.android.domain.repository.AuthRepository
 import app.anibasic.android.domain.usecase.SyncProviderUseCase
 import app.anibasic.android.ui.navigation.AniBasicAppShell
-import app.anibasic.android.ui.theme.LocalPosterRepository
+import app.anibasic.android.ui.theme.LocalAniListPosterRepository
 import app.anibasic.android.ui.theme.AniBasicTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -30,7 +35,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var preferencesRepository: PreferencesRepositoryImpl
     @Inject lateinit var authRepository: AuthRepository
     @Inject lateinit var syncProvider: SyncProviderUseCase
-    @Inject lateinit var betterPosterRepository: BetterPosterRepository
+    @Inject lateinit var aniListPosterRepository: AniListPosterRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,8 +45,26 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appearance by preferencesRepository.observeAppearance()
                 .collectAsStateWithLifecycle()
+            val titleLanguage by preferencesRepository.observePreferredTitle()
+                .collectAsStateWithLifecycle()
+            // System bar icons must follow the app's own theme mode, not just the system setting,
+            // so a light app theme on a dark system keeps its status icons readable (and vice versa).
+            val barsDark = when (appearance.themeMode) {
+                ExtendedThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ExtendedThemeMode.LIGHT -> false
+                ExtendedThemeMode.DARK, ExtendedThemeMode.AMOLED -> true
+            }
+            SideEffect {
+                // Keep the global title preference in sync with the persisted DataStore flow so
+                // every composable reading Anime.preferredTitle recomposes when it changes.
+                TitlePreference.language = titleLanguage
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !barsDark
+                    isAppearanceLightNavigationBars = !barsDark
+                }
+            }
 
-            CompositionLocalProvider(LocalPosterRepository provides betterPosterRepository) {
+            CompositionLocalProvider(LocalAniListPosterRepository provides aniListPosterRepository) {
                 AniBasicTheme(appearance = appearance) {
                     AniBasicAppShell()
                 }

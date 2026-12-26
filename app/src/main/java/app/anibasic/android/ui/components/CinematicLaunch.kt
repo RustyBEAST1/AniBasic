@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.anibasic.android.ui.theme.LocalAniSurfaces
+import app.anibasic.android.ui.theme.LocalAniWorld
 import app.anibasic.android.ui.theme.rememberReducedMotion
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.max
@@ -54,10 +56,10 @@ object LaunchGate {
 }
 
 /**
- * Cinematic launch: deep charcoal -> warm ember light -> a thin streak crossing the frame ->
- * emblem and wordmark rising into view -> dissolve into Discover. Discover initialises underneath,
- * so this overlay never gates navigation or data loading. Reduced-motion users get a short, still
- * title card with no streak or movement.
+ * Cinematic launch: smoked ink -> warm gold bloom light -> a thin gold streak crossing the frame ->
+ * blossom emblem and wordmark rising into view -> dissolve into Discover. Discover initialises
+ * underneath, so this overlay never gates navigation or data loading. Reduced-motion users get a
+ * short, still title card with no streak or movement.
  */
 @Composable
 fun CinematicLaunchOverlay(
@@ -87,23 +89,54 @@ fun CinematicLaunchOverlay(
     }
     val streak = if (reduced) 1f else ((p - 0.04f) / 0.46f).coerceIn(0f, 1f)
     val streakFade = if (reduced) 0f else (sin(streak * PI).toFloat()).coerceIn(0f, 1f)
-    val ink = Color(0xFF0B0C0F)
+    val world = LocalAniWorld.current
+    val ink = world.background
+    val blossom = world.accent
+    val sakura = world.glowWarm
+    val porcelain = world.onBackground
+    val coolGlow = world.glowCool
+    val deepInk = world.accentDeep
+    val streakLight = world.accentSecondary
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ink)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        lerp(world.background, world.accent, 0.10f),
+                        ink,
+                        world.fieldBase.lastOrNull() ?: ink,
+                    ),
+                ),
+            )
             .clearAndSetSemantics { contentDescription = "AniBasic" },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width * 0.5f, size.height * 0.48f)
+            val center = Offset(size.width * 0.5f, size.height * 0.46f)
             val radius = max(size.width, size.height) * 0.58f
+            // Warm gold bloom wash in the upper corners, independent of the reveal clock so the
+            // first frame already carries the smoked-gold atmosphere.
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(sakura.copy(alpha = 0.16f), Color.Transparent),
+                    center = Offset(size.width * 0.92f, size.height * 0.08f),
+                    radius = size.width * 0.85f,
+                ),
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(coolGlow.copy(alpha = 0.12f), Color.Transparent),
+                    center = Offset(size.width * 0.08f, size.height * 0.96f),
+                    radius = size.width * 0.9f,
+                ),
+            )
             if (ember > 0f) {
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFFE08A46).copy(alpha = 0.20f * ember),
-                            Color(0xFFB85C2A).copy(alpha = 0.08f * ember),
+                            blossom.copy(alpha = 0.26f * ember),
+                            deepInk.copy(alpha = 0.10f * ember),
                             Color.Transparent,
                         ),
                         center = center,
@@ -112,11 +145,11 @@ fun CinematicLaunchOverlay(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFFFB56B).copy(alpha = 0.16f * ember), Color.Transparent),
+                        colors = listOf(sakura.copy(alpha = 0.18f * ember), Color.Transparent),
                         center = center,
-                        radius = 220f,
+                        radius = 230f,
                     ),
-                    radius = 220f,
+                    radius = 230f,
                     center = center,
                 )
             }
@@ -126,7 +159,7 @@ fun CinematicLaunchOverlay(
                 val half = size.width * 0.22f
                 drawLine(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFFFFC48A).copy(alpha = 0.85f * streakFade), Color.Transparent),
+                        colors = listOf(Color.Transparent, streakLight.copy(alpha = 0.9f * streakFade), Color.Transparent),
                         startX = x - half,
                         endX = x + half,
                     ),
@@ -136,7 +169,7 @@ fun CinematicLaunchOverlay(
                 )
                 drawLine(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFFE08A46).copy(alpha = 0.3f * streakFade), Color.Transparent),
+                        colors = listOf(Color.Transparent, sakura.copy(alpha = 0.32f * streakFade), Color.Transparent),
                         startX = x - half * 0.8f,
                         endX = x + half * 0.8f,
                     ),
@@ -159,9 +192,9 @@ fun CinematicLaunchOverlay(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AniBasicEmblem(
-                size = 64.dp,
-                primaryColor = Color(0xFFE08A46),
-                secondaryColor = Color(0xFFF2ECE2),
+                size = 68.dp,
+                primaryColor = blossom,
+                secondaryColor = porcelain,
             )
             Text(
                 text = "AniBasic",
@@ -170,18 +203,18 @@ fun CinematicLaunchOverlay(
                     lineHeight = 50.sp,
                     letterSpacing = (-0.8).sp,
                 ),
-                color = Color(0xFFF2ECE2),
+                color = porcelain,
             )
             Box(
                 modifier = Modifier
                     .size(width = 30.dp, height = 2.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE08A46)),
+                    .background(Brush.horizontalGradient(listOf(blossom, sakura))),
             )
             Text(
-                text = "YOUR ANIME, IN FOCUS",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.6.sp),
-                color = Color(0xFFF2ECE2).copy(alpha = 0.62f),
+                text = "Track. Organise. Enjoy.",
+                style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 0.4.sp),
+                color = porcelain.copy(alpha = 0.80f),
                 textAlign = TextAlign.Center,
             )
         }

@@ -1,8 +1,9 @@
 package app.anibasic.android.ui.screens.activity
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,16 +48,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.ActivityItem
 import app.anibasic.android.ui.components.ActivitySkeleton
 import app.anibasic.android.ui.components.AniBackground
-import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.components.AniCard
-import app.anibasic.android.ui.components.AniDivider
+import app.anibasic.android.ui.components.AniMetaChip
 import app.anibasic.android.ui.components.AniProgressBar
+import app.anibasic.android.ui.components.AniScreenHeader
+import app.anibasic.android.ui.components.AniStatTile
 import app.anibasic.android.ui.components.EmptyStateView
 import app.anibasic.android.ui.components.RemoteArtwork
+import app.anibasic.android.ui.components.SectionHeading
 import app.anibasic.android.ui.components.formatRating
-import app.anibasic.android.ui.components.statusColor
 import app.anibasic.android.ui.theme.AniDisplay
 import app.anibasic.android.ui.theme.LocalAppDimensions
+import app.anibasic.android.ui.theme.pressScale
 import app.anibasic.android.ui.theme.StatusCompleted
 import app.anibasic.android.ui.theme.StatusDropped
 import app.anibasic.android.ui.theme.StatusOnHold
@@ -60,6 +70,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.anibasic.android.ui.theme.AniRadius
+import app.anibasic.android.ui.theme.LocalAniWorld
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -75,38 +86,14 @@ fun ActivityScreen(
 
     AniBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(top = 14.dp, bottom = dims.bottomBarClearance + 28.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = dims.bottomBarClearance + 28.dp),
         ) {
             item(key = "activity_header") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .aniSurface(shape = MaterialTheme.shapes.large, elevated = true)
-                        .padding(18.dp),
-                ) {
-                    Text(
-                        text = "ACTIVITY",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 1.8.sp,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Your watch story.",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Every number here is derived from episode progress stored on this device.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                AniScreenHeader(
+                    title = "Your episode history",
+                    subtitle = "Every number here is derived from episode progress stored on this device.",
+                )
             }
 
             when {
@@ -135,8 +122,11 @@ fun ActivityScreen(
 
                     if (stats.librarySize > 0) {
                         item(key = "mix") {
-                            Column(modifier = Modifier.padding(top = 26.dp)) {
-                                SubHeading(eyebrow = "Library mix", title = "Where your titles sit")
+                            Column {
+                                SectionHeading(
+                                    title = "Where your titles sit",
+                                    modifier = Modifier.padding(top = 26.dp),
+                                )
                                 StatusMixCard(stats = stats)
                             }
                         }
@@ -144,8 +134,11 @@ fun ActivityScreen(
 
                     if (stats.topGenres.isNotEmpty()) {
                         item(key = "genres") {
-                            Column(modifier = Modifier.padding(top = 26.dp)) {
-                                SubHeading(eyebrow = "Taste map", title = "Genres you gravitate to")
+                            Column {
+                                SectionHeading(
+                                    title = "Genres you gravitate to",
+                                    modifier = Modifier.padding(top = 26.dp),
+                                )
                                 GenreCard(stats = stats)
                             }
                         }
@@ -153,36 +146,26 @@ fun ActivityScreen(
 
                     if (stats.episodesWatched > 0) {
                         item(key = "months") {
-                            Column(modifier = Modifier.padding(top = 26.dp)) {
-                                SubHeading(eyebrow = "Momentum", title = "Last six months")
+                            Column {
+                                SectionHeading(
+                                    title = "Last six months",
+                                    modifier = Modifier.padding(top = 26.dp),
+                                )
                                 MonthlyCard(stats = stats)
                             }
                         }
                     }
 
                     item(key = "timeline_header") {
-                        Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp)) {
-                            Text(
-                                text = "THE TIMELINE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                letterSpacing = 1.8.sp,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Recently watched",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            if (!state.hasTimeline) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = "Episodes you log from now on will appear here, newest first.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        SectionHeading(
+                            title = "Recently logged",
+                            subtitle = if (!state.hasTimeline) {
+                                "Episodes you log from now on will appear here, newest first."
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.padding(top = 26.dp),
+                        )
                     }
 
                     state.days.forEach { day ->
@@ -194,44 +177,9 @@ fun ActivityScreen(
                         }
                     }
 
-                    item(key = "activity_footnote") {
-                        Text(
-                            text = "Estimated watch time assumes 24 minutes per episode; providers don't expose exact episode lengths here.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 32.dp)
-                                .padding(top = 24.dp),
-                        )
-                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SubHeading(
-    eyebrow: String,
-    title: String,
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = 20.dp),
-    ) {
-        Text(
-            text = eyebrow.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 1.8.sp,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
     }
 }
 
@@ -249,96 +197,167 @@ private fun StatsOverviewCard(stats: ActivityStats) {
         else -> "${stats.currentStreakDays} days"
     }
 
-    AniCard(
+    val overallProgress = if (stats.librarySize > 0) {
+        (stats.completed.toFloat() / stats.librarySize.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val percent = (overallProgress * 100f).let { kotlin.math.round(it).toInt() }
+    val primary = MaterialTheme.colorScheme.primary
+    val world = LocalAniWorld.current
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = MaterialTheme.shapes.large,
-        elevated = true,
-        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "EPISODES LOGGED",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.4.sp,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stats.episodesWatched.toString(),
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = AniDisplay,
-                        fontSize = 50.sp,
-                        lineHeight = 52.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "EST. WATCH TIME",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.4.sp,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "≈ $watchTimeText",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = AniDisplay,
-                        fontSize = 26.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+        AniCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            elevated = true,
+            contentPadding = PaddingValues(18.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(116.dp)
+                        .semantics {
+                            contentDescription = "Overall completion $percent percent"
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val stroke = 11.dp.toPx()
+                        val inset = stroke / 2f
+                        val arcSize = Size(size.width - stroke, size.height - stroke)
+                        val topLeft = Offset(inset, inset)
+                        drawArc(
+                            color = track,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        )
+                        if (overallProgress > 0f) {
+                            drawArc(
+                                brush = Brush.sweepGradient(
+                                    colors = listOf(primary, world.accentSecondary, primary),
+                                    center = center,
+                                ),
+                                startAngle = -90f,
+                                sweepAngle = 360f * overallProgress,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                            )
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "$percent%",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontFamily = AniDisplay,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Overall",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OverviewMetric(
+                            value = stats.episodesWatched.toString(),
+                            label = "Episodes",
+                            modifier = Modifier.weight(1f),
+                        )
+                        OverviewMetric(
+                            value = stats.estimatedWatchHours.toString(),
+                            label = "Hours",
+                            modifier = Modifier.weight(1f),
+                        )
+                        OverviewMetric(
+                            value = stats.completed.toString(),
+                            label = "Completed",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "≈ $watchTimeText tracked · $streakText streak",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "Watch time estimated at ${stats.estimatedMinutesPerEpisode} min per episode",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        AniDivider()
-        Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            StatBlock(label = "STREAK", value = streakText)
-            StatBlock(label = "COMPLETED", value = stats.completed.toString())
-            StatBlock(label = "WATCHING", value = stats.watching.toString(), accent = StatusWatching)
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth()) {
-            StatBlock(label = "PLANNING", value = stats.planning.toString(), accent = StatusPlanning)
-            StatBlock(label = "ON HOLD", value = stats.onHold.toString(), accent = StatusOnHold)
-            StatBlock(
-                label = "AVG RATING",
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AniStatTile(
+                value = stats.watching.toString(),
+                label = "Watching",
+                modifier = Modifier.weight(1f),
+            )
+            AniStatTile(
                 value = stats.averageRating?.let { formatRating(it) } ?: "—",
+                label = "Avg rating",
+                modifier = Modifier.weight(1f),
+            )
+            AniStatTile(
+                value = stats.currentStreakDays.toString(),
+                label = "Day streak",
+                modifier = Modifier.weight(1f),
             )
         }
     }
 }
 
 @Composable
-private fun RowScope.StatBlock(
-    label: String,
+private fun OverviewMetric(
     value: String,
-    accent: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    label: String,
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.weight(1f)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = AniDisplay,
-                fontSize = 24.sp,
-                lineHeight = 27.sp,
-            ),
-            color = accent,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = AniDisplay),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(2.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.1.sp,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -358,8 +377,7 @@ private fun StatusMixCard(stats: ActivityStats) {
     AniCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 14.dp),
+            .padding(horizontal = 20.dp),
         shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(18.dp),
     ) {
@@ -411,8 +429,7 @@ private fun GenreCard(stats: ActivityStats) {
     AniCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 14.dp),
+            .padding(horizontal = 20.dp),
         shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(18.dp),
     ) {
@@ -455,8 +472,7 @@ private fun MonthlyCard(stats: ActivityStats) {
     AniCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 14.dp),
+            .padding(horizontal = 20.dp),
         shape = MaterialTheme.shapes.large,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
     ) {
@@ -488,7 +504,7 @@ private fun MonthlyCard(stats: ActivityStats) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(if (slice.count == 0) 0.04f else fraction.coerceAtLeast(0.12f))
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedCornerShape(AniRadius.tiny))
                                 .background(
                                     when {
                                         slice.count == 0 -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
@@ -546,11 +562,7 @@ private fun TimelineDay(
                     .background(MaterialTheme.colorScheme.outlineVariant),
             )
             Spacer(Modifier.width(10.dp))
-            Text(
-                text = "${day.episodes.size} ep",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            AniMetaChip(label = "${day.episodes.size} ep")
         }
         Spacer(Modifier.height(6.dp))
         day.episodes.forEach { episode ->
@@ -574,12 +586,21 @@ private fun TimelineRow(
     val timeText = remember(item.watchedAt) {
         Instant.ofEpochMilli(item.watchedAt).atZone(zone).toLocalTime().format(timeFormatter)
     }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp)
+            .pressScale(interactionSource, 0.985f)
+            .clip(RoundedCornerShape(AniRadius.control))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(vertical = 8.dp, horizontal = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -587,9 +608,8 @@ private fun TimelineRow(
             modifier = Modifier
                 .width(58.dp)
                 .height(82.dp)
-                .clip(RoundedCornerShape(AniRadius.compact))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(AniRadius.compact)),
+                .clip(RoundedCornerShape(AniRadius.control))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             RemoteArtwork(
                 url = item.artworkUrl,
@@ -598,13 +618,10 @@ private fun TimelineRow(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "EPISODE ${item.episodeNumber}${item.totalEpisodes?.let { " / $it" } ?: ""}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 1.4.sp,
+            AniMetaChip(
+                label = "Episode ${item.episodeNumber}${item.totalEpisodes?.let { " / $it" } ?: ""}",
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = item.animeTitle,
                 style = MaterialTheme.typography.titleMedium,

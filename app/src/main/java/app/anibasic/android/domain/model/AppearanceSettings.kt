@@ -13,10 +13,19 @@ enum class ExtendedThemeMode(val label: String) {
 
 @Serializable
 enum class AccentPalette(val label: String, val darkHex: Long, val lightHex: Long) {
+    // Smoked Gold is the first-boot default: smoked navy canvas with a restrained warm gold accent.
+    MIDNIGHT("Smoked Gold", 0xFFF2CE7A, 0xFF8E6B2D),
+    // The six V8 color worlds kept for existing preferences.
+    SILVER("Silver", 0xFFD2DDEE, 0xFF44536C),
+    RED("Red", 0xFFFF9AA2, 0xFFC8283E),
+    YELLOW("Yellow", 0xFFFFD964, 0xFFB87E05),
+    BROWN("Brown", 0xFFE8B48A, 0xFF95562E),
+    GOLD("Gold", 0xFFF2CE7A, 0xFF9A7018),
+    EMERALD("Emerald", 0xFF8CE8B8, 0xFF1A7A52),
+    // Legacy accents kept for stored preferences; each gets a generated world from its hex.
     CRIMSON("Crimson", 0xFFFF5A79, 0xFFC81E4A),
-    VIOLET("Violet", 0xFFB388FF, 0xFF6236B8),
+    VIOLET("Violet", 0xFFB794FF, 0xFF6D3FE0),
     AZURE("Azure", 0xFF63B3FF, 0xFF0B62B8),
-    EMERALD("Emerald", 0xFF4ADEA0, 0xFF0A7D53),
     AMBER("Amber", 0xFFFFBE55, 0xFFB36B00),
     ROSE("Rose", 0xFFFF7EB6, 0xFFB8266A),
     MONOCHROME("Monochrome", 0xFFE5E7EB, 0xFF1F2937),
@@ -25,9 +34,9 @@ enum class AccentPalette(val label: String, val darkHex: Long, val lightHex: Lon
 
 @Serializable
 enum class AppearanceStyle(val label: String, val subtitle: String) {
-    MINIMAL("Minimal", "Clean surfaces, zero clutter"),
-    LIQUID_GLASS("Liquid Glass", "Translucent depth & highlights"),
+    LIQUID_GLASS("Liquid Glass", "Translucent depth, light & refraction"),
     CINEMATIC("Cinematic", "Rich ambient artwork glow"),
+    MINIMAL("Minimal", "Clean surfaces, zero clutter"),
 }
 
 @Serializable
@@ -128,9 +137,9 @@ data class HomeSectionConfig(
 @Immutable
 data class AppearanceSettings(
     val themeMode: ExtendedThemeMode = ExtendedThemeMode.DARK,
-    val accentPalette: AccentPalette = AccentPalette.AMBER,
-    val customAccentArgb: Long = 0xFFFFBE55,
-    val style: AppearanceStyle = AppearanceStyle.CINEMATIC,
+    val accentPalette: AccentPalette = AccentPalette.MIDNIGHT,
+    val customAccentArgb: Long = 0xFFF2CE7A,
+    val style: AppearanceStyle = AppearanceStyle.LIQUID_GLASS,
     val animationIntensity: AnimationIntensity = AnimationIntensity.FLUID,
     val reducedMotionOverride: Boolean = false,
     val backgroundStyle: BackgroundStyle = BackgroundStyle.ATMOSPHERE_GLOW,
@@ -159,7 +168,7 @@ data class AppearanceSettings(
             backgroundStyle = BackgroundStyle.SOLID,
             glassBorderHighlight = false,
             glassDepthShadow = false,
-            cardCornerRadiusDp = 14,
+            cardCornerRadiusDp = 16,
             backgroundTintStrength = 0.08f,
         )
 
@@ -169,8 +178,8 @@ data class AppearanceSettings(
             backgroundStyle = BackgroundStyle.SUBTLE_TINT,
             glassBorderHighlight = true,
             glassDepthShadow = true,
-            cardCornerRadiusDp = 20,
-            backgroundTintStrength = 0.24f,
+            cardCornerRadiusDp = 22,
+            backgroundTintStrength = 0.28f,
         )
 
         AppearanceStyle.CINEMATIC -> copy(
