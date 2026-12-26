@@ -9,8 +9,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,13 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,32 +40,35 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anibasic.android.domain.model.NotificationType
-import app.anibasic.android.ui.components.AniScreenScaffold
-import app.anibasic.android.ui.components.ListRowsSkeleton
-import app.anibasic.android.ui.components.AniCard
+import app.anibasic.android.ui.components.AniActionPill
+import app.anibasic.android.ui.components.AniChoiceRow
+import app.anibasic.android.ui.components.AniContentCard
+import app.anibasic.android.ui.components.AniDivider
 import app.anibasic.android.ui.components.AniIconButton
-import app.anibasic.android.ui.components.AniPill
 import app.anibasic.android.ui.components.AniScreenHeader
-import app.anibasic.android.ui.components.AniTonalButton
-import app.anibasic.android.ui.screens.settings.SectionLabel
-import app.anibasic.android.ui.screens.settings.SettingsCard
-import app.anibasic.android.ui.screens.settings.ToggleRow
+import app.anibasic.android.ui.components.AniScreenScaffold
+import app.anibasic.android.ui.components.AniSettingsCard
+import app.anibasic.android.ui.components.AniSettingsSectionLabel
+import app.anibasic.android.ui.components.AniSettingsToggleRow
+import app.anibasic.android.ui.components.ChoiceRowKind
+import app.anibasic.android.ui.components.ListRowsSkeleton
+import app.anibasic.android.ui.theme.AniSpacingScale
+import app.anibasic.android.ui.theme.AniType
 import app.anibasic.android.ui.theme.LocalAniInsets
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Smart notification settings: Android 13+ permission, master switch, category toggles, reminder
  * lead time, background check frequency, quiet hours and a selected-anime title filter.
+ *
+ * Phase 3L redesign: solid Gilded Night cards, shared settings rows, lazy watching-title rows and
+ * humanized recent-alert subtitles. The permission flow, ViewModel operations and queued
+ * persistence/scheduling behaviour are unchanged.
  */
 @Composable
 fun NotificationSettingsScreen(
@@ -90,6 +91,11 @@ fun NotificationSettingsScreen(
         onPauseOrDispose { }
     }
 
+    val access = notificationAccessPresentation(
+        granted = permissionGranted,
+        needsRuntimePermission = needsRuntimePermission(context),
+    )
+
     AniScreenScaffold {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -97,9 +103,9 @@ fun NotificationSettingsScreen(
         ) {
             item(key = "notif_top") {
                 AniScreenHeader(
-                    title = "Smart alerts",
+                    title = NOTIFICATION_HEADER_TITLE,
                     onBack = onBack,
-                    subtitle = "Alerts are generated on this device from verified airing times for titles in Watching.",
+                    subtitle = NOTIFICATION_HEADER_SUBTITLE,
                 )
             }
 
@@ -108,324 +114,345 @@ fun NotificationSettingsScreen(
                     ListRowsSkeleton(rows = 5, rowHeight = 62.dp, contentPadding = PaddingValues(vertical = 4.dp))
                 }
             } else {
-
-            item(key = "notif_permission") {
-                AniCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp),
-                    shape = MaterialTheme.shapes.large,
-                    contentPadding = PaddingValues(16.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (permissionGranted) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.error
-                                    },
-                                ),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "System access",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = if (permissionGranted) "Allowed" else "Blocked",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (permissionGranted) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = if (permissionGranted) {
-                            "Notifications are allowed"
-                        } else {
-                            "Notifications are blocked at system level"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = if (permissionGranted) {
-                            "Alerts still depend on the switches below, battery optimisations and whether the device lets the background check run."
-                        } else {
-                            "Nothing can be delivered until Android permits notifications for AniBasic. Grant it here or in system settings."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (!permissionGranted) {
-                        Spacer(Modifier.height(10.dp))
-                        AniTonalButton(
-                            text = if (needsRuntimePermission(context)) "Allow notifications" else "Open system settings",
-                            onClick = {
-                                if (needsRuntimePermission(context)) {
+                item(key = "notif_permission") {
+                    NotificationAccessCard(
+                        access = access,
+                        onAction = {
+                            if (access.needsRuntimePermission) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }
-                                    permissionGranted = notificationsAllowed(context)
                                 }
-                            },
-                        )
-                    }
-                }
-            }
-
-            item(key = "notif_master") {
-                Column {
-                    SectionLabel("Master switch")
-                    SettingsCard {
-                        ToggleRow(
-                            title = "Smart notifications",
-                            description = "Off cancels the scheduled background check. Existing alerts on the lock screen are left alone.",
-                            checked = settings.masterEnabled,
-                            onCheckedChange = { viewModel.setMasterEnabled(it) },
-                        )
-                    }
-                }
-            }
-
-            item(key = "notif_categories") {
-                Column {
-                    SectionLabel("Categories")
-                    SettingsCard {
-                        NotificationType.entries.forEachIndexed { index, type ->
-                            ToggleRow(
-                                title = type.label,
-                                description = categoryDescription(type),
-                                checked = settings.categoryEnabled(type),
-                                onCheckedChange = { viewModel.setCategoryEnabled(type, it) },
-                            )
-                            if (index < NotificationType.entries.lastIndex) {
-                                ThinDivider()
-                            }
-                        }
-                    }
-                }
-            }
-
-            item(key = "notif_timing") {
-                Column {
-                    SectionLabel("Timing")
-                    SettingsCard {
-                        StepperRow(
-                            title = "Reminder lead time",
-                            value = "${settings.reminderMinutes} min before airing",
-                            description = "How early the upcoming-episode reminder fires, from 5 to 120 minutes.",
-                            canDecrease = settings.reminderMinutes > 5,
-                            canIncrease = settings.reminderMinutes < 120,
-                            onDecrease = { viewModel.setReminderMinutes(settings.reminderMinutes - 5) },
-                            onIncrease = { viewModel.setReminderMinutes(settings.reminderMinutes + 5) },
-                        )
-                        ThinDivider()
-                        StepperRow(
-                            title = "Check frequency",
-                            value = "Every ${settings.frequencyHours} hour${if (settings.frequencyHours == 1) "" else "s"}",
-                            description = "How often the background check may run while online (1 to 24 hours). Also sets how often a watchlist nudge can repeat.",
-                            canDecrease = settings.frequencyHours > 1,
-                            canIncrease = settings.frequencyHours < 24,
-                            onDecrease = { viewModel.setFrequencyHours(settings.frequencyHours - 1) },
-                            onIncrease = { viewModel.setFrequencyHours(settings.frequencyHours + 1) },
-                        )
-                    }
-                }
-            }
-
-            item(key = "notif_quiet") {
-                Column {
-                    SectionLabel("Quiet hours")
-                    SettingsCard {
-                        ToggleRow(
-                            title = "Quiet hours",
-                            description = "No alerts during this window in your local time (${ZoneId.systemDefault().id}). Alerts that fall inside it are skipped, not saved for later.",
-                            checked = settings.quietHoursEnabled,
-                            onCheckedChange = { viewModel.setQuietHoursEnabled(it) },
-                        )
-                        if (settings.quietHoursEnabled) {
-                            ThinDivider()
-                            StepperRow(
-                                title = "Quiet from",
-                                value = formatHour(settings.quietStartHour),
-                                description = null,
-                                canDecrease = true,
-                                canIncrease = true,
-                                onDecrease = { viewModel.setQuietStartHour((settings.quietStartHour + 23) % 24) },
-                                onIncrease = { viewModel.setQuietStartHour((settings.quietStartHour + 1) % 24) },
-                            )
-                            ThinDivider()
-                            StepperRow(
-                                title = "Quiet until",
-                                value = formatHour(settings.quietEndHour),
-                                description = if (settings.quietStartHour == settings.quietEndHour) {
-                                    "Start and end match, so quiet hours are currently not blocking anything."
-                                } else {
-                                    "A window that ends earlier than it starts wraps past midnight."
-                                },
-                                canDecrease = true,
-                                canIncrease = true,
-                                onDecrease = { viewModel.setQuietEndHour((settings.quietEndHour + 23) % 24) },
-                                onIncrease = { viewModel.setQuietEndHour((settings.quietEndHour + 1) % 24) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "notif_selected") {
-                Column {
-                    SectionLabel("Title filter")
-                    SettingsCard {
-                        ToggleRow(
-                            title = "Only selected anime",
-                            description = "Alert only for the Watching titles you tick. Other titles stay silent.",
-                            checked = settings.selectedOnly,
-                            onCheckedChange = { viewModel.setSelectedOnly(it) },
-                        )
-                        if (settings.selectedOnly) {
-                            ThinDivider()
-                            Spacer(Modifier.height(10.dp))
-                            if (state.watchingTitles.isEmpty()) {
-                                Text(
-                                    text = "Nothing is in Watching yet. Move a title to Watching and it will appear here.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                             } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    state.watchingTitles.forEach { entry ->
-                                        AniPill(
-                                            label = entry.title,
-                                            selected = entry.animeId in settings.selectedAnimeIds,
-                                            onClick = { viewModel.toggleSelectedAnime(entry.animeId) },
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = "${settings.selectedAnimeIds.count { id -> state.watchingTitles.any { it.animeId == id } }} of ${state.watchingTitles.size} watching titles selected.",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            item(key = "notif_log") {
-                Column {
-                    SectionLabel("Recent alerts")
-                    SettingsCard {
-                        if (state.recentLog.isEmpty()) {
-                            Text(
-                                text = "No alerts have been delivered yet. The background check runs at most once per frequency window while the device is online.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        } else {
-                            state.recentLog.forEachIndexed { index, entry ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = typeLabel(entry.type),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            text = entry.dedupeKey,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        text = formatStamp(entry.createdAt),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                     )
                                 }
-                                if (index < state.recentLog.lastIndex) ThinDivider()
+                                permissionGranted = notificationsAllowed(context)
+                            }
+                        },
+                    )
+                }
+
+                item(key = "notif_master") {
+                    Column {
+                        AniSettingsSectionLabel("Master switch")
+                        AniSettingsCard {
+                            AniSettingsToggleRow(
+                                title = NOTIFICATION_MASTER_TITLE,
+                                description = NOTIFICATION_MASTER_DESCRIPTION,
+                                checked = settings.masterEnabled,
+                                onCheckedChange = { viewModel.setMasterEnabled(it) },
+                            )
+                        }
+                    }
+                }
+
+                item(key = "notif_categories") {
+                    Column {
+                        AniSettingsSectionLabel("Categories")
+                        AniSettingsCard {
+                            NotificationType.entries.forEachIndexed { index, type ->
+                                AniSettingsToggleRow(
+                                    title = type.label,
+                                    description = categoryDescription(type),
+                                    checked = settings.categoryEnabled(type),
+                                    onCheckedChange = { viewModel.setCategoryEnabled(type, it) },
+                                )
+                                if (index < NotificationType.entries.lastIndex) {
+                                    AniDivider()
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            item(key = "notif_footnote") {
-                Text(
-                    text = "Completed, dropped and hidden titles never alert, and nothing is sent for a title without a provider schedule. Android may delay background checks in Doze or battery-saver mode, so an alert can arrive later than the exact airing minute.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 26.dp, vertical = 22.dp),
-                )
-            }
+                item(key = "notif_timing") {
+                    val reminderBounds = reminderStepperBounds(settings.reminderMinutes)
+                    val frequencyBounds = frequencyStepperBounds(settings.frequencyHours)
+                    Column {
+                        AniSettingsSectionLabel("Timing")
+                        AniSettingsCard {
+                            StepperRow(
+                                title = "Reminder lead time",
+                                value = reminderLeadLabel(settings.reminderMinutes),
+                                description = NOTIFICATION_REMINDER_DESCRIPTION,
+                                canDecrease = reminderBounds.canDecrease,
+                                canIncrease = reminderBounds.canIncrease,
+                                onDecrease = { viewModel.setReminderMinutes(settings.reminderMinutes - 5) },
+                                onIncrease = { viewModel.setReminderMinutes(settings.reminderMinutes + 5) },
+                            )
+                            AniDivider()
+                            StepperRow(
+                                title = "Check frequency",
+                                value = frequencyLabel(settings.frequencyHours),
+                                description = NOTIFICATION_FREQUENCY_DESCRIPTION,
+                                canDecrease = frequencyBounds.canDecrease,
+                                canIncrease = frequencyBounds.canIncrease,
+                                onDecrease = { viewModel.setFrequencyHours(settings.frequencyHours - 1) },
+                                onIncrease = { viewModel.setFrequencyHours(settings.frequencyHours + 1) },
+                            )
+                        }
+                    }
+                }
+
+                item(key = "notif_quiet") {
+                    Column {
+                        AniSettingsSectionLabel("Quiet hours")
+                        AniSettingsCard {
+                            AniSettingsToggleRow(
+                                title = "Quiet hours",
+                                description = quietHoursDescription(),
+                                checked = settings.quietHoursEnabled,
+                                onCheckedChange = { viewModel.setQuietHoursEnabled(it) },
+                            )
+                            if (settings.quietHoursEnabled) {
+                                AniDivider()
+                                StepperRow(
+                                    title = "Quiet from",
+                                    value = formatNotificationHour(settings.quietStartHour),
+                                    description = null,
+                                    canDecrease = true,
+                                    canIncrease = true,
+                                    onDecrease = { viewModel.setQuietStartHour((settings.quietStartHour + 23) % 24) },
+                                    onIncrease = { viewModel.setQuietStartHour((settings.quietStartHour + 1) % 24) },
+                                )
+                                AniDivider()
+                                StepperRow(
+                                    title = "Quiet until",
+                                    value = formatNotificationHour(settings.quietEndHour),
+                                    description = quietWindowDescription(
+                                        settings.quietStartHour,
+                                        settings.quietEndHour,
+                                    ),
+                                    canDecrease = true,
+                                    canIncrease = true,
+                                    onDecrease = { viewModel.setQuietEndHour((settings.quietEndHour + 23) % 24) },
+                                    onIncrease = { viewModel.setQuietEndHour((settings.quietEndHour + 1) % 24) },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item(key = "notif_selected") {
+                    Column {
+                        AniSettingsSectionLabel("Title filter")
+                        AniSettingsCard {
+                            AniSettingsToggleRow(
+                                title = NOTIFICATION_SELECTED_ONLY_TITLE,
+                                description = NOTIFICATION_SELECTED_ONLY_DESCRIPTION,
+                                checked = settings.selectedOnly,
+                                onCheckedChange = { viewModel.setSelectedOnly(it) },
+                            )
+                        }
+                    }
+                }
+
+                if (settings.selectedOnly) {
+                    if (state.watchingTitles.isEmpty()) {
+                        item(key = "notif_selected_empty") {
+                            NotificationHintCard(text = NOTIFICATION_WATCHING_EMPTY)
+                        }
+                    } else {
+                        item(key = "notif_selected_summary") {
+                            Text(
+                                text = selectedWatchingSummary(
+                                    selectedCount = selectedWatchingCount(settings, state.watchingTitles),
+                                    totalCount = state.watchingTitles.size,
+                                ),
+                                style = AniType.metadata,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    start = AniSpacingScale.space6,
+                                    end = AniSpacingScale.space6,
+                                    top = AniSpacingScale.space2,
+                                    bottom = AniSpacingScale.space1,
+                                ),
+                            )
+                        }
+                        items(
+                            items = state.watchingTitles,
+                            key = { entry -> "notif_title_${entry.animeId}" },
+                        ) { entry ->
+                            NotificationWatchingTitleRow(
+                                entry = entry,
+                                selected = entry.animeId in settings.selectedAnimeIds,
+                                onToggle = { viewModel.toggleSelectedAnime(entry.animeId) },
+                            )
+                        }
+                    }
+                }
+
+                item(key = "notif_log") {
+                    Column {
+                        AniSettingsSectionLabel("Recent alerts")
+                        AniSettingsCard {
+                            if (state.recentLog.isEmpty()) {
+                                Text(
+                                    text = NOTIFICATION_RECENT_EMPTY,
+                                    style = AniType.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(vertical = AniSpacingScale.space3),
+                                )
+                            } else {
+                                state.recentLog.forEachIndexed { index, entry ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = AniSpacingScale.space3),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = notificationTypeLabel(entry.type),
+                                                style = AniType.cardTitleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Spacer(Modifier.height(AniSpacingScale.space1))
+                                            Text(
+                                                text = notificationAlertSubtitle(entry, state.watchingTitles),
+                                                style = AniType.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Spacer(Modifier.width(AniSpacingScale.space3))
+                                        Text(
+                                            text = formatNotificationStamp(entry.createdAt),
+                                            style = AniType.metadata,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    if (index < state.recentLog.lastIndex) AniDivider()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "notif_footnote") {
+                    Text(
+                        text = NOTIFICATION_FOOTNOTE,
+                        style = AniType.tinyLabel,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(
+                            start = AniSpacingScale.space5,
+                            end = AniSpacingScale.space5,
+                            top = AniSpacingScale.space5,
+                            bottom = AniSpacingScale.space5,
+                        ),
+                    )
+                }
             }
         }
     }
 }
 
-private fun notificationsAllowed(context: Context): Boolean =
-    runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(false)
-
-private fun needsRuntimePermission(context: Context): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-
-private fun categoryDescription(type: NotificationType): String = when (type) {
-    NotificationType.NEW_EPISODE -> "An episode for a Watching title has aired (within the last 48 hours when the check runs)."
-    NotificationType.UPCOMING_EPISODE -> "A reminder ahead of a scheduled episode on a Watching title."
-    NotificationType.AIRING_SOON -> "A scheduled episode on a Watching title starts within the hour."
-    NotificationType.NEW_SEASON -> "New season announcements. No verified feed is wired for this category yet, so nothing is sent."
-    NotificationType.WATCHLIST_REMINDER -> "An occasional nudge about a title still in Watching. At most once per frequency window."
-    NotificationType.RECOMMENDATION -> "New anime matching your interests. No background feed is wired for this category yet, so nothing is sent."
-}
-
-private fun typeLabel(raw: String): String =
-    runCatching { NotificationType.valueOf(raw).label }.getOrDefault(raw)
-
-private fun formatHour(hour: Int): String = String.format(Locale.US, "%02d:00", hour.coerceIn(0, 23))
-
-private fun formatStamp(epochMillis: Long): String =
-    DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.getDefault())
-        .format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()))
-
 @Composable
-private fun ThinDivider() {
-    Box(
+private fun NotificationAccessCard(
+    access: NotificationAccessPresentation,
+    onAction: () -> Unit,
+) {
+    val statusColor = if (access.granted) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.error
+    }
+    AniContentCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant),
-    )
+            .padding(horizontal = AniSpacingScale.space5)
+            .padding(top = AniSpacingScale.space2),
+        shape = MaterialTheme.shapes.large,
+        contentPadding = PaddingValues(AniSpacingScale.space4),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(statusColor),
+            )
+            Spacer(Modifier.width(AniSpacingScale.space2))
+            Text(
+                text = "System access",
+                style = AniType.metadata,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = access.statusLabel,
+                style = AniType.metadata,
+                color = statusColor,
+            )
+        }
+        Spacer(Modifier.height(AniSpacingScale.space2))
+        Text(
+            text = access.title,
+            style = AniType.cardTitleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(AniSpacingScale.space1))
+        Text(
+            text = access.detail,
+            style = AniType.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (access.actionLabel != null) {
+            Spacer(Modifier.height(AniSpacingScale.space3))
+            AniActionPill(
+                label = access.actionLabel,
+                onClick = onAction,
+                primary = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationHintCard(text: String) {
+    AniContentCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AniSpacingScale.space5)
+            .padding(top = AniSpacingScale.space1),
+        contentPadding = PaddingValues(AniSpacingScale.space4),
+    ) {
+        Text(
+            text = text,
+            style = AniType.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NotificationWatchingTitleRow(
+    entry: WatchingTitle,
+    selected: Boolean,
+    onToggle: () -> Unit,
+) {
+    AniContentCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AniSpacingScale.space5)
+            .padding(bottom = AniSpacingScale.space1),
+        contentPadding = PaddingValues(horizontal = AniSpacingScale.space3, vertical = 0.dp),
+    ) {
+        AniChoiceRow(
+            title = entry.title,
+            description = watchingTitleDescription(entry),
+            kind = ChoiceRowKind.Checkbox,
+            selected = selected,
+            onClick = onToggle,
+        )
+    }
 }
 
 @Composable
@@ -441,50 +468,55 @@ private fun StepperRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(vertical = AniSpacingScale.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = AniType.cardTitleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(AniSpacingScale.space1))
             Text(
                 text = value,
-                style = MaterialTheme.typography.labelLarge,
+                style = AniType.metadata,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
             if (description != null) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(AniSpacingScale.space1))
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AniType.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        if (canDecrease) {
-            AniIconButton(
-                icon = Icons.Rounded.Remove,
-                contentDescription = "Decrease $title",
-                onClick = onDecrease,
-                size = 38.dp,
-                filled = true,
-            )
-            Spacer(Modifier.width(6.dp))
-        }
-        if (canIncrease) {
-            AniIconButton(
-                icon = Icons.Rounded.Add,
-                contentDescription = "Increase $title",
-                onClick = onIncrease,
-                size = 38.dp,
-                filled = true,
-            )
-        }
+        Spacer(Modifier.width(AniSpacingScale.space2))
+        AniIconButton(
+            icon = Icons.Rounded.Remove,
+            contentDescription = "Decrease $title",
+            onClick = onDecrease,
+            size = 38.dp,
+            filled = true,
+            enabled = canDecrease,
+        )
+        Spacer(Modifier.width(AniSpacingScale.space1))
+        AniIconButton(
+            icon = Icons.Rounded.Add,
+            contentDescription = "Increase $title",
+            onClick = onIncrease,
+            size = 38.dp,
+            filled = true,
+            enabled = canIncrease,
+        )
     }
 }
+
+private fun notificationsAllowed(context: Context): Boolean =
+    runCatching { NotificationManagerCompat.from(context).areNotificationsEnabled() }.getOrDefault(false)
+
+private fun needsRuntimePermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

@@ -29,6 +29,7 @@ data class ProfileCustomizeUiState(
     val animeCandidates: List<LibraryItem> = emptyList(),
     val genreOptions: List<GenreOption> = emptyList(),
     val message: String? = null,
+    val isSaving: Boolean = false,
 )
 
 /**
@@ -87,7 +88,11 @@ class ProfileCustomizeViewModel @Inject constructor(
     }
 
     private fun edit(transform: (ProfileCustomization) -> ProfileCustomization) {
-        _uiState.value = _uiState.value.copy(profile = transform(_uiState.value.profile))
+        // A successful edit is a new operation, so any stale notice/limit error is cleared.
+        _uiState.value = _uiState.value.copy(
+            profile = transform(_uiState.value.profile),
+            message = null,
+        )
     }
 
     fun setDisplayName(value: String) = edit { it.copy(displayName = value.take(MAX_NAME)) }
@@ -119,9 +124,7 @@ class ProfileCustomizeViewModel @Inject constructor(
     fun toggleFavouriteAnime(animeId: Long) {
         val current = _uiState.value.profile.favouriteAnimeIds
         if (animeId !in current && current.size >= MAX_FAVOURITE_ANIME) {
-            _uiState.value = _uiState.value.copy(
-                message = "You can feature up to $MAX_FAVOURITE_ANIME favourite anime on your profile. Remove one first.",
-            )
+            _uiState.value = _uiState.value.copy(message = favouriteAnimeLimitMessage())
             return
         }
         edit { it.copy(favouriteAnimeIds = if (animeId in current) current - animeId else current + animeId) }
@@ -130,40 +133,32 @@ class ProfileCustomizeViewModel @Inject constructor(
     fun toggleFavouriteGenre(genre: String) {
         val current = _uiState.value.profile.favouriteGenres
         if (genre !in current && current.size >= MAX_FAVOURITE_GENRES) {
-            _uiState.value = _uiState.value.copy(
-                message = "You can feature up to $MAX_FAVOURITE_GENRES favourite genres. Remove one first.",
-            )
+            _uiState.value = _uiState.value.copy(message = favouriteGenreLimitMessage())
             return
         }
         edit { it.copy(favouriteGenres = if (genre in current) current - genre else current + genre) }
     }
 
     fun save() {
-        val p = _uiState.value.profile
-        val avatar = p.avatarUrl?.trim()?.takeIf { it.isNotEmpty() }
-        val banner = p.bannerUrl?.trim()?.takeIf { it.isNotEmpty() }
-        if (avatar != null && !avatar.startsWith("https://")) {
-            _uiState.value = _uiState.value.copy(message = "Avatar image URL must start with https://.")
+        val state = _uiState.value
+        // Prevent repeated submissions while a save is running (or before the draft has loaded).
+        if (state.isLoading || state.isSaving) return
+        val p = state.profile
+        validateProfileDraft(p)?.let { error ->
+            _uiState.value = state.copy(message = error)
             return
         }
-        if (banner != null && !banner.startsWith("https://")) {
-            _uiState.value = _uiState.value.copy(message = "Banner image URL must start with https://.")
-            return
-        }
-        val clean = p.copy(
-            displayName = p.displayName.trim().take(MAX_NAME),
-            bio = p.bio.trim().take(MAX_BIO),
-            avatarUrl = avatar,
-            bannerUrl = banner,
-            favouriteCharacter = p.favouriteCharacter.trim().take(MAX_SHORT),
-            favouriteStudio = p.favouriteStudio.trim().take(MAX_SHORT),
-            updatedAt = System.currentTimeMillis(),
+        val clean = cleanProfileForSave(p)
+        _uiState.value = state.copy(
+            profile = clean,
+            message = null,
+            isSaving = true,
         )
-        _uiState.value = _uiState.value.copy(profile = clean)
         viewModelScope.launch {
             val saved = runSuspendCatching { phase3Repository.saveProfile(clean) }.isSuccess
             _uiState.value = _uiState.value.copy(
-                message = if (saved) "Profile saved. It stays on this device - nothing is uploaded." else "Couldn't save the profile. Try again.",
+                isSaving = false,
+                message = if (saved) PROFILE_SAVE_SUCCESS_MESSAGE else PROFILE_SAVE_FAILURE_MESSAGE,
             )
         }
     }
