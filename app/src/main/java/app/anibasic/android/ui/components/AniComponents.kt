@@ -1150,20 +1150,3 @@ fun ErrorStateView(
         AniPrimaryButton(text = "Try again", onClick = onRetry, icon = Icons.Rounded.Refresh)
     }
 }
-
-/** Floating tonal panel with hairline border and top sheen — the standard container on settings and detail screens. */
-@Composable
-fun AniCard(
-    modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.medium,
-    elevated: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .aniSurface(shape = shape, elevated = elevated)
-            .padding(contentPadding),
-        content = content,
-    )
-}

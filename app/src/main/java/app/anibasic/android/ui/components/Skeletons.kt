@@ -9,8 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -754,30 +752,6 @@ fun DiscoverSkeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun GridSkeleton(
-    columns: GridCells,
-    modifier: Modifier = Modifier,
-    itemCount: Int = 9,
-    aspectRatio: Float = 0.67f,
-    contentPadding: PaddingValues = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 130.dp),
-) {
-    SkeletonShimmer {
-        LazyVerticalGrid(
-            columns = columns,
-            modifier = modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            userScrollEnabled = false,
-        ) {
-            items(itemCount) {
-                PosterCardSkeleton(aspectRatio = aspectRatio)
-            }
-        }
-    }
-}
-
-@Composable
 fun ListRowsSkeleton(
     rows: Int = 5,
     modifier: Modifier = Modifier,
@@ -1044,66 +1018,6 @@ fun DetailsSkeleton(modifier: Modifier = Modifier) {
                 shape = MaterialTheme.shapes.large,
             )
             Spacer(Modifier.height(32.dp))
-        }
-    }
-}
-
-@Composable
-fun ActivitySkeleton(modifier: Modifier = Modifier) {
-    SkeletonShimmer {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(top = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SkeletonBone(modifier = Modifier.width(96.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                SkeletonBone(modifier = Modifier.width(210.dp).height(36.dp), shape = RoundedCornerShape(10.dp))
-                SkeletonBone(modifier = Modifier.fillMaxWidth(0.86f).height(12.dp), shape = RoundedCornerShape(AniRadius.tiny))
-            }
-            SkeletonBone(modifier = Modifier.fillMaxWidth().height(118.dp), shape = MaterialTheme.shapes.large)
-            repeat(2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    repeat(2) {
-                        SkeletonBone(
-                            modifier = Modifier.weight(1f).height(78.dp),
-                            shape = MaterialTheme.shapes.medium,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SkeletonBone(modifier = Modifier.width(96.dp).height(10.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                SkeletonBone(modifier = Modifier.width(190.dp).height(24.dp), shape = RoundedCornerShape(8.dp))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(4) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        SkeletonTile(
-                            modifier = Modifier
-                                .width(58.dp)
-                                .height(82.dp),
-                            shape = MaterialTheme.shapes.small,
-                            markSize = 16.dp,
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(top = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp),
-                        ) {
-                            SkeletonBone(modifier = Modifier.width(78.dp).height(22.dp), shape = RoundedCornerShape(50))
-                            SkeletonBone(modifier = Modifier.fillMaxWidth(0.7f).height(16.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                            SkeletonBone(modifier = Modifier.fillMaxWidth(0.45f).height(11.dp), shape = RoundedCornerShape(AniRadius.tiny))
-                        }
-                    }
-                }
-            }
         }
     }
 }

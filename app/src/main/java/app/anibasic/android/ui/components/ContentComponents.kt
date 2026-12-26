@@ -67,7 +67,7 @@ fun accentColorContentDescription(index: Int, total: Int): String =
     "Accent colour " + (index + 1) + " of " + total
 
 /**
- * Solid content container. Prefer this over the legacy glass [AniCard] for readable content
+ * Solid content container. Prefer this over legacy glass cards for readable content
  * cards, notices and grouped rows. Callers control width via [modifier] and padding via
  * [contentPadding].
  */

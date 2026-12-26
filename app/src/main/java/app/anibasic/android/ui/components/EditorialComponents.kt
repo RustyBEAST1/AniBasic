@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -36,9 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.anibasic.android.ui.theme.AniRadius
-import app.anibasic.android.ui.theme.AniShapes
-import app.anibasic.android.ui.theme.LocalAniSurfaces
 import app.anibasic.android.ui.theme.LocalAppSpacing
 import app.anibasic.android.ui.theme.aniSurface
 import app.anibasic.android.ui.theme.pressScale
@@ -100,34 +96,6 @@ fun AniScreenHeader(
                 modifier = Modifier.padding(start = if (onBack != null) 2.dp else 0.dp, end = 8.dp),
             )
         }
-    }
-}
-
-/** Compact metadata/filter chip with an optional leading icon. */
-@Composable
-fun AniMetaChip(
-    label: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    accent: Color = MaterialTheme.colorScheme.primary,
-) {
-    Row(
-        modifier = modifier
-            .aniSurface(shape = RoundedCornerShape(AniRadius.compact), floating = true, shadow = false)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(13.dp))
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

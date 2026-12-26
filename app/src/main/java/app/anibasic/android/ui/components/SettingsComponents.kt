@@ -82,7 +82,7 @@ fun AniSettingsSectionLabel(
 }
 
 /**
- * Solid grouped settings card. Replaces the legacy glass [AniCard] for settings groups without
+ * Solid grouped settings card. Replaces legacy glass cards for settings groups without
  * changing the row behaviour inside.
  */
 @Composable

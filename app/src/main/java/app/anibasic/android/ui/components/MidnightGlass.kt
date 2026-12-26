@@ -181,26 +181,6 @@ fun GlassButton(
     }
 }
 
-/** Circular glass icon action. The click target is always at least 48dp. */
-@Composable
-fun GlassIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    selected: Boolean = false,
-    tint: Color = MaterialTheme.colorScheme.onBackground,
-) {
-    AniIconButton(
-        icon = icon,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        modifier = modifier,
-        tint = if (selected) MaterialTheme.colorScheme.primary else tint,
-        filled = false,
-    )
-}
-
 /**
  * Filter chip. Chips are rectangular (12dp corners); selected chips use a solid warm-gold fill
  * with deep ink while unselected chips stay as smoked glass, so selection is shape and fill, not
